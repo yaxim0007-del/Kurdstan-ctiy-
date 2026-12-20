@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>ژیانی کوردستان 3D</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #070b14; color: #f8fafc;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  #hud {
+    position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+    pointer-events: none;
+  }
+  .hud-col { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+  .hud-col.end { align-items: flex-end; }
+  .hud-pill {
+    pointer-events: auto;
+    background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(250, 204, 21, 0.4);
+    border-radius: 12px; padding: 6px 9px; font-size: 11px; backdrop-filter: blur(8px);
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
+  }
+  .btn {
+    border: 0; border-radius: 9px; padding: 5px 8px; font-weight: 700; cursor: pointer;
+    background: #facc15; color: #0f172a; font-size: 11px;
+  }
+  .btn-sec { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-green { background: #16a34a; color: #fff; }
+
+  #minimap {
+    width: 88px; height: 88px; border-radius: 12px;
+    background: rgba(15, 23, 42, 0.9); border: 1.5px solid rgba(250, 204, 21, 0.5);
+    pointer-events: auto;
+  }
+
+  #toast {
+    position: fixed; left: 50%; top: 122px; transform: translateX(-50%); z-index: 40;
+    background: rgba(15, 23, 42, 0.96); color: #fde047; border: 1px solid #facc15;
+    border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 800; display: none;
+  }
+
+  #joyZone {
+    position: fixed; left: 16px; bottom: 20px; width: 116px; height: 116px; z-index: 25;
+    border-radius: 50%; background: rgba(15, 23, 42, 0.55); border: 1.5px solid rgba(255,255,255,0.22);
+    touch-action: none;
+  }
+  #joyStick {
+    position: absolute; left: 34px; top: 34px; width: 48px; height: 48px;
+    border-radius: 50%; background: rgba(250, 204, 21, 0.92);
+  }
+
+  #actionPanel {
+    position: fixed; right: 14px; bottom: 20px; z-index: 25;
+    display: flex; flex-direction: column; gap: 7px; align-items: flex-end;
+  }
+  .action-btn {
+    padding: 9px 13px; border-radius: 13px; border: 0; font-size: 12px; font-weight: 900;
+    cursor: pointer; display: none; box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+  }
+  .zoom-row { display: flex; gap: 6px; }
+  .circle-btn {
+    width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(15, 23, 42, 0.88); color: #fff; font-size: 17px; font-weight: 800; cursor: pointer;
+  }
+
+  .modal {
+    position: fixed; inset: 0; z-index: 999; background: rgba(2, 6, 23, 0.86);
+    display: none; justify-content: center; align-items: center; padding: 14px;
+  }
+  .modal.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 420px; max-height: 84vh; overflow-y: auto;
+    background: #0f172a; border: 1.5px solid rgba(250, 204, 21, 0.5);
+    border-radius: 18px; padding: 14px;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .modal-head h3 { margin: 0; color: #fde047; font-size: 16px; }
+  .row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.06); padding: 8px 10px; border-radius: 11px; margin-bottom: 7px; font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div id="hud">
+  <div class="hud-col">
+    <div class="hud-pill">
+      <span id="hudMoney">💰 15000</span>
+      <span>•</span>
+      <span id="hudGold">🪙 2</span>
+      <span>•</span>
+      <span id="hudMeat">🥩 0</span>
+      <span>•</span>
+      <span id="hudHp">❤️ 100</span>
+    </div>
+    <div class="hud-pill">
+      <button class="btn btn-sec" id="bankBtn">🏦 بانک</button>
+      <button class="btn btn-sec" id="casinoBtn">🎰 قومار</button>
+      <button class="btn btn-sec" id="taxiBtn">🚕 تەکسی</button>
+    </div>
+  </div>
+  <div class="hud-col end">
+    <canvas id="minimap" width="88" height="88"></canvas>
+    <div class="hud-pill">
+      <button class="btn btn-sec" id="timeBtn">☀️ ڕۆژ</button>
+      <button class="btn btn-sec" id="rainBtn">🌧️ باران</button>
+      <button class="btn btn-danger" id="resetBtn">🔄 نوێ</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="joyZone"><div id="joyStick"></div></div>
+<div id="actionPanel">
+  <button class="action-btn" id="huntBtn" style="background:#ef4444;color:#fff;">🏹 ڕاوکردن</button>
+  <button class="action-btn" id="trainBtn" style="background:#0284c7;color:#fff;">🚆 شەمەندەفەر</button>
+  <button class="action-btn" id="planeBtn" style="background:#06b6d4;color:#082f49;">✈️ فڕۆکە</button>
+  <button class="action-btn" id="carBtn" style="background:#facc15;color:#0f172a;">🚗 سواربوون</button>
+  <div class="zoom-row">
+    <button class="circle-btn" id="zoomOutBtn">−</button>
+    <button class="circle-btn" id="zoomInBtn">+</button>
+  </div>
+</div>
+
+<div class="modal" id="bankModal">
+  <div class="modal-card">
+    <div class="modal-head"><h3>🏦 بانک</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
+    <div class="row"><span>10,000 پارە = 1 گۆڵد</span><button class="btn" id="buyGoldBtn">کڕین</button></div>
+    <div class="row"><span>1 گۆڵد = 10,000 پارە</span><button class="btn btn-sec" id="sellGoldBtn">فرۆشتن</button></div>
+  </div>
+</div>
+
+<div class="modal" id="casinoModal">
+  <div class="modal-card">
+    <div class="modal-head"><h3>🎰 قومارخانە</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
+    <div class="row"><span>یاری ڕۆلێت (بڕی 500)</span><button class="btn btn-green" id="spinBtn">بخولێنەوە</button></div>
+  </div>
+</div>
+
+<div class="modal" id="taxiModal">
+  <div class="modal-card">
+    <div class="modal-head"><h3>🚕 تەکسیی خۆکار</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
+    <div id="taxiList"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  const state = {
+    money: 15000, gold: 2, meat: 0, hp: 100,
+    x: 0, z: 30, carX: 16, carZ: 22,
+    inCar: false, inTrain: false, inPlane: false,
+    night: false, rain: false
+  };
+
+  const TAXI_DESTS = [
+    { name: 'مۆڵی گەورە', x: -120, z: -110, fare: 300 },
+    { name: 'باخچەی ئاژەڵان', x: 130, z: -105, fare: 300 },
+    { name: 'قەسابخانە', x: 70, z: 60, fare: 200 },
+    { name: 'وێستگەی شەمەندەفەر', x: 0, z: 135, fare: 200 }
+  ];
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2400);
+  }
+  window.closeModals = () => document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+
+  function updateHUD() {
+    document.getElementById('hudMoney').textContent = `💰 ${state.money}`;
+    document.getElementById('hudGold').textContent = `🪙 ${state.gold}`;
+    document.getElementById('hudMeat').textContent = `🥩 ${state.meat}`;
+    document.getElementById('hudHp').textContent = `❤️ ${Math.round(state.hp)}`;
+  }
+
+  document.getElementById('bankBtn').onclick = () => document.getElementById('bankModal').classList.add('open');
+  document.getElementById('casinoBtn').onclick = () => document.getElementById('casinoModal').classList.add('open');
+  document.getElementById('taxiBtn').onclick = () => {
+    const box = document.getElementById('taxiList'); box.innerHTML = '';
+    TAXI_DESTS.forEach(d => {
+      const r = document.createElement('div'); r.className = 'row';
+      r.innerHTML = `<span>${d.name} (${d.fare})</span><button class="btn btn-green">بڕۆ</button>`;
+      r.querySelector('button').onclick = () => {
+        if (state.money < d.fare) return toast('❌ پارەت بەس نییە');
+        state.money -= d.fare; state.inCar = false; state.inTrain = false; state.inPlane = false;
+        player.visible = true; player.position.set(d.x, 0, d.z);
+        closeModals(); updateHUD(); toast(`🚕 گەیشتیتە ${d.name}`);
+      };
+      box.appendChild(r);
+    });
+    document.getElementById('taxiModal').classList.add('open');
+  };
+
+  document.getElementById('buyGoldBtn').onclick = () => {
+    if (state.money < 10000) return toast('❌ 10,000 پارەت دەوێت');
+    state.money -= 10000; state.gold += 1; updateHUD(); toast('🪙 1 گۆڵدت کڕی');
+  };
+  document.getElementById('sellGoldBtn').onclick = () => {
+    if (state.gold < 1) return toast('❌ گۆڵدت نییە');
+    state.gold -= 1; state.money += 10000; updateHUD(); toast('💰 +10,000 پارە');
+  };
+  document.getElementById('spinBtn').onclick = () => {
+    if (state.money < 500) return toast('❌ 500 پارەت دەوێت');
+    if (Math.random() < 0.5) { state.money += 500; toast('🎉 بردتەوە! +500'); }
+    else { state.money -= 500; toast('😔 دۆڕایت -500'); }
+    updateHUD();
+  };
+
+  const canvas = document.getElementById('gameCanvas');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.5, 1800);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 1.15); scene.add(hemi);
+  const dir = new THREE.DirectionalLight(0xffffff, 0.85); dir.position.set(120, 220, 100); scene.add(dir);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600), new THREE.MeshLambertMaterial({ color: 0x3f6212 }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
+
+  const buildings = [
+    { name: 'مۆڵ', x: -120, z: -110, w: 70, h: 32, d: 65, col: 0x1d4ed8 },
+    { name: 'باخچەی ئاژەڵان', x: 130, z: -105, w: 70, h: 14, d: 65, col: 0x15803d },
+    { name: 'قەسابخانە', x: 70, z: 60, w: 28, h: 16, d: 24, col: 0xb91c1c },
+    { name: 'وێستگەی شەمەندەفەر', x: 0, z: 135, w: 68, h: 18, d: 24, col: 0x475569 }
+  ];
+  buildings.forEach(b => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshLambertMaterial({ color: b.col }));
+    m.position.set(b.x, b.h / 2, b.z); scene.add(m);
+  });
+
+  // Train on rails
+  const train = new THREE.Group();
+  const loco = new THREE.Mesh(new THREE.BoxGeometry(24, 9, 9), new THREE.MeshLambertMaterial({ color: 0x0284c7 }));
+  loco.position.set(0, 4.5, 0); train.add(loco);
+  train.position.set(-180, 0, 165); scene.add(train);
+
+  // Plane
+  const plane = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(5, 4, 22), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(28, 1, 7), new THREE.MeshLambertMaterial({ color: 0x06b6d4 }));
+  plane.add(body, wing); plane.position.set(-220, 3, 20); scene.add(plane);
+
+  // Trees
+  for (let i = 0; i < 45; i++) {
+    const tx = (Math.random() - 0.5) * 650, tz = (Math.random() - 0.5) * 650;
+    const t = new THREE.Group();
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.1, 7, 6), new THREE.MeshLambertMaterial({ color: 0x713f12 })); tr.position.y = 3.5;
+    const cr = new THREE.Mesh(new THREE.ConeGeometry(4.5, 11, 7), new THREE.MeshLambertMaterial({ color: 0x16a34a })); cr.position.y = 11;
+    t.add(tr, cr); t.position.set(tx, 0, tz); scene.add(t);
+  }
+
+  // Animals (lions)
+  const lions = [];
+  for (let i = 0; i < 4; i++) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.2, 5.2), new THREE.MeshLambertMaterial({ color: 0xd97706 }));
+    l.position.set(110 + i * 16, 1.2, -95); scene.add(l); lions.push({ mesh: l, hp: 2 });
+  }
+
+  // Rain
+  const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(450 * 3);
+  for (let i = 0; i < 450; i++) { rainPos[i*3] = (Math.random()-0.5)*220; rainPos[i*3+1] = Math.random()*70; rainPos[i*3+2] = (Math.random()-0.5)*220; }
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rain = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.6 })); rain.visible = false; scene.add(rain);
+
+  // Player & Car
+  const player = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.2, 1.2), new THREE.MeshLambertMaterial({ color: 0x2563eb }));
+  player.position.set(state.x, 1.6, state.z); scene.add(player);
+
+  const car = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 5.6), new THREE.MeshLambertMaterial({ color: 0xeab308 }));
+  car.position.set(state.carX, 0.9, state.carZ); scene.add(car);
+
+  function applyEnv() {
+    const col = state.night ? 0x0b132b : (state.rain ? 0x475569 : 0x60a5fa);
+    scene.background = new THREE.Color(col); scene.fog = new THREE.Fog(col, 140, 950);
+    rain.visible = state.rain && !state.inPlane;
+    document.getElementById('timeBtn').textContent = state.night ? '🌙 شەو' : '☀️ ڕۆژ';
+  }
+  applyEnv();
+
+  let camYaw = 0, camDist = 24, joy = { x: 0, y: 0 }, joyId = null;
+  const joyZone = document.getElementById('joyZone'), joyStick = document.getElementById('joyStick');
+  joyZone.addEventListener('touchstart', e => { joyId = e.changedTouches[0].identifier; }, { passive: true });
+  joyZone.addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) {
+      if (t.identifier !== joyId) continue;
+      const r = joyZone.getBoundingClientRect();
+      const dx = Math.max(-36, Math.min(36, t.clientX - (r.left + r.width / 2)));
+      const dy = Math.max(-36, Math.min(36, t.clientY - (r.top + r.height / 2)));
+      joyStick.style.transform = `translate(${dx}px,${dy}px)`; joy.x = dx / 36; joy.y = dy / 36;
+    }
+  }, { passive: true });
+  const resetJoy = () => { joyId = null; joy.x = 0; joy.y = 0; joyStick.style.transform = 'translate(0,0)'; };
+  joyZone.addEventListener('touchend', resetJoy); joyZone.addEventListener('touchcancel', resetJoy);
+
+  let camId = null, lx = 0, ly = 0;
+  canvas.addEventListener('touchstart', e => { const t = e.changedTouches[0]; if (t.identifier !== joyId) { camId = t.identifier; lx = t.clientX; ly = t.clientY; } }, { passive: true });
+  canvas.addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) if (t.identifier === camId) { camYaw -= (t.clientX - lx) * 0.008; lx = t.clientX; ly = t.clientY; }
+  }, { passive: true });
+  canvas.addEventListener('touchend', () => { camId = null; });
+
+  document.getElementById('zoomInBtn').onclick = () => camDist = Math.max(10, camDist - 5);
+  document.getElementById('zoomOutBtn').onclick = () => camDist = Math.min(70, camDist + 5);
+  document.getElementById('timeBtn').onclick = () => { state.night = !state.night; applyEnv(); };
+  document.getElementById('rainBtn').onclick = () => { state.rain = !state.rain; applyEnv(); };
+  document.getElementById('resetBtn').onclick = () => { Object.assign(state, { money:15000, gold:2, meat:0, hp:100, inCar:false, inTrain:false, inPlane:false }); player.visible = true; player.position.set(0,1.6,30); updateHUD(); toast('🔄 نوێ کرایەوە'); };
+
+  document.getElementById('carBtn').onclick = () => {
+    state.inCar = !state.inCar; player.visible = !state.inCar;
+    if (!state.inCar) player.position.set(car.position.x + 4, 1.6, car.position.z);
+  };
+  document.getElementById('trainBtn').onclick = () => {
+    state.inTrain = !state.inTrain; state.inCar = false; state.inPlane = false; player.visible = !state.inTrain;
+    if (!state.inTrain) player.position.set(train.position.x, 1.6, 145);
+  };
+  document.getElementById('planeBtn').onclick = () => {
+    state.inPlane = !state.inPlane; state.inCar = false; state.inTrain = false; player.visible = !state.inPlane;
+    if (!state.inPlane) { plane.position.y = 3; player.position.set(plane.position.x + 10, 1.6, plane.position.z); }
+    applyEnv();
+  };
+  document.getElementById('huntBtn').onclick = () => {
+    state.meat += 2; updateHUD(); toast('🏹 شێرێکت ڕاو کرد (+2 گۆشت)');
+  };
+
+  let last = 0;
+  function loop(t) {
+    requestAnimationFrame(loop);
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
+
+    train.position.x += 26 * dt; if (train.position.x > 340) train.position.x = -340;
+    if (rain.visible) {
+      const a = rain.geometry.attributes.position.array;
+      for (let i = 1; i < a.length; i += 3) { a[i] -= 1.6; if (a[i] < 0) a[i] = 70; }
+      rain.geometry.attributes.position.needsUpdate = true;
+    }
+
+    const focus = state.inPlane ? plane : (state.inTrain ? train : (state.inCar ? car : player));
+    const mag = Math.hypot(joy.x, joy.y);
+    if (!state.inTrain && mag > 0.08) {
+      const ang = Math.atan2(joy.x, joy.y) + camYaw;
+      const spd = state.inPlane ? 85 : (state.inCar ? 56 : 20);
+      focus.position.x += Math.sin(ang) * spd * dt;
+      focus.position.z += Math.cos(ang) * spd * dt;
+      focus.rotation.y = ang;
+      if (state.inPlane) plane.position.y = Math.min(95, plane.position.y + 12 * dt);
+      if (state.inCar) player.position.copy(car.position);
+    }
+
+    camera.position.set(focus.position.x + Math.sin(camYaw)*camDist, focus.position.y + camDist*0.55, focus.position.z + Math.cos(camYaw)*camDist);
+    camera.lookAt(focus.position.x, focus.position.y + 2, focus.position.z);
+
+    const dCar = Math.hypot(player.position.x - car.position.x, player.position.z - car.position.z);
+    document.getElementById('carBtn').style.display = (state.inCar || (!state.inTrain && !state.inPlane && dCar < 12)) ? 'block' : 'none';
+    const dTrain = Math.hypot(player.position.x - train.position.x, player.position.z - train.position.z);
+    document.getElementById('trainBtn').style.display = (state.inTrain || dTrain < 45) ? 'block' : 'none';
+    const dPlane = Math.hypot(player.position.x - plane.position.x, player.position.z - plane.position.z);
+    document.getElementById('planeBtn').style.display = (state.inPlane || dPlane < 55) ? 'block' : 'none';
+    const nearLion = lions.some(l => Math.hypot(player.position.x - l.mesh.position.x, player.position.z - l.mesh.position.z) < 22);
+    document.getElementById('huntBtn').style.display = (!state.inCar && !state.inTrain && !state.inPlane && nearLion) ? 'block' : 'none';
+
+    const mm = document.getElementById('minimap'), ctx = mm.getContext('2d');
+    ctx.clearRect(0, 0, 88, 88); const sc = 44 / 260;
+    buildings.forEach(b => { ctx.fillStyle = '#38bdf8'; ctx.fillRect(44 + b.x*sc - 3, 44 + b.z*sc - 3, 6, 6); });
+    ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(44 + focus.position.x*sc, 44 + focus.position.z*sc, 3.5, 0, Math.PI*2); ctx.fill();
+
+    renderer.render(scene, camera);
+  }
+  addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+  updateHUD(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
