@@ -1,10 +1,188 @@
-<script>
-  function showErr(msg) {
-    const box = document.createElement('div');
-    box.style.cssText = 'position:fixed;inset:16px;z-index:9999;background:#7f1d1d;color:#fff;padding:14px;border-radius:12px;font-size:13px;direction:ltr;white-space:pre-wrap;overflow:auto;';
-    box.textContent = msg;
-    document.body.appendChild(box);
-  }
-  window.addEventListener('error', e => showErr('ERROR: ' + (e.message || e.filename)));
-  window.addEventListener('unhandledrejection', e => showErr('PROMISE: ' + (e.reason && e.reason.message || e.reason)));
-</script>
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ژیانی کوردستان 3D — v45</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #070b14; color: #fff; font-family: system-ui, sans-serif; }
+    #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    #hud { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20; display: flex; justify-content: space-between; pointer-events: none; }
+    .pill { pointer-events: auto; background: rgba(15,23,42,0.9); border: 1px solid rgba(250,204,21,0.5); border-radius: 12px; padding: 6px 10px; font-size: 12px; display: flex; gap: 8px; }
+    #joyZone { position: fixed; left: 16px; bottom: 20px; width: 112px; height: 112px; z-index: 25; border-radius: 50%; background: rgba(15,23,42,0.55); border: 1.5px solid rgba(255,255,255,0.25); touch-action: none; }
+    #joyStick { position: absolute; left: 32px; top: 32px; width: 48px; height: 48px; border-radius: 50%; background: #facc15; }
+    #errBox { position: fixed; inset: 16px; z-index: 99; display: none; background: #7f1d1d; color: #fff; padding: 14px; border-radius: 12px; font-size: 13px; direction: ltr; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="hud">
+    <div class="pill">
+      <span id="hudMoney">💰 15000</span>
+      <span id="hudHp">❤️ 100</span>
+    </div>
+    <div class="pill"><span id="hudPos">📍 0, 0</span></div>
+  </div>
+  <div id="joyZone"><div id="joyStick"></div></div>
+  <div id="errBox"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    const errBox = document.getElementById('errBox');
+    function showErr(msg) { errBox.style.display = 'block'; errBox.textContent = msg; }
+    window.addEventListener('error', e => showErr('ERROR: ' + (e.message || e.filename)));
+    window.addEventListener('unhandledrejection', e => showErr('PROMISE: ' + (e.reason?.message || e.reason)));
+
+    if (!window.THREE) { showErr('Three.js failed to load'); return; }
+
+    const CITY_HALF = 5280, ROAD_STEP = 440, ROAD_W = 36, ROAD_LIMIT = 4840;
+    const CITADEL = { x: -880, z: 660, wallR: 540, topR: 500, height: 38 };
+    const CITADEL_SOLID_R = CITADEL.wallR + 145;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x7dd3fc);
+    scene.fog = new THREE.Fog(0x7dd3fc, 1200, 11000);
+
+    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.5, 22000);
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gameCanvas'), antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+
+    scene.add(new THREE.HemisphereLight(0xfef9c3, 0x334155, 1.3));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.0);
+    dir.position.set(1900, 2900, 1700);
+    scene.add(dir);
+
+    const colliders = [];
+    function registerSolidBox(minX, maxX, minZ, maxZ) { colliders.push({ minX, maxX, minZ, maxZ }); }
+
+    // World + Closed Citadel Wall
+    const ground = new THREE.Mesh(new THREE.CylinderGeometry(CITY_HALF, CITY_HALF * 1.03, 1.2, 48), new THREE.MeshLambertMaterial({ color: 0x2b3540 }));
+    ground.position.y = -0.45; scene.add(ground);
+
+    const roadMat = new THREE.MeshLambertMaterial({ color: 0x1e242b });
+    const dummy = new THREE.Object3D();
+    const lines = [];
+    for (let p = -ROAD_LIMIT; p <= ROAD_LIMIT; p += ROAD_STEP) lines.push(p);
+    const hMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(ROAD_LIMIT * 2, 0.4, ROAD_W), roadMat, lines.length);
+    const vMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(ROAD_W, 0.4, ROAD_LIMIT * 2), roadMat, lines.length);
+    lines.forEach((p, i) => {
+      dummy.position.set(0, 0.2, p); dummy.updateMatrix(); hMesh.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(p, 0.2, 0); dummy.updateMatrix(); vMesh.setMatrixAt(i, dummy.matrix);
+    });
+    scene.add(hMesh, vMesh);
+
+    const citadel = new THREE.Group();
+    citadel.position.set(CITADEL.x, 0, CITADEL.z);
+    const mound = new THREE.Mesh(new THREE.CylinderGeometry(CITADEL.topR, CITADEL.wallR + 140, CITADEL.height, 48), new THREE.MeshLambertMaterial({ color: 0xb08252 }));
+    mound.position.y = CITADEL.height / 2; citadel.add(mound);
+    const segGeo = new THREE.BoxGeometry(72, 26, 30), segMat = new THREE.MeshLambertMaterial({ color: 0xc29564 });
+    for (let i = 0; i < 64; i++) {
+      const ang = (i / 64) * Math.PI * 2;
+      const seg = new THREE.Mesh(segGeo, segMat);
+      seg.position.set(Math.sin(ang) * CITADEL.topR, CITADEL.height + 12, Math.cos(ang) * CITADEL.topR);
+      seg.rotation.y = ang; citadel.add(seg);
+      const bx = CITADEL.x + Math.sin(ang) * CITADEL_SOLID_R, bz = CITADEL.z + Math.cos(ang) * CITADEL_SOLID_R;
+      registerSolidBox(bx - 52, bx + 52, bz - 52, bz + 52);
+    }
+    scene.add(citadel);
+
+    // Buildings (apartments, market, business)
+    [
+      { x: 180, z: 180, w: 60, h: 120, d: 60, c: 0x64748b },
+      { x: -220, z: -220, w: 75, h: 26, d: 55, c: 0x0284c7 },
+      { x: 320, z: -260, w: 70, h: 95, d: 65, c: 0x334155 }
+    ].forEach(b => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshLambertMaterial({ color: b.c }));
+      m.position.set(b.x, b.h / 2, b.z); scene.add(m);
+      registerSolidBox(b.x - b.w / 2, b.x + b.w / 2, b.z - b.d / 2, b.z + b.d / 2);
+    });
+
+    // Vehicles (train, car, bus, plane)
+    const train = new THREE.Mesh(new THREE.BoxGeometry(46, 8.8, 10), new THREE.MeshLambertMaterial({ color: 0x0284c7 }));
+    train.position.set(0, 4.9, 1760); scene.add(train);
+    const car = new THREE.Mesh(new THREE.BoxGeometry(11, 4.2, 5.5), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+    car.position.set(120, 2.5, 440); scene.add(car);
+    const bus = new THREE.Mesh(new THREE.BoxGeometry(22, 6.2, 6.8), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+    bus.position.set(-220, 3.6, 440); scene.add(bus);
+    const plane = new THREE.Mesh(new THREE.BoxGeometry(28, 3, 22), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    plane.position.set(0, 180, -800); scene.add(plane);
+
+    // Character
+    const player = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.56, 2.6, 14), new THREE.MeshLambertMaterial({ color: 0x1f3a5f }));
+    body.position.y = 2.2;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.55, 14, 12), new THREE.MeshLambertMaterial({ color: 0xe2b494 }));
+    head.position.y = 4.1;
+    player.add(body, head); player.scale.setScalar(2.1); player.position.set(0, 0.65, 28);
+    scene.add(player);
+
+    function enforceSolidWalls(pos, radius) {
+      const limit = CITY_HALF - (radius + 10);
+      pos.x = Math.max(-limit, Math.min(limit, pos.x));
+      pos.z = Math.max(-limit, Math.min(limit, pos.z));
+      const dx = pos.x - CITADEL.x, dz = pos.z - CITADEL.z, dist = Math.hypot(dx, dz), minDist = CITADEL_SOLID_R + radius;
+      if (dist < minDist) {
+        const d = dist || 1e-4;
+        pos.x = CITADEL.x + (dx / d) * minDist;
+        pos.z = CITADEL.z + (dz / d) * minDist;
+      }
+      for (let i = 0; i < colliders.length; i++) {
+        const b = colliders[i];
+        const cx = Math.max(b.minX, Math.min(pos.x, b.maxX));
+        const cz = Math.max(b.minZ, Math.min(pos.z, b.maxZ));
+        const ex = pos.x - cx, ez = pos.z - cz, d2 = ex * ex + ez * ez;
+        if (d2 < radius * radius) {
+          const d = Math.sqrt(d2) || 1e-4;
+          pos.x += (ex / d) * (radius - d);
+          pos.z += (ez / d) * (radius - d);
+        }
+      }
+    }
+
+    // Joystick
+    let joy = { x: 0, y: 0 }, joyId = null;
+    const joyZone = document.getElementById('joyZone'), joyStick = document.getElementById('joyStick');
+    joyZone.addEventListener('touchstart', e => { joyId = e.changedTouches[0].identifier; }, { passive: true });
+    joyZone.addEventListener('touchmove', e => {
+      for (const t of e.changedTouches) {
+        if (t.identifier !== joyId) continue;
+        const r = joyZone.getBoundingClientRect();
+        const dx = Math.max(-36, Math.min(36, t.clientX - (r.left + r.width / 2)));
+        const dy = Math.max(-36, Math.min(36, t.clientY - (r.top + r.height / 2)));
+        joyStick.style.transform = `translate(${dx}px,${dy}px)`; joy.x = dx / 36; joy.y = dy / 36;
+      }
+    }, { passive: true });
+    const resetJoy = () => { joyId = null; joy.x = 0; joy.y = 0; joyStick.style.transform = 'translate(0,0)'; };
+    joyZone.addEventListener('touchend', resetJoy); joyZone.addEventListener('touchcancel', resetJoy);
+
+    let last = 0;
+    function loop(t) {
+      requestAnimationFrame(loop);
+      const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
+
+      train.position.x += 240 * dt; if (train.position.x > ROAD_LIMIT + 120) train.position.x = -ROAD_LIMIT - 120; enforceSolidWalls(train.position, 26);
+      car.position.x += 85 * dt; if (car.position.x > ROAD_LIMIT) car.position.x = -ROAD_LIMIT; enforceSolidWalls(car.position, 7);
+      bus.position.x += 55 * dt; if (bus.position.x > ROAD_LIMIT) bus.position.x = -ROAD_LIMIT; enforceSolidWalls(bus.position, 12);
+      plane.position.x += 190 * dt; if (plane.position.x > 4800) plane.position.x = -4800;
+
+      const mag = Math.hypot(joy.x, joy.y);
+      if (mag > 0.08) {
+        const ang = Math.atan2(joy.x, joy.y);
+        player.position.x += Math.sin(ang) * 34 * dt;
+        player.position.z += Math.cos(ang) * 34 * dt;
+        player.rotation.y = ang;
+      }
+      enforceSolidWalls(player.position, 3.6);
+
+      camera.position.set(player.position.x, player.position.y + 24, player.position.z + 34);
+      camera.lookAt(player.position.x, player.position.y + 7, player.position.z);
+      document.getElementById('hudPos').textContent = `📍 ${Math.round(player.position.x)}, ${Math.round(player.position.z)}`;
+      renderer.render(scene, camera);
+    }
+    addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
