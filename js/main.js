@@ -1,5 +1,5 @@
 import { CITY_HALF, ROAD_LIMIT, CITADEL, CITADEL_SOLID_R, createWorld } from './world.js';
-import { createBuildings } from './buildings.js';
+import { createBuildings, CITADEL_SPOT } from './buildings.js';
 import { createCharacter } from './character.js';
 import { createVehicles } from './vehicles.js';
 
@@ -55,38 +55,90 @@ scene.add(player.mesh);
 
 const vehicles = createVehicles(scene);
 
+// 1) پاڵپشتی توندی لاکێشە (بینا و بەربەستەکان)
 function resolveBoxCollision(pos, radius, box) {
   const cx = Math.max(box.minX, Math.min(pos.x, box.maxX));
   const cz = Math.max(box.minZ, Math.min(pos.z, box.maxZ));
-  const dx = pos.x - cx, dz = pos.z - cz;
-  const d2 = dx * dx + dz * dz;
+  let dx = pos.x - cx;
+  let dz = pos.z - cz;
+  let d2 = dx * dx + dz * dz;
+
+  // ئەگەر بە تەواوی لە ناو لاکێشەکەدا بوو، لە نزیکترین لێوار پاڵی بدە
+  if (d2 < 1e-8) {
+    const penLeft = Math.abs(pos.x - box.minX);
+    const penRight = Math.abs(box.maxX - pos.x);
+    const penTop = Math.abs(pos.z - box.minZ);
+    const penBot = Math.abs(box.maxZ - pos.z);
+    const minPen = Math.min(penLeft, penRight, penTop, penBot);
+    if (minPen === penLeft) pos.x = box.minX - radius;
+    else if (minPen === penRight) pos.x = box.maxX + radius;
+    else if (minPen === penTop) pos.z = box.minZ - radius;
+    else pos.z = box.maxZ + radius;
+    return;
+  }
+
   if (d2 < radius * radius) {
-    const d = Math.sqrt(d2) || 1e-4;
-    pos.x += (dx / d) * (radius - d);
-    pos.z += (dz / d) * (radius - d);
+    const d = Math.sqrt(d2);
+    const push = (radius - d) / d;
+    pos.x += dx * push;
+    pos.z += dz * push;
   }
 }
 
-export function enforceSolidWalls(pos, radius) {
-  const limit = CITY_HALF - (radius + 460);
+// 2) بەربەستی ناوەندیی قەڵای هەولێر (دیواری بازنەیی داخراو بێ دەروازە)
+function enforceCitadelPerimeter(pos, radius) {
+  const cx = (CITADEL_SPOT && CITADEL_SPOT.x) ?? CITADEL.x;
+  const cz = (CITADEL_SPOT && CITADEL_SPOT.z) ?? CITADEL.z;
+  const solidR = (CITADEL_SPOT && CITADEL_SPOT.solidR) ?? CITADEL_SOLID_R;
+
+  const dx = pos.x - cx;
+  const dz = pos.z - cz;
+  const dist = Math.hypot(dx, dz);
+  const minDist = solidR + radius;
+
+  if (dist < minDist) {
+    const inv = dist > 1e-4 ? 1 / dist : 0;
+    const nx = dist > 1e-4 ? dx * inv : 1;
+    const nz = dist > 1e-4 ? dz * inv : 0;
+    pos.x = cx + nx * minDist;
+    pos.z = cz + nz * minDist;
+  }
+}
+
+// 3) فەنکشنی سەرەکیی بەربەستی هەموو شتێک
+export function enforceSolidWalls(pos, radius = 4) {
+  const riverMargin = 460;
+  const limit = CITY_HALF - (radius + riverMargin);
   pos.x = Math.max(-limit, Math.min(limit, pos.x));
   pos.z = Math.max(-limit, Math.min(limit, pos.z));
 
-  const dx = pos.x - CITADEL.x, dz = pos.z - CITADEL.z;
-  const dist = Math.hypot(dx, dz);
-  const minDist = CITADEL_SOLID_R + radius;
-  if (dist < minDist) {
-    const d = dist || 1e-4;
-    pos.x = CITADEL.x + (dx / d) * minDist;
-    pos.z = CITADEL.z + (dz / d) * minDist;
+  enforceCitadelPerimeter(pos, radius);
+
+  if (buildings && typeof buildings.enforceCitadelWall === 'function') {
+    buildings.enforceCitadelWall(pos, radius);
   }
 
   for (let i = 0; i < colliders.length; i++) {
     resolveBoxCollision(pos, radius, colliders[i]);
   }
 
-  if (buildings && typeof buildings.enforceCitadelWall === 'function') {
-    buildings.enforceCitadelWall(pos, radius);
+  // دووپاتکردنەوەی پشکنینی قەڵا دوای کۆلایدەرەکان تا هیچ شتێک لە دیوار نەڕوات
+  enforceCitadelPerimeter(pos, radius);
+}
+
+// 4) پاراستنی جووڵەی خێرا بە دابەشکردن بۆ هەنگاوی بچووک (Anti-Tunneling)
+function stepWithWalls(objPos, targetX, targetZ, radius, maxStep = 10) {
+  const dx = targetX - objPos.x;
+  const dz = targetZ - objPos.z;
+  const dist = Math.hypot(dx, dz);
+  const steps = Math.max(1, Math.ceil(dist / maxStep));
+  const sx = dx / steps;
+  const sz = dz / steps;
+
+  for (let i = 0; i < steps; i++) {
+    objPos.x += sx;
+    objPos.z += sz;
+    enforceSolidWalls(objPos, radius);
   }
 }
 
@@ -117,7 +169,7 @@ if (joyZone && joyStick) {
   joyZone.addEventListener('touchcancel', resetJoy);
 }
 
-// سووڕانەوەی کامێرا بە ڕاکێشانی پەنجە لەسەر شاشە (لە دەرەوەی جۆیستیک)
+// سووڕانەوەی کامێرا بە ڕاکێشانی پەنجە لەسەر شاشە
 let camYaw = 0;
 let lookId = null, lastLookX = 0;
 canvas.addEventListener('touchstart', e => {
@@ -140,12 +192,14 @@ const clearLook = () => { lookId = null; };
 canvas.addEventListener('touchend', clearLook);
 canvas.addEventListener('touchcancel', clearLook);
 
-// بەستنەوەی دوگمەی چوونە ناو BMW و دابەزین
+// چوونە ناو BMW و دابەزین بە دڵنیابوونەوە لەوەی لە دیواردا نەبێت
 vehicles.mountCarControls(() => {
   const entered = vehicles.toggleEnterCar(player.mesh);
   if (!entered) {
-    player.teleportSafe(player.mesh.position.x, player.mesh.position.z, enforceSolidWalls);
-    enforceSolidWalls(vehicles.car.position, 8.5);
+    enforceSolidWalls(vehicles.car.position, 9.2);
+    const safeX = vehicles.car.position.x - Math.sin(vehicles.car.rotation.y) * 11;
+    const safeZ = vehicles.car.position.z - Math.cos(vehicles.car.rotation.y) * 11;
+    player.teleportSafe(safeX, safeZ, enforceSolidWalls);
   }
 });
 
@@ -165,12 +219,33 @@ function loop(t) {
     buildings.updateBuildings(elapsed, dt);
   }
 
+  // پاشەکەوتکردنی شوێنی پێشووی BMW بۆ ڕێگری لە تێپەڕبوون بە خێرایی
+  const prevCarX = vehicles.car.position.x;
+  const prevCarZ = vehicles.car.position.z;
+
   vehicles.updateVehicles(dt, ROAD_LIMIT, enforceSolidWalls, joy, player.mesh, vis => {
     player.mesh.visible = vis;
   });
 
+  // پاڵپشتی هەنگاو بۆ BMW، پاس، و شەمەندەفەر
+  const targetCarX = vehicles.car.position.x;
+  const targetCarZ = vehicles.car.position.z;
+  vehicles.car.position.set(prevCarX, vehicles.car.position.y, prevCarZ);
+  stepWithWalls(vehicles.car.position, targetCarX, targetCarZ, 9.2, 8);
+
+  if (vehicles.bus) enforceSolidWalls(vehicles.bus.position, 14);
+  if (vehicles.train) enforceSolidWalls(vehicles.train.position, 28);
+
   if (!vehicles.driveState.inCar) {
+    const prevPX = player.mesh.position.x;
+    const prevPZ = player.mesh.position.z;
     player.updateMovement(dt, joy, camYaw, enforceSolidWalls);
+    const nextPX = player.mesh.position.x;
+    const nextPZ = player.mesh.position.z;
+    player.mesh.position.set(prevPX, player.mesh.position.y, prevPZ);
+    stepWithWalls(player.mesh.position, nextPX, nextPZ, 3.8, 3);
+  } else {
+    player.mesh.position.copy(vehicles.car.position);
   }
 
   const focus = vehicles.driveState.inCar ? vehicles.car : player.mesh;
