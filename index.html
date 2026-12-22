@@ -1,477 +1,389 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ckb" dir="rtl">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ژیانی کوردستان 3D — پاک و بێ گلیچ</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Mini GTA - Open World</title>
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
-    #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-    #hud { position: fixed; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 8px; pointer-events: none; z-index: 10; }
-    .pill { pointer-events: auto; background: rgba(15, 23, 42, 0.78); color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    #joyZone { position: fixed; left: 18px; bottom: 22px; width: 112px; height: 112px; border-radius: 50%; background: rgba(15, 23, 42, 0.55); border: 2px solid rgba(250, 204, 21, 0.55); z-index: 12; touch-action: none; }
-    #joyStick { position: absolute; left: 36px; top: 36px; width: 40px; height: 40px; border-radius: 50%; background: #facc15; box-shadow: 0 2px 10px rgba(0,0,0,0.4); }
-    #zoomControls { position: fixed; right: 16px; bottom: 24px; display: flex; flex-direction: column; gap: 8px; z-index: 12; }
-    .zbtn { width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.25); background: rgba(15, 23, 42, 0.85); color: #f8fafc; font-size: 20px; font-weight: 800; touch-action: manipulation; }
-    #errBox { display: none; position: fixed; inset: 16px; z-index: 99; background: rgba(127, 29, 29, 0.95); color: #fff; padding: 14px; border-radius: 12px; font-family: monospace; font-size: 12px; white-space: pre-wrap; overflow: auto; }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; touch-action: none; }
+    body { background: #0f172a; color: #f8fafc; font-family: sans-serif; overflow: hidden; display: grid; place-items: center; height: 100vh; }
+    canvas { background: #1e293b; border: 2px solid #38bdf8; border-radius: 10px; width: 100vw; height: 100vh; object-fit: cover; }
+    #hud { position: fixed; top: 10px; right: 14px; left: 14px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; font-weight: bold; font-size: 14px; text-shadow: 0 2px 6px #000; pointer-events: none; z-index: 5; }
+    .hud-group { display: flex; gap: 12px; align-items: center; pointer-events: auto; }
+    #muteBtn { width: auto; height: auto; padding: 6px 12px; border-radius: 8px; font-size: 13px; background: rgba(15,23,42,0.85); color: #38bdf8; border: 1px solid #38bdf8; }
+    #controls { position: fixed; bottom: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; z-index: 5; }
+    .pad { display: flex; gap: 10px; }
+    button { width: 64px; height: 64px; border-radius: 16px; border: none; background: rgba(56,189,248,0.92); color: #0f172a; font-size: 20px; font-weight: bold; }
+    button.gas { background: rgba(34,197,94,0.94); color: #fff; width: 78px; }
+    button.brake { background: rgba(239,68,68,0.94); color: #fff; width: 78px; }
+    #overlay { position: fixed; inset: 0; background: rgba(2,6,23,0.88); display: none; flex-direction: column; justify-content: center; align-items: center; gap: 14px; z-index: 20; }
+    #overlay button { width: auto; height: auto; padding: 12px 24px; font-size: 17px; background: #facc15; color: #0f172a; }
   </style>
 </head>
 <body>
-  <canvas id="gameCanvas"></canvas>
-
   <div id="hud">
-    <div class="pill">
-      <span id="hudMoney">💰 15000</span>
-      <span id="hudHp">❤️ 100</span>
-      <span id="hudZoom">🔍 1.0x</span>
+    <div class="hud-group">
+      <div>ئەرک: <span id="mission">خاڵی 1 بدۆزەرەوە</span></div>
+      <div>Wanted: <span id="wanted">★☆☆</span></div>
     </div>
-    <div class="pill">
-      <span id="hudPos">📍 0, 28</span>
+    <div class="hud-group">
+      <div>HP: <span id="hp">100</span></div>
+      <div>خاڵ: <span id="score">0</span></div>
+      <div>خێرایی: <span id="speed">0</span></div>
+      <button id="muteBtn">دەنگ: چالاک</button>
     </div>
   </div>
 
-  <div id="joyZone"><div id="joyStick"></div></div>
+  <canvas id="game" width="960" height="600"></canvas>
 
-  <div id="zoomControls">
-    <button id="btnZoomIn" class="zbtn" aria-label="Zoom In">+</button>
-    <button id="btnZoomOut" class="zbtn" aria-label="Zoom Out">−</button>
+  <div id="controls">
+    <div class="pad">
+      <button id="leftBtn">◀</button>
+      <button id="rightBtn">▶</button>
+    </div>
+    <div class="pad">
+      <button class="brake" id="brakeBtn">برێک</button>
+      <button class="gas" id="gasBtn">گاز</button>
+    </div>
   </div>
 
-  <div id="errBox"></div>
+  <div id="overlay">
+    <h2 id="endTitle">Busted! / کۆتایی</h2>
+    <p>خاڵی کۆتایی: <span id="finalScore">0</span></p>
+    <button id="restartBtn">دووبارە دەست پێ بکەرەوە</button>
+  </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script>
-  (function () {
-    const errBox = document.getElementById('errBox');
-    function showErr(msg) {
-      if (!errBox) return;
-      errBox.style.display = 'block';
-      errBox.textContent = msg;
-    }
-    window.addEventListener('error', e => showErr('ERROR: ' + (e.message || e.filename)));
-    window.addEventListener('unhandledrejection', e => {
-      const r = e.reason;
-      showErr('PROMISE: ' + (r && r.message ? r.message : r));
-    });
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const speedEl = document.getElementById("speed");
+    const missionEl = document.getElementById("mission");
+    const wantedEl = document.getElementById("wanted");
+    const hpEl = document.getElementById("hp");
+    const muteBtn = document.getElementById("muteBtn");
+    const overlay = document.getElementById("overlay");
+    const finalScoreEl = document.getElementById("finalScore");
+    const restartBtn = document.getElementById("restartBtn");
 
-    if (!window.THREE) {
-      showErr('Three.js failed to load');
-      return;
-    }
+    const WORLD_W = 1800, WORLD_H = 1200;
 
-    // 1) کۆنستانتەکانی شار (3x گەورەتر) و قەڵای هەولێر
-    const CITY_HALF = 15840;
-    const ROAD_STEP = 1320;
-    const ROAD_W = 58;
-    const ROAD_LIMIT = 14520;
+    const keys = {};
+    window.addEventListener("keydown", e => keys[e.code] = true);
+    window.addEventListener("keyup", e => keys[e.code] = false);
 
-    const CITADEL = {
-      x: -880,
-      z: 660,
-      moundBottomR: 690,
-      moundTopR: 500,
-      wallR: 540,
-      height: 46,
-      solidR: 725,
-      ringRoadInnerR: 760,
-      ringRoadOuterR: 870
+    // سیستەمی دەنگی تێکەڵ
+    let muted = false;
+    let audioCtx = null, engineOsc = null, engineGain = null;
+
+    const fileSounds = {
+      siren: new Audio("siren.mp3"),
+      crash: new Audio("crash.mp3"),
+      mission: new Audio("mission.mp3")
     };
+    fileSounds.siren.loop = true;
+    fileSounds.siren.volume = 0.28;
 
-    const canvas = document.getElementById('gameCanvas');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x7dd3fc);
-    scene.fog = new THREE.Fog(0x7dd3fc, 2600, 26000);
-
-    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.5, 42000);
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setSize(innerWidth, innerHeight);
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-
-    scene.add(new THREE.HemisphereLight(0xfef9c3, 0x334155, 1.35));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
-    dirLight.position.set(2800, 4200, 2400);
-    scene.add(dirLight);
-
-    const colliders = [];
-    function registerSolidBox(minX, maxX, minZ, maxZ) {
-      colliders.push({ minX, maxX, minZ, maxZ });
-    }
-
-    // 2) شار، شەقام، ڕووبار و کەنار دەریا (بێ پرد و بێ ئۆتۆمبێل)
-    const worldGroup = new THREE.Group();
-
-    const ground = new THREE.Mesh(
-      new THREE.CylinderGeometry(CITY_HALF, CITY_HALF * 1.02, 1.4, 64),
-      new THREE.MeshLambertMaterial({ color: 0x2c3845 })
-    );
-    ground.position.y = -0.5;
-    worldGroup.add(ground);
-
-    const river = new THREE.Mesh(
-      new THREE.RingGeometry(CITY_HALF - 420, CITY_HALF + 3200, 72),
-      new THREE.MeshLambertMaterial({ color: 0x0284c7, side: THREE.DoubleSide })
-    );
-    river.rotation.x = -Math.PI / 2;
-    river.position.y = -1.1;
-    worldGroup.add(river);
-
-    const sandMat = new THREE.MeshLambertMaterial({ color: 0xe6cfa3 });
-    [0.35, 1.9, 3.55, 5.15].forEach(ang => {
-      const beach = new THREE.Mesh(new THREE.BoxGeometry(2400, 1.6, 760), sandMat);
-      const r = CITY_HALF - 260;
-      beach.position.set(Math.sin(ang) * r, 0.2, Math.cos(ang) * r);
-      beach.rotation.y = ang;
-      worldGroup.add(beach);
-    });
-
-    const lines = [];
-    for (let p = -ROAD_LIMIT; p <= ROAD_LIMIT; p += ROAD_STEP) lines.push(p);
-
-    const roadMat = new THREE.MeshLambertMaterial({ color: 0x1e252e });
-    const curbMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-
-    const hRoadGeo = new THREE.BoxGeometry(ROAD_LIMIT * 2, 0.4, ROAD_W);
-    const vRoadGeo = new THREE.BoxGeometry(ROAD_W, 0.4, ROAD_LIMIT * 2);
-    const hCurbGeo = new THREE.BoxGeometry(ROAD_LIMIT * 2, 0.65, ROAD_W + 18);
-    const vCurbGeo = new THREE.BoxGeometry(ROAD_W + 18, 0.65, ROAD_LIMIT * 2);
-    const hLineGeo = new THREE.BoxGeometry(ROAD_LIMIT * 2, 0.12, 2.4);
-    const vLineGeo = new THREE.BoxGeometry(2.4, 0.12, ROAD_LIMIT * 2);
-
-    const hCurbs = new THREE.InstancedMesh(hCurbGeo, curbMat, lines.length);
-    const vCurbs = new THREE.InstancedMesh(vCurbGeo, curbMat, lines.length);
-    const hRoads = new THREE.InstancedMesh(hRoadGeo, roadMat, lines.length);
-    const vRoads = new THREE.InstancedMesh(vRoadGeo, roadMat, lines.length);
-    const hLines = new THREE.InstancedMesh(hLineGeo, lineMat, lines.length);
-    const vLines = new THREE.InstancedMesh(vLineGeo, lineMat, lines.length);
-
-    const dummy = new THREE.Object3D();
-    lines.forEach((p, i) => {
-      dummy.rotation.set(0, 0, 0);
-      dummy.position.set(0, 0.15, p); dummy.updateMatrix(); hCurbs.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(0, 0.45, p); dummy.updateMatrix(); hRoads.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(0, 0.72, p); dummy.updateMatrix(); hLines.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(p, 0.15, 0); dummy.updateMatrix(); vCurbs.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(p, 0.45, 0); dummy.updateMatrix(); vRoads.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(p, 0.72, 0); dummy.updateMatrix(); vLines.setMatrixAt(i, dummy.matrix);
-    });
-    worldGroup.add(hCurbs, vCurbs, hRoads, vRoads, hLines, vLines);
-
-    // بیناکانی شار بە دوور لە ناوەڕاستی دەستپێک و قەڵا
-    const bDefs = [
-      { x: 260, z: 260, w: 92, h: 130, d: 92, color: 0x64748b },
-      { x: -320, z: -320, w: 108, h: 48, d: 88, color: 0x0284c7 },
-      { x: 460, z: -360, w: 104, h: 112, d: 96, color: 0x334155 },
-      { x: 780, z: 340, w: 120, h: 155, d: 100, color: 0x475569 },
-      { x: -640, z: -260, w: 112, h: 68, d: 94, color: 0x78716c }
-    ];
-    bDefs.forEach(b => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshLambertMaterial({ color: b.color }));
-      mesh.position.set(b.x, b.h / 2 + 0.6, b.z);
-      worldGroup.add(mesh);
-      registerSolidBox(b.x - b.w / 2 - 8, b.x + b.w / 2 + 8, b.z - b.d / 2 - 8, b.z + b.d / 2 + 8);
-    });
-
-    const edge = CITY_HALF - 450;
-    registerSolidBox(-edge - 90, -edge + 90, -edge, edge);
-    registerSolidBox(edge - 90, edge + 90, -edge, edge);
-    registerSolidBox(-edge, edge, -edge - 90, -edge + 90);
-    registerSolidBox(-edge, edge, edge - 90, edge + 90);
-    scene.add(worldGroup);
-
-    // 3) قەڵای هەولێر + دیواری بازنەیی داخراو + حەود + ئاڵای کوردستان
-    function createKurdistanFlagTexture() {
-      const c = document.createElement('canvas');
-      c.width = 512; c.height = 320;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#d92626'; ctx.fillRect(0, 0, 512, 107);
-      ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 107, 512, 106);
-      ctx.fillStyle = '#278a3c'; ctx.fillRect(0, 213, 512, 107);
-      ctx.fillStyle = '#facc15';
-      for (let i = 0; i < 21; i++) {
-        const a1 = (i / 21) * Math.PI * 2;
-        const a2 = a1 + Math.PI / 21;
-        ctx.beginPath();
-        ctx.moveTo(256, 160);
-        ctx.lineTo(256 + Math.cos(a1) * 74, 160 + Math.sin(a1) * 74);
-        ctx.lineTo(256 + Math.cos(a2) * 34, 160 + Math.sin(a2) * 34);
-        ctx.closePath(); ctx.fill();
+    function unlockAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        engineOsc = audioCtx.createOscillator();
+        engineGain = audioCtx.createGain();
+        engineOsc.type = "sawtooth";
+        engineOsc.frequency.value = 65;
+        engineGain.gain.value = 0.02;
+        engineOsc.connect(engineGain);
+        engineGain.connect(audioCtx.destination);
+        engineOsc.start();
       }
-      ctx.beginPath(); ctx.arc(256, 160, 34, 0, Math.PI * 2); ctx.fill();
-      const tex = new THREE.CanvasTexture(c);
-      tex.needsUpdate = true;
-      return tex;
+      if (audioCtx.state === "suspended") audioCtx.resume();
     }
 
-    const citadel = new THREE.Group();
-    citadel.position.set(CITADEL.x, 0, CITADEL.z);
-
-    const dryBase = new THREE.Mesh(
-      new THREE.CylinderGeometry(CITADEL.ringRoadOuterR + 120, CITADEL.ringRoadOuterR + 160, 5.2, 56),
-      new THREE.MeshLambertMaterial({ color: 0x6b5b4b })
-    );
-    dryBase.position.y = 1.9;
-    citadel.add(dryBase);
-
-    const ringRoad = new THREE.Mesh(
-      new THREE.RingGeometry(CITADEL.ringRoadInnerR, CITADEL.ringRoadOuterR, 64),
-      new THREE.MeshLambertMaterial({ color: 0x1f2937, side: THREE.DoubleSide })
-    );
-    ringRoad.rotation.x = -Math.PI / 2; ringRoad.position.y = 4.75;
-    citadel.add(ringRoad);
-
-    const mound = new THREE.Mesh(
-      new THREE.CylinderGeometry(CITADEL.moundTopR, CITADEL.moundBottomR, CITADEL.height, 56),
-      new THREE.MeshLambertMaterial({ color: 0xb08252 })
-    );
-    mound.position.y = CITADEL.height / 2 + 2;
-    citadel.add(mound);
-
-    const topDeck = new THREE.Mesh(
-      new THREE.CylinderGeometry(CITADEL.moundTopR, CITADEL.moundTopR, 3.2, 56),
-      new THREE.MeshLambertMaterial({ color: 0xd4a373 })
-    );
-    topDeck.position.y = CITADEL.height + 3.2;
-    citadel.add(topDeck);
-
-    const wallGeo = new THREE.BoxGeometry(78, 32, 36);
-    const wallMat = new THREE.MeshLambertMaterial({ color: 0xc29564 });
-    const towerGeo = new THREE.CylinderGeometry(24, 30, 42, 12);
-    const towerMat = new THREE.MeshLambertMaterial({ color: 0x9c6f44 });
-    for (let i = 0; i < 64; i++) {
-      const ang = (i / 64) * Math.PI * 2;
-      const seg = new THREE.Mesh(wallGeo, wallMat);
-      seg.position.set(Math.sin(ang) * CITADEL.wallR, CITADEL.height + 16, Math.cos(ang) * CITADEL.wallR);
-      seg.rotation.y = ang;
-      citadel.add(seg);
-      if (i % 8 === 0) {
-        const tower = new THREE.Mesh(towerGeo, towerMat);
-        tower.position.set(Math.sin(ang) * CITADEL.wallR, CITADEL.height + 21, Math.cos(ang) * CITADEL.wallR);
-        citadel.add(tower);
-      }
-      const bx = CITADEL.x + Math.sin(ang) * CITADEL.solidR;
-      const bz = CITADEL.z + Math.cos(ang) * CITADEL.solidR;
-      registerSolidBox(bx - 70, bx + 70, bz - 70, bz + 70);
+    function playFile(name) {
+      if (muted) return;
+      const s = fileSounds[name];
+      if (!s) return;
+      s.currentTime = 0;
+      s.play().catch(() => {});
     }
 
-    const baseY = CITADEL.height + 4.5;
-    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(38, 50, 20, 24), new THREE.MeshLambertMaterial({ color: 0x475569 }));
-    plinth.position.y = baseY + 10;
-    citadel.add(plinth);
-
-    const poleHeight = 165;
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 4.0, poleHeight, 16), new THREE.MeshLambertMaterial({ color: 0xe2e8f0 }));
-    pole.position.y = baseY + 20 + poleHeight / 2;
-    citadel.add(pole);
-
-    const flagW = 98, flagH = 60;
-    const flagGeo = new THREE.PlaneGeometry(flagW, flagH, 22, 10);
-    const flagMesh = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ map: createKurdistanFlagTexture(), side: THREE.DoubleSide }));
-    flagMesh.position.set(flagW / 2 + 3, baseY + 20 + poleHeight - flagH / 2 - 4, 0);
-    citadel.add(flagMesh);
-    const baseFlagPos = new Float32Array(flagGeo.attributes.position.array);
-    scene.add(citadel);
-
-    // 4) کارەکتەری قاتدار
-    const player = new THREE.Group();
-    const suitMat = new THREE.MeshLambertMaterial({ color: 0x1f3a5f });
-    const shirtMat = new THREE.MeshLambertMaterial({ color: 0xf1f5f9 });
-    const tieMat = new THREE.MeshLambertMaterial({ color: 0x1d4ed8 });
-    const skinMat = new THREE.MeshLambertMaterial({ color: 0xe2b494 });
-    const hairMat = new THREE.MeshLambertMaterial({ color: 0x2f1e14 });
-
-    const leftLeg = new THREE.Group(); leftLeg.position.set(-0.34, 1.9, 0);
-    const lLegM = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 1.85, 10), suitMat); lLegM.position.y = -0.92; leftLeg.add(lLegM);
-    const rightLeg = new THREE.Group(); rightLeg.position.set(0.34, 1.9, 0);
-    const rLegM = lLegM.clone(); rightLeg.add(rLegM);
-
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.56, 1.35, 14), suitMat); torso.position.y = 2.8;
-    const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.9, 0.12), shirtMat); shirt.position.set(0, 2.95, 0.55);
-    const tie = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.72, 0.06), tieMat); tie.position.set(0, 2.92, 0.61);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.52, 16, 14), skinMat); head.position.y = 4.35;
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.54, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
-    hair.position.set(0, 4.42, -0.05);
-
-    player.add(leftLeg, rightLeg, torso, shirt, tie, head, hair);
-    player.scale.setScalar(2.15);
-    player.position.set(0, 0.72, 28);
-    scene.add(player);
-
-    // 5) بەربەستی توند بێ تێپەڕبوون لە دیوار
-    function resolveBoxCollision(pos, radius, box) {
-      const cx = Math.max(box.minX, Math.min(pos.x, box.maxX));
-      const cz = Math.max(box.minZ, Math.min(pos.z, box.maxZ));
-      const dx = pos.x - cx, dz = pos.z - cz;
-      const d2 = dx * dx + dz * dz;
-      if (d2 < 1e-8) {
-        const minPen = Math.min(Math.abs(pos.x - box.minX), Math.abs(box.maxX - pos.x), Math.abs(pos.z - box.minZ), Math.abs(box.maxZ - pos.z));
-        if (minPen === Math.abs(pos.x - box.minX)) pos.x = box.minX - radius;
-        else if (minPen === Math.abs(box.maxX - pos.x)) pos.x = box.maxX + radius;
-        else if (minPen === Math.abs(pos.z - box.minZ)) pos.z = box.minZ - radius;
-        else pos.z = box.maxZ + radius;
+    function syncSiren(active) {
+      if (muted || !active || gameOver) {
+        fileSounds.siren.pause();
         return;
       }
-      if (d2 < radius * radius) {
-        const d = Math.sqrt(d2);
-        pos.x += (dx / d) * (radius - d);
-        pos.z += (dz / d) * (radius - d);
-      }
+      if (fileSounds.siren.paused) fileSounds.siren.play().catch(() => {});
     }
 
-    function enforceSolidWalls(pos, radius = 3.8) {
-      const limit = CITY_HALF - (radius + 460);
-      pos.x = Math.max(-limit, Math.min(limit, pos.x));
-      pos.z = Math.max(-limit, Math.min(limit, pos.z));
-
-      const dx = pos.x - CITADEL.x, dz = pos.z - CITADEL.z;
-      const dist = Math.hypot(dx, dz);
-      const minDist = CITADEL.solidR + radius;
-      if (dist < minDist) {
-        const inv = dist > 1e-4 ? 1 / dist : 0;
-        pos.x = CITADEL.x + (dist > 1e-4 ? dx * inv : 1) * minDist;
-        pos.z = CITADEL.z + (dist > 1e-4 ? dz * inv : 0) * minDist;
-      }
-      for (let i = 0; i < colliders.length; i++) resolveBoxCollision(pos, radius, colliders[i]);
-    }
-
-    // 6) جۆیستیک + سووڕانەوەی کامێرا + زۆم بە دوو پەنجە (Pinch-to-Zoom) و دوگمە
-    let joy = { x: 0, y: 0 }, joyId = null;
-    const joyZone = document.getElementById('joyZone');
-    const joyStick = document.getElementById('joyStick');
-    joyZone.addEventListener('touchstart', e => { joyId = e.changedTouches[0].identifier; }, { passive: true });
-    joyZone.addEventListener('touchmove', e => {
-      for (const t of e.changedTouches) {
-        if (t.identifier !== joyId) continue;
-        const r = joyZone.getBoundingClientRect();
-        const dx = Math.max(-36, Math.min(36, t.clientX - (r.left + r.width / 2)));
-        const dy = Math.max(-36, Math.min(36, t.clientY - (r.top + r.height / 2)));
-        joyStick.style.transform = `translate(${dx}px,${dy}px)`;
-        joy.x = dx / 36; joy.y = dy / 36;
-      }
-    }, { passive: true });
-    const resetJoy = () => { joyId = null; joy.x = 0; joy.y = 0; joyStick.style.transform = 'translate(0,0)'; };
-    joyZone.addEventListener('touchend', resetJoy);
-    joyZone.addEventListener('touchcancel', resetJoy);
-
-    let camYaw = 0;
-    let zoomFactor = 1.0; // 0.45 (نزیک) تا 2.6 (دوور)
-    let lookId = null, lastLookX = 0;
-    let pinchStartDist = 0, pinchStartZoom = 1.0;
-
-    function getTouchDist(touches) {
-      const a = touches[0], b = touches[1];
-      return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-    }
-
-    canvas.addEventListener('touchstart', e => {
-      if (e.touches.length >= 2) {
-        lookId = null;
-        pinchStartDist = Math.max(10, getTouchDist(e.touches));
-        pinchStartZoom = zoomFactor;
-        return;
-      }
-      for (const t of e.changedTouches) {
-        if (t.identifier === joyId) continue;
-        lookId = t.identifier;
-        lastLookX = t.clientX;
-        break;
-      }
-    }, { passive: true });
-
-    canvas.addEventListener('touchmove', e => {
-      if (e.touches.length >= 2) {
-        const dist = Math.max(10, getTouchDist(e.touches));
-        zoomFactor = Math.max(0.45, Math.min(2.6, pinchStartZoom * (pinchStartDist / dist)));
-        return;
-      }
-      for (const t of e.changedTouches) {
-        if (t.identifier !== lookId) continue;
-        camYaw -= (t.clientX - lastLookX) * 0.008;
-        lastLookX = t.clientX;
-      }
-    }, { passive: true });
-
-    const clearTouch = e => {
-      if (e.touches.length < 2) pinchStartDist = 0;
-      if (e.touches.length === 0) lookId = null;
-    };
-    canvas.addEventListener('touchend', clearTouch);
-    canvas.addEventListener('touchcancel', clearTouch);
-
-    document.getElementById('btnZoomIn').onclick = () => {
-      zoomFactor = Math.max(0.45, +(zoomFactor - 0.2).toFixed(2));
-    };
-    document.getElementById('btnZoomOut').onclick = () => {
-      zoomFactor = Math.min(2.6, +(zoomFactor + 0.2).toFixed(2));
-    };
-
-    // 7) لووپی سەرەکی
-    const hudPos = document.getElementById('hudPos');
-    const hudZoom = document.getElementById('hudZoom');
-    let last = 0, walkPhase = 0;
-
-    function loop(t) {
-      requestAnimationFrame(loop);
-      const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016;
-      last = t;
-      const elapsed = t / 1000;
-
-      // شەکانەوەی ئاڵای کوردستان
-      const posAttr = flagGeo.attributes.position;
-      for (let i = 0; i < posAttr.count; i++) {
-        const bx = baseFlagPos[i * 3];
-        const by = baseFlagPos[i * 3 + 1];
-        posAttr.setXYZ(i, bx, by, Math.sin(bx * 0.08 - elapsed * 4.5) * 6.5 * (bx / flagW));
-      }
-      posAttr.needsUpdate = true;
-
-      // جووڵەی کارەکتەر بە هەنگاوی بچووک
-      const mag = Math.hypot(joy.x, joy.y);
-      if (mag > 0.08) {
-        const ang = Math.atan2(joy.x, joy.y) + camYaw;
-        const distMove = 44 * dt;
-        const steps = Math.max(1, Math.ceil(distMove / 3));
-        for (let s = 0; s < steps; s++) {
-          player.position.x += (Math.sin(ang) * distMove) / steps;
-          player.position.z += (Math.cos(ang) * distMove) / steps;
-          enforceSolidWalls(player.position, 3.8);
-        }
-        player.rotation.y = ang;
-        walkPhase += dt * 6.5;
-        leftLeg.rotation.x = Math.sin(walkPhase) * 0.45;
-        rightLeg.rotation.x = -Math.sin(walkPhase) * 0.45;
+    muteBtn.addEventListener("click", () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? "دەنگ: خامۆش" : "دەنگ: چالاک";
+      if (muted) {
+        fileSounds.siren.pause();
+        if (engineGain) engineGain.gain.value = 0;
       } else {
-        enforceSolidWalls(player.position, 3.8);
-        leftLeg.rotation.x = rightLeg.rotation.x = 0;
+        unlockAudio();
       }
-      player.position.y = 0.72;
-
-      // کامێرا بە زۆمی پەنجە
-      const camDist = 38 * zoomFactor;
-      const camHeight = 24 * zoomFactor;
-      camera.position.set(
-        player.position.x - Math.sin(camYaw) * camDist,
-        player.position.y + camHeight,
-        player.position.z + Math.cos(camYaw) * camDist
-      );
-      camera.lookAt(player.position.x, player.position.y + 7, player.position.z);
-
-      hudPos.textContent = `📍 ${Math.round(player.position.x)}, ${Math.round(player.position.z)}`;
-      hudZoom.textContent = `🔍 ${zoomFactor.toFixed(1)}x`;
-
-      renderer.render(scene, camera);
-    }
-
-    window.addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
     });
 
-    requestAnimationFrame(loop);
-  })();
+    function bindHold(id, code) {
+      const el = document.getElementById(id);
+      const on = e => { e.preventDefault(); unlockAudio(); keys[code] = true; };
+      const off = e => { e.preventDefault(); keys[code] = false; };
+      el.addEventListener("touchstart", on, { passive: false });
+      el.addEventListener("touchend", off, { passive: false });
+      el.addEventListener("mousedown", on);
+      el.addEventListener("mouseup", off);
+    }
+    bindHold("leftBtn", "ArrowLeft");
+    bindHold("rightBtn", "ArrowRight");
+    bindHold("gasBtn", "ArrowUp");
+    bindHold("brakeBtn", "ArrowDown");
+
+    const buildings = [
+      { x: 260, y: 200, w: 320, h: 200 },
+      { x: 740, y: 200, w: 320, h: 200 },
+      { x: 1220, y: 200, w: 320, h: 200 },
+      { x: 260, y: 660, w: 320, h: 220 },
+      { x: 740, y: 660, w: 320, h: 220 },
+      { x: 1220, y: 660, w: 320, h: 220 }
+    ];
+
+    const checkpoints = [
+      { x: 1640, y: 530, r: 34 },
+      { x: 160,  y: 140, r: 34 },
+      { x: 1640, y: 1040, r: 34 },
+      { x: 900,  y: 530, r: 34 }
+    ];
+
+    let car, cops, cam, cpIndex, score, hp, wanted, gameOver, hitCooldown, flashTimer;
+
+    function resetGame() {
+      car = { x: 180, y: 530, angle: 0, speed: 0, w: 46, h: 25 };
+      cops = [
+        { x: 1500, y: 240, angle: 0, w: 46, h: 25, active: true },
+        { x: 1500, y: 960, angle: 0, w: 46, h: 25, active: false }
+      ];
+      cam = { x: 0, y: 0 };
+      cpIndex = 0; score = 0; hp = 100; wanted = 1;
+      gameOver = false; hitCooldown = 0; flashTimer = 0;
+      scoreEl.textContent = score;
+      hpEl.textContent = hp;
+      missionEl.textContent = "خاڵی 1 بدۆزەرەوە";
+      updateWantedUI();
+      overlay.style.display = "none";
+    }
+
+    function updateWantedUI() {
+      const stars = Math.min(3, Math.max(1, wanted));
+      wantedEl.textContent = "★".repeat(stars) + "☆".repeat(3 - stars);
+      cops[1].active = stars >= 2;
+    }
+
+    function hitsBuilding(nx, ny, entity) {
+      return buildings.some(b =>
+        nx > b.x - entity.w * 0.45 && nx < b.x + b.w + entity.w * 0.45 &&
+        ny > b.y - entity.h * 0.45 && ny < b.y + b.h + entity.h * 0.45
+      );
+    }
+
+    function update() {
+      if (gameOver) {
+        syncSiren(false);
+        return;
+      }
+
+      if (hitCooldown > 0) hitCooldown--;
+      if (flashTimer > 0) flashTimer--;
+
+      const gas = keys["ArrowUp"] || keys["KeyW"];
+      const brake = keys["ArrowDown"] || keys["KeyS"];
+      const left = keys["ArrowLeft"] || keys["KeyA"];
+      const right = keys["ArrowRight"] || keys["KeyD"];
+
+      if (gas) car.speed = Math.min(6.8, car.speed + 0.2);
+      else if (brake) car.speed = Math.max(-2.8, car.speed - 0.23);
+      else car.speed *= 0.96;
+
+      if (Math.abs(car.speed) > 0.2) {
+        const turnDir = car.speed >= 0 ? 1 : -1;
+        if (left) car.angle -= 0.058 * turnDir;
+        if (right) car.angle += 0.058 * turnDir;
+      }
+
+      const nx = Math.max(30, Math.min(WORLD_W - 30, car.x + Math.cos(car.angle) * car.speed));
+      const ny = Math.max(30, Math.min(WORLD_H - 30, car.y + Math.sin(car.angle) * car.speed));
+
+      if (hitsBuilding(nx, ny, car)) {
+        car.speed = -car.speed * 0.45;
+        if (hitCooldown === 0) {
+          playFile("crash");
+          hitCooldown = 18;
+        }
+      } else {
+        car.x = nx;
+        car.y = ny;
+      }
+
+      let nearestCopDist = Infinity;
+      cops.forEach((cop, idx) => {
+        if (!cop.active) return;
+        const targetAngle = Math.atan2(car.y - cop.y, car.x - cop.x);
+        let diff = targetAngle - cop.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        cop.angle += Math.max(-0.045, Math.min(0.045, diff));
+
+        const pSpeed = 2.2 + wanted * 0.52 + idx * 0.25;
+        const pnx = Math.max(30, Math.min(WORLD_W - 30, cop.x + Math.cos(cop.angle) * pSpeed));
+        const pny = Math.max(30, Math.min(WORLD_H - 30, cop.y + Math.sin(cop.angle) * pSpeed));
+        if (!hitsBuilding(pnx, pny, cop)) {
+          cop.x = pnx;
+          cop.y = pny;
+        } else {
+          cop.angle += 0.95;
+        }
+
+        const d = Math.hypot(car.x - cop.x, car.y - cop.y);
+        if (d < nearestCopDist) nearestCopDist = d;
+
+        if (d < 36 && hitCooldown === 0) {
+          hp = Math.max(0, hp - (14 + wanted * 4));
+          hpEl.textContent = hp;
+          hitCooldown = 45;
+          flashTimer = 14;
+          playFile("crash");
+          car.speed = -car.speed * 0.6;
+          if (hp <= 0) {
+            gameOver = true;
+            finalScoreEl.textContent = score;
+            overlay.style.display = "flex";
+            syncSiren(false);
+          }
+        }
+      });
+
+      // فۆڵۆوی کامێرا
+      cam.x = Math.max(0, Math.min(WORLD_W - canvas.width, car.x - canvas.width / 2));
+      cam.y = Math.max(0, Math.min(WORLD_H - canvas.height, car.y - canvas.height / 2));
+
+      if (engineOsc && engineGain && !muted) {
+        engineOsc.frequency.value = 60 + Math.abs(car.speed) * 25;
+        engineGain.gain.value = 0.018 + Math.abs(car.speed) * 0.012;
+      }
+      syncSiren(nearestCopDist < 460);
+
+      const cp = checkpoints[cpIndex];
+      if (Math.hypot(car.x - cp.x, car.y - cp.y) < cp.r + 20) {
+        score += 100;
+        wanted = Math.min(3, 1 + Math.floor(score / 200));
+        cpIndex = (cpIndex + 1) % checkpoints.length;
+        scoreEl.textContent = score;
+        missionEl.textContent = `خاڵی ${cpIndex + 1} بدۆزەرەوە`;
+        updateWantedUI();
+        playFile("mission");
+      }
+
+      speedEl.textContent = Math.round(Math.abs(car.speed) * 22);
+    }
+
+    function drawCar(entity, bodyColor, isPolice = false) {
+      ctx.save();
+      ctx.translate(entity.x, entity.y);
+      ctx.rotate(entity.angle);
+      ctx.fillStyle = bodyColor;
+      ctx.fillRect(-entity.w / 2, -entity.h / 2, entity.w, entity.h);
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillRect(5, -entity.h / 2 + 4, 11, entity.h - 8);
+      if (isPolice) {
+        const blink = Math.floor(Date.now() / 140) % 2 === 0;
+        ctx.fillStyle = blink ? "#ef4444" : "#3b82f6";
+        ctx.fillRect(-8, -entity.h / 2 + 2, 10, entity.h - 4);
+      }
+      ctx.restore();
+    }
+
+    function drawMinimap() {
+      const mw = 170, mh = 113, mx = canvas.width - mw - 16, my = 56;
+      ctx.save();
+      ctx.fillStyle = "rgba(2, 6, 23, 0.78)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.strokeRect(mx, my, mw, mh);
+
+      const sx = mw / WORLD_W, sy = mh / WORLD_H;
+      ctx.fillStyle = "#475569";
+      buildings.forEach(b => ctx.fillRect(mx + b.x * sx, my + b.y * sy, b.w * sx, b.h * sy));
+
+      const cp = checkpoints[cpIndex];
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(mx + cp.x * sx, my + cp.y * sy, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      cops.forEach(cop => {
+        if (!cop.active) return;
+        ctx.fillStyle = "#3b82f6";
+        ctx.fillRect(mx + cop.x * sx - 2.5, my + cop.y * sy - 2.5, 5, 5);
+      });
+
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath();
+      ctx.arc(mx + car.x * sx, my + car.y * sy, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.translate(-cam.x, -cam.y);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.16)";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(16, 16, WORLD_W - 32, WORLD_H - 32);
+
+      ctx.fillStyle = "#334155";
+      ctx.strokeStyle = "#64748b";
+      ctx.lineWidth = 2;
+      buildings.forEach(b => {
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+      });
+
+      const cp = checkpoints[cpIndex];
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y, cp.r, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(250, 204, 21, 0.35)";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#facc15";
+      ctx.stroke();
+
+      drawCar(car, "#ef4444", false);
+      cops.forEach(cop => { if (cop.active) drawCar(cop, "#f8fafc", true); });
+
+      ctx.restore();
+
+      if (flashTimer > 0) {
+        ctx.fillStyle = "rgba(239, 68, 68, 0.25)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      drawMinimap();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    restartBtn.addEventListener("click", resetGame);
+    resetGame();
+    loop();
   </script>
 </body>
 </html>
