@@ -1,5 +1,5 @@
 export const CITY_HALF = 15840;      // 3x گەورەتر لە 5280
-export const ROAD_STEP = 1320;
+export const ROAD_STEP = 1320;      // 3x گەورەتر لە 440
 export const ROAD_W = 54;
 export const ROAD_LIMIT = 14520;    // 3x گەورەتر لە 4840
 
@@ -10,33 +10,35 @@ export const CITADEL = {
   topR: 500,
   height: 46
 };
-export const CITADEL_SOLID_R = CITADEL.wallR + 185;
+export const CITADEL_SOLID_R = CITADEL.wallR + 145;
 
 export function createWorld(scene, colliders, registerSolidBox) {
   const T = window.THREE;
-  const group = new T.Group();
-  group.name = 'KurdistanWorld3X';
+  if (!T) {
+    throw new Error('THREE is missing in world.js');
+  }
 
-  // 1) زەویی سەرەکیی شار
-  const groundMat = new T.MeshLambertMaterial({ color: 0x2a3440 });
+  const group = new T.Group();
+  group.name = 'World3X';
+
+  // 1) زەویی شار
   const ground = new T.Mesh(
     new T.CylinderGeometry(CITY_HALF, CITY_HALF * 1.02, 1.4, 56),
-    groundMat
+    new T.MeshLambertMaterial({ color: 0x26313d })
   );
   ground.position.y = -0.5;
   group.add(ground);
 
-  // 2) ڕووباری دەوری شار (بێ لێککەوتن لەگەڵ ناوەڕاستی قەڵا)
-  const riverMat = new T.MeshLambertMaterial({ color: 0x0284c7 });
-  const riverRing = new T.Mesh(
+  // 2) ڕووباری دەوری شار
+  const river = new T.Mesh(
     new T.RingGeometry(CITY_HALF - 420, CITY_HALF + 3200, 72),
-    riverMat
+    new T.MeshLambertMaterial({ color: 0x0284c7, side: T.DoubleSide })
   );
-  riverRing.rotation.x = -Math.PI / 2;
-  riverRing.position.y = -1.2;
-  group.add(riverRing);
+  river.rotation.x = -Math.PI / 2;
+  river.position.y = -1.2;
+  group.add(river);
 
-  // 3) کەنار دەریا (لم و شۆستەی کەنار) لە 4 لای شار
+  // 3) کەنار دەریا لە چوار لای شار
   const sandMat = new T.MeshLambertMaterial({ color: 0xe6cfa3 });
   const beachAngles = [0.35, 1.9, 3.55, 5.15];
   beachAngles.forEach(ang => {
@@ -47,49 +49,67 @@ export function createWorld(scene, colliders, registerSolidBox) {
     group.add(beach);
   });
 
-  // 4) شەقامە سەرەکییەکانی شار بە InstancedMesh
-  const roadMat = new T.MeshLambertMaterial({ color: 0x1b222a });
-  const stripeMat = new T.MeshBasicMaterial({ color: 0xfacc15 });
+  // 4) تۆڕی شەقام و هێڵی ناوەڕاست بە InstancedMesh
   const lines = [];
-  for (let p = -ROAD_LIMIT; p <= ROAD_LIMIT; p += ROAD_STEP) lines.push(p);
+  for (let p = -ROAD_LIMIT; p <= ROAD_LIMIT; p += ROAD_STEP) {
+    lines.push(p);
+  }
 
+  const roadMat = new T.MeshLambertMaterial({ color: 0x1a2129 });
+  const lineMat = new T.MeshBasicMaterial({ color: 0xfacc15 });
   const dummy = new T.Object3D();
-  const hRoads = new T.InstancedMesh(new T.BoxGeometry(ROAD_LIMIT * 2, 0.45, ROAD_W), roadMat, lines.length);
-  const vRoads = new T.InstancedMesh(new T.BoxGeometry(ROAD_W, 0.45, ROAD_LIMIT * 2), roadMat, lines.length);
-  const hLines = new T.InstancedMesh(new T.BoxGeometry(ROAD_LIMIT * 2, 0.12, 2.2), stripeMat, lines.length);
-  const vLines = new T.InstancedMesh(new T.BoxGeometry(2.2, 0.12, ROAD_LIMIT * 2), stripeMat, lines.length);
+
+  const hMesh = new T.InstancedMesh(
+    new T.BoxGeometry(ROAD_LIMIT * 2, 0.45, ROAD_W),
+    roadMat,
+    lines.length
+  );
+  const vMesh = new T.InstancedMesh(
+    new T.BoxGeometry(ROAD_W, 0.45, ROAD_LIMIT * 2),
+    roadMat,
+    lines.length
+  );
+  const hLines = new T.InstancedMesh(
+    new T.BoxGeometry(ROAD_LIMIT * 2, 0.12, 2.2),
+    lineMat,
+    lines.length
+  );
+  const vLines = new T.InstancedMesh(
+    new T.BoxGeometry(2.2, 0.12, ROAD_LIMIT * 2),
+    lineMat,
+    lines.length
+  );
 
   lines.forEach((p, i) => {
     dummy.rotation.set(0, 0, 0);
     dummy.position.set(0, 0.22, p);
     dummy.updateMatrix();
-    hRoads.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(p, 0.22, 0);
-    dummy.updateMatrix();
-    vRoads.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(0, 0.48, p);
+    hMesh.setMatrixAt(i, dummy.matrix);
+    dummy.position.y = 0.48;
     dummy.updateMatrix();
     hLines.setMatrixAt(i, dummy.matrix);
 
-    dummy.position.set(p, 0.48, 0);
+    dummy.position.set(p, 0.22, 0);
+    dummy.updateMatrix();
+    vMesh.setMatrixAt(i, dummy.matrix);
+    dummy.position.y = 0.48;
     dummy.updateMatrix();
     vLines.setMatrixAt(i, dummy.matrix);
   });
-  group.add(hRoads, vRoads, hLines, vLines);
+
+  group.add(hMesh, vMesh, hLines, vLines);
 
   // 5) پردی بەرز (دوو ڕێڕەوی بەرز بە ستوون)
-  const bridgeDeckMat = new T.MeshLambertMaterial({ color: 0x334155 });
+  const deckMat = new T.MeshLambertMaterial({ color: 0x334155 });
   const pillarMat = new T.MeshLambertMaterial({ color: 0x64748b });
   const railMat = new T.MeshLambertMaterial({ color: 0xe2e8f0 });
 
-  function addElevatedBridge(x, z, rotY, length = 3400, height = 64) {
+  function addBridge(x, z, rotY, length = 4200, height = 66) {
     const bg = new T.Group();
     bg.position.set(x, 0, z);
     bg.rotation.y = rotY;
 
-    const deck = new T.Mesh(new T.BoxGeometry(length, 6, 48), bridgeDeckMat);
+    const deck = new T.Mesh(new T.BoxGeometry(length, 6, 48), deckMat);
     deck.position.y = height;
     bg.add(deck);
 
@@ -99,36 +119,36 @@ export function createWorld(scene, colliders, registerSolidBox) {
     railB.position.z = -23;
     bg.add(railA, railB);
 
-    const spanCount = 7;
-    for (let i = 0; i < spanCount; i++) {
-      const px = -length * 0.42 + (i / (spanCount - 1)) * (length * 0.84);
+    const spans = 7;
+    for (let i = 0; i < spans; i++) {
+      const px = -length * 0.42 + (i / (spans - 1)) * (length * 0.84);
       const p1 = new T.Mesh(new T.BoxGeometry(16, height, 12), pillarMat);
       p1.position.set(px, height / 2, 16);
       const p2 = p1.clone();
       p2.position.z = -16;
       bg.add(p1, p2);
     }
-
     group.add(bg);
   }
 
-  addElevatedBridge(2200, 0, 0, 4200, 66);
-  addElevatedBridge(0, -2640, Math.PI / 2, 4200, 66);
+  addBridge(2200, 0, 0, 4200, 66);
+  addBridge(0, -2640, Math.PI / 2, 4200, 66);
 
-  // 6) ترافیک لایتەکان لە چوارڕێیانە سەرەکییەکان
+  // 6) ترافیک لایتەکان لە چوارڕێیانەکان
   const redOn = new T.MeshBasicMaterial({ color: 0xef4444 });
   const redOff = new T.MeshBasicMaterial({ color: 0x3b1515 });
   const greenOn = new T.MeshBasicMaterial({ color: 0x22c55e });
   const greenOff = new T.MeshBasicMaterial({ color: 0x123320 });
   const postMat = new T.MeshLambertMaterial({ color: 0x1e293b });
 
-  const signalNodes = [
+  const signalCoords = [
     { x: 1320, z: 1320 },
     { x: -1320, z: -1320 },
     { x: 2640, z: -1320 },
     { x: -2640, z: 1320 }
   ];
-  const signals = signalNodes.map(n => {
+
+  const signals = signalCoords.map(n => {
     const sg = new T.Group();
     sg.position.set(n.x, 0, n.z);
 
@@ -147,22 +167,22 @@ export function createWorld(scene, colliders, registerSolidBox) {
   });
 
   // 7) ترافیکی ئۆتۆمبێلی شار (وەستان لە سوور، ڕۆیشتن لە سەوز)
-  const cityTraffic = [];
-  const carColors = [0xef4444, 0xfacc15, 0x38bdf8, 0xa855f7, 0x22c55e, 0xf97316];
+  const traffic = [];
+  const palette = [0xef4444, 0xfacc15, 0x38bdf8, 0xa855f7, 0x22c55e, 0xf97316];
   for (let i = 0; i < 6; i++) {
     const laneZ = lines[(i * 3) % lines.length] || 0;
+    const isBus = i % 2 === 0;
     const mesh = new T.Mesh(
-      new T.BoxGeometry(i % 2 === 0 ? 28 : 14, i % 2 === 0 ? 8 : 5.5, 7.5),
-      new T.MeshLambertMaterial({ color: carColors[i % carColors.length] })
+      new T.BoxGeometry(isBus ? 28 : 14, isBus ? 8 : 5.5, 7.5),
+      new T.MeshLambertMaterial({ color: palette[i % palette.length] })
     );
     const startX = -ROAD_LIMIT * 0.6 + i * 1600;
-    mesh.position.set(startX, i % 2 === 0 ? 4.4 : 3.1, laneZ);
+    mesh.position.set(startX, isBus ? 4.4 : 3.1, laneZ);
     group.add(mesh);
-    cityTraffic.push({
+    traffic.push({
       mesh,
-      laneZ,
-      dir: i % 2 === 0 ? 1 : -1,
-      baseSpeed: i % 2 === 0 ? 95 : 145,
+      dir: isBus ? 1 : -1,
+      baseSpeed: isBus ? 95 : 145,
       curSpeed: 0
     });
   }
@@ -190,9 +210,9 @@ export function createWorld(scene, colliders, registerSolidBox) {
       s.redLamp.material = isGreen ? redOff : redOn;
     });
 
-    cityTraffic.forEach(v => {
-      const nearStopLine = !isGreen && Math.abs((v.mesh.position.x % 1320)) < 140;
-      const target = nearStopLine ? 0 : v.baseSpeed;
+    traffic.forEach(v => {
+      const nearSignal = !isGreen && Math.abs(v.mesh.position.x % ROAD_STEP) < 140;
+      const target = nearSignal ? 0 : v.baseSpeed;
       v.curSpeed += (target - v.curSpeed) * Math.min(1, dt * 4.2);
 
       v.mesh.position.x += v.dir * v.curSpeed * dt;
