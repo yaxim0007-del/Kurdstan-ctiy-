@@ -1,271 +1,209 @@
-export function createVehicles(scene) {
-  const train = new THREE.Mesh(
-    new THREE.BoxGeometry(46, 8.8, 10),
-    new THREE.MeshLambertMaterial({ color: 0x0284c7 })
+export const CITY_HALF = 15840;      // 3x گەورەتر لە 5280
+export const ROAD_STEP = 1320;
+export const ROAD_W = 54;
+export const ROAD_LIMIT = 14520;    // 3x گەورەتر لە 4840
+
+export const CITADEL = {
+  x: -880,
+  z: 660,
+  wallR: 540,
+  topR: 500,
+  height: 46
+};
+export const CITADEL_SOLID_R = CITADEL.wallR + 185;
+
+export function createWorld(scene, colliders, registerSolidBox) {
+  const T = window.THREE;
+  const group = new T.Group();
+  group.name = 'KurdistanWorld3X';
+
+  // 1) زەویی سەرەکیی شار
+  const groundMat = new T.MeshLambertMaterial({ color: 0x2a3440 });
+  const ground = new T.Mesh(
+    new T.CylinderGeometry(CITY_HALF, CITY_HALF * 1.02, 1.4, 56),
+    groundMat
   );
-  train.position.set(0, 4.9, 1760);
-  scene.add(train);
+  ground.position.y = -0.5;
+  group.add(ground);
 
-  // --- BMW M-style Special Car ---
-  const car = new THREE.Group();
-  const paintMat = new THREE.MeshLambertMaterial({ color: 0x15803d });
-  const trimMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
-  const glassMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-  const chromeMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0 });
+  // 2) ڕووباری دەوری شار (بێ لێککەوتن لەگەڵ ناوەڕاستی قەڵا)
+  const riverMat = new T.MeshLambertMaterial({ color: 0x0284c7 });
+  const riverRing = new T.Mesh(
+    new T.RingGeometry(CITY_HALF - 420, CITY_HALF + 3200, 72),
+    riverMat
+  );
+  riverRing.rotation.x = -Math.PI / 2;
+  riverRing.position.y = -1.2;
+  group.add(riverRing);
 
-  // Lower chassis & sculpted hood/rear
-  const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(11.6, 2.2, 5.8), paintMat);
-  lowerBody.position.set(0, 1.85, 0);
-
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.7, 5.4), paintMat);
-  hood.position.set(4.0, 2.85, 0);
-  hood.rotation.z = -0.14;
-
-  // Coupe cabin
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.95, 4.7), glassMat);
-  cabin.position.set(-0.5, 3.85, 0);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.35, 4.5), paintMat);
-  roof.position.set(-0.7, 4.88, 0);
-
-  // Twin kidney grille + front bumper splitter
-  const grilleL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.85, 1.25), trimMat);
-  grilleL.position.set(5.82, 2.15, -0.78);
-  const grilleR = grilleL.clone();
-  grilleR.position.z = 0.78;
-  const grilleFrameL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.95, 1.38), chromeMat);
-  grilleFrameL.position.set(5.79, 2.15, -0.78);
-  const grilleFrameR = grilleFrameL.clone();
-  grilleFrameR.position.z = 0.78;
-
-  const splitter = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 5.95), trimMat);
-  splitter.position.set(5.45, 0.92, 0);
-
-  // Headlights (white/yellow LED) & Taillights (red)
-  const headMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
-  const headL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.6, 1.25), headMat);
-  headL.position.set(5.75, 2.25, -2.05);
-  const headR = headL.clone();
-  headR.position.z = 2.05;
-
-  const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-  const tailL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.55, 1.45), tailMat);
-  tailL.position.set(-5.75, 2.35, -1.95);
-  const tailR = tailL.clone();
-  tailR.position.z = 1.95;
-
-  // Trunk lip spoiler
-  const spoiler = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 5.2), trimMat);
-  spoiler.position.set(-5.45, 3.05, 0);
-  spoiler.rotation.z = 0.35;
-
-  // Wheels + rims
-  const tireGeo = new THREE.CylinderGeometry(1.22, 1.22, 0.95, 16);
-  tireGeo.rotateX(Math.PI / 2);
-  const tireMat = new THREE.MeshLambertMaterial({ color: 0x111827 });
-  const rimGeo = new THREE.CylinderGeometry(0.72, 0.72, 1.02, 10);
-  rimGeo.rotateX(Math.PI / 2);
-
-  const wheels = [
-    [3.65, 1.22, -2.85], [3.65, 1.22, 2.85],
-    [-3.65, 1.22, -2.85], [-3.65, 1.22, 2.85]
-  ].map(([wx, wy, wz]) => {
-    const wg = new THREE.Group();
-    const tire = new THREE.Mesh(tireGeo, tireMat);
-    const rim = new THREE.Mesh(rimGeo, chromeMat);
-    wg.add(tire, rim);
-    wg.position.set(wx, wy, wz);
-    car.add(wg);
-    return wg;
+  // 3) کەنار دەریا (لم و شۆستەی کەنار) لە 4 لای شار
+  const sandMat = new T.MeshLambertMaterial({ color: 0xe6cfa3 });
+  const beachAngles = [0.35, 1.9, 3.55, 5.15];
+  beachAngles.forEach(ang => {
+    const beach = new T.Mesh(new T.BoxGeometry(2400, 1.8, 760), sandMat);
+    const r = CITY_HALF - 260;
+    beach.position.set(Math.sin(ang) * r, 0.25, Math.cos(ang) * r);
+    beach.rotation.y = ang;
+    group.add(beach);
   });
 
-  car.add(
-    lowerBody, hood, cabin, roof,
-    grilleFrameL, grilleFrameR, grilleL, grilleR, splitter,
-    headL, headR, tailL, tailR, spoiler
-  );
-  car.position.set(120, 0.65, 440);
-  scene.add(car);
+  // 4) شەقامە سەرەکییەکانی شار بە InstancedMesh
+  const roadMat = new T.MeshLambertMaterial({ color: 0x1b222a });
+  const stripeMat = new T.MeshBasicMaterial({ color: 0xfacc15 });
+  const lines = [];
+  for (let p = -ROAD_LIMIT; p <= ROAD_LIMIT; p += ROAD_STEP) lines.push(p);
 
-  const bus = new THREE.Mesh(
-    new THREE.BoxGeometry(22, 6.2, 6.8),
-    new THREE.MeshLambertMaterial({ color: 0xfacc15 })
-  );
-  bus.position.set(-220, 3.6, 440);
-  scene.add(bus);
+  const dummy = new T.Object3D();
+  const hRoads = new T.InstancedMesh(new T.BoxGeometry(ROAD_LIMIT * 2, 0.45, ROAD_W), roadMat, lines.length);
+  const vRoads = new T.InstancedMesh(new T.BoxGeometry(ROAD_W, 0.45, ROAD_LIMIT * 2), roadMat, lines.length);
+  const hLines = new T.InstancedMesh(new T.BoxGeometry(ROAD_LIMIT * 2, 0.12, 2.2), stripeMat, lines.length);
+  const vLines = new T.InstancedMesh(new T.BoxGeometry(2.2, 0.12, ROAD_LIMIT * 2), stripeMat, lines.length);
 
-  const plane = new THREE.Group();
-  const body = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.2, 2.2, 26, 12),
-    new THREE.MeshLambertMaterial({ color: 0xf8fafc })
-  );
-  body.rotation.z = Math.PI / 2;
-  const wing = new THREE.Mesh(
-    new THREE.BoxGeometry(6, 0.5, 32),
-    new THREE.MeshLambertMaterial({ color: 0x94a3b8 })
-  );
-  plane.add(body, wing);
-  plane.position.set(0, 180, -800);
-  scene.add(plane);
+  lines.forEach((p, i) => {
+    dummy.rotation.set(0, 0, 0);
+    dummy.position.set(0, 0.22, p);
+    dummy.updateMatrix();
+    hRoads.setMatrixAt(i, dummy.matrix);
 
-  const driveState = {
-    inCar: false,
-    gear: 'D', // 'D' | 'N' | 'R'
-    speed: 0,
-    uiRoot: null,
-    enterBtn: null
-  };
+    dummy.position.set(p, 0.22, 0);
+    dummy.updateMatrix();
+    vRoads.setMatrixAt(i, dummy.matrix);
 
-  function mountCarControls(onToggleEnter) {
-    if (driveState.uiRoot) return;
+    dummy.position.set(0, 0.48, p);
+    dummy.updateMatrix();
+    hLines.setMatrixAt(i, dummy.matrix);
 
-    const enterBtn = document.createElement('button');
-    enterBtn.textContent = '🚗 چوونە ناو BMW';
-    enterBtn.style.cssText =
-      'position:fixed;right:16px;bottom:146px;z-index:35;display:none;' +
-      'padding:10px 14px;border:0;border-radius:12px;font-weight:900;' +
-      'background:#15803d;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,0.45);';
-    enterBtn.onclick = () => onToggleEnter();
-    document.body.appendChild(enterBtn);
-    driveState.enterBtn = enterBtn;
+    dummy.position.set(p, 0.48, 0);
+    dummy.updateMatrix();
+    vLines.setMatrixAt(i, dummy.matrix);
+  });
+  group.add(hRoads, vRoads, hLines, vLines);
 
-    const panel = document.createElement('div');
-    panel.style.cssText =
-      'position:fixed;right:14px;bottom:20px;z-index:35;display:none;' +
-      'flex-direction:column;gap:8px;align-items:flex-end;user-select:none;';
+  // 5) پردی بەرز (دوو ڕێڕەوی بەرز بە ستوون)
+  const bridgeDeckMat = new T.MeshLambertMaterial({ color: 0x334155 });
+  const pillarMat = new T.MeshLambertMaterial({ color: 0x64748b });
+  const railMat = new T.MeshLambertMaterial({ color: 0xe2e8f0 });
 
-    const gearRow = document.createElement('div');
-    gearRow.style.cssText = 'display:flex;gap:6px;';
-    const gearBtns = {};
-    ['D', 'N', 'R'].forEach(g => {
-      const b = document.createElement('button');
-      b.textContent = g;
-      b.style.cssText =
-        'width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,0.25);' +
-        'background:rgba(15,23,42,0.9);color:#fff;font-weight:900;font-size:13px;';
-      b.onclick = () => {
-        driveState.gear = g;
-        Object.entries(gearBtns).forEach(([k, btn]) => {
-          btn.style.background = k === g ? '#facc15' : 'rgba(15,23,42,0.9)';
-          btn.style.color = k === g ? '#0f172a' : '#fff';
-        });
-      };
-      gearBtns[g] = b;
-      gearRow.appendChild(b);
+  function addElevatedBridge(x, z, rotY, length = 3400, height = 64) {
+    const bg = new T.Group();
+    bg.position.set(x, 0, z);
+    bg.rotation.y = rotY;
+
+    const deck = new T.Mesh(new T.BoxGeometry(length, 6, 48), bridgeDeckMat);
+    deck.position.y = height;
+    bg.add(deck);
+
+    const railA = new T.Mesh(new T.BoxGeometry(length, 4.5, 2), railMat);
+    railA.position.set(0, height + 5, 23);
+    const railB = railA.clone();
+    railB.position.z = -23;
+    bg.add(railA, railB);
+
+    const spanCount = 7;
+    for (let i = 0; i < spanCount; i++) {
+      const px = -length * 0.42 + (i / (spanCount - 1)) * (length * 0.84);
+      const p1 = new T.Mesh(new T.BoxGeometry(16, height, 12), pillarMat);
+      p1.position.set(px, height / 2, 16);
+      const p2 = p1.clone();
+      p2.position.z = -16;
+      bg.add(p1, p2);
+    }
+
+    group.add(bg);
+  }
+
+  addElevatedBridge(2200, 0, 0, 4200, 66);
+  addElevatedBridge(0, -2640, Math.PI / 2, 4200, 66);
+
+  // 6) ترافیک لایتەکان لە چوارڕێیانە سەرەکییەکان
+  const redOn = new T.MeshBasicMaterial({ color: 0xef4444 });
+  const redOff = new T.MeshBasicMaterial({ color: 0x3b1515 });
+  const greenOn = new T.MeshBasicMaterial({ color: 0x22c55e });
+  const greenOff = new T.MeshBasicMaterial({ color: 0x123320 });
+  const postMat = new T.MeshLambertMaterial({ color: 0x1e293b });
+
+  const signalNodes = [
+    { x: 1320, z: 1320 },
+    { x: -1320, z: -1320 },
+    { x: 2640, z: -1320 },
+    { x: -2640, z: 1320 }
+  ];
+  const signals = signalNodes.map(n => {
+    const sg = new T.Group();
+    sg.position.set(n.x, 0, n.z);
+
+    const pole = new T.Mesh(new T.CylinderGeometry(1.6, 2.2, 44, 10), postMat);
+    pole.position.y = 22;
+    const housing = new T.Mesh(new T.BoxGeometry(7, 16, 7), postMat);
+    housing.position.y = 42;
+    const redLamp = new T.Mesh(new T.SphereGeometry(2.3, 10, 10), redOff);
+    redLamp.position.set(0, 46, 3.8);
+    const greenLamp = new T.Mesh(new T.SphereGeometry(2.3, 10, 10), greenOff);
+    greenLamp.position.set(0, 38, 3.8);
+
+    sg.add(pole, housing, redLamp, greenLamp);
+    group.add(sg);
+    return { redLamp, greenLamp };
+  });
+
+  // 7) ترافیکی ئۆتۆمبێلی شار (وەستان لە سوور، ڕۆیشتن لە سەوز)
+  const cityTraffic = [];
+  const carColors = [0xef4444, 0xfacc15, 0x38bdf8, 0xa855f7, 0x22c55e, 0xf97316];
+  for (let i = 0; i < 6; i++) {
+    const laneZ = lines[(i * 3) % lines.length] || 0;
+    const mesh = new T.Mesh(
+      new T.BoxGeometry(i % 2 === 0 ? 28 : 14, i % 2 === 0 ? 8 : 5.5, 7.5),
+      new T.MeshLambertMaterial({ color: carColors[i % carColors.length] })
+    );
+    const startX = -ROAD_LIMIT * 0.6 + i * 1600;
+    mesh.position.set(startX, i % 2 === 0 ? 4.4 : 3.1, laneZ);
+    group.add(mesh);
+    cityTraffic.push({
+      mesh,
+      laneZ,
+      dir: i % 2 === 0 ? 1 : -1,
+      baseSpeed: i % 2 === 0 ? 95 : 145,
+      curSpeed: 0
     });
-    gearBtns.D.style.background = '#facc15';
-    gearBtns.D.style.color = '#0f172a';
-
-    const pedalRow = document.createElement('div');
-    pedalRow.style.cssText = 'display:flex;gap:8px;';
-
-    const brakeBtn = document.createElement('button');
-    brakeBtn.textContent = '🛑 برێک';
-    brakeBtn.style.cssText =
-      'padding:12px 14px;border:0;border-radius:12px;font-weight:900;' +
-      'background:#dc2626;color:#fff;touch-action:none;';
-
-    const gasBtn = document.createElement('button');
-    gasBtn.textContent = '⚡ گاز';
-    gasBtn.style.cssText =
-      'padding:12px 16px;border:0;border-radius:12px;font-weight:900;' +
-      'background:#22c55e;color:#052e16;touch-action:none;';
-
-    const exitBtn = document.createElement('button');
-    exitBtn.textContent = '🚶 دابەزین';
-    exitBtn.style.cssText =
-      'padding:9px 12px;border:0;border-radius:12px;font-weight:900;' +
-      'background:#0f172a;color:#fde047;border:1px solid #facc15;';
-    exitBtn.onclick = () => onToggleEnter();
-
-    let gasHeld = false, brakeHeld = false;
-    const bindHold = (el, setter) => {
-      el.addEventListener('touchstart', e => { e.preventDefault(); setter(true); }, { passive: false });
-      el.addEventListener('touchend', () => setter(false));
-      el.addEventListener('touchcancel', () => setter(false));
-      el.addEventListener('mousedown', () => setter(true));
-      addEventListener('mouseup', () => setter(false));
-    };
-    bindHold(gasBtn, v => { gasHeld = v; });
-    bindHold(brakeBtn, v => { brakeHeld = v; });
-
-    pedalRow.append(brakeBtn, gasBtn);
-    panel.append(exitBtn, gearRow, pedalRow);
-    document.body.appendChild(panel);
-
-    driveState.uiRoot = panel;
-    driveState._readPedals = () => ({ gasHeld, brakeHeld });
   }
 
-  function syncCarUI(playerPos) {
-    if (!driveState.uiRoot || !driveState.enterBtn) return;
-    const nearCar = Math.hypot(playerPos.x - car.position.x, playerPos.z - car.position.z) < 22;
-    driveState.enterBtn.style.display = (!driveState.inCar && nearCar) ? 'block' : 'none';
-    driveState.uiRoot.style.display = driveState.inCar ? 'flex' : 'none';
+  // سنووری بەربەستی دەرەکی بۆ کۆلایدەرەکان
+  if (typeof registerSolidBox === 'function') {
+    const edge = CITY_HALF - 440;
+    registerSolidBox(-edge - 80, -edge + 80, -edge, edge);
+    registerSolidBox(edge - 80, edge + 80, -edge, edge);
+    registerSolidBox(-edge, edge, -edge - 80, -edge + 80);
+    registerSolidBox(-edge, edge, edge - 80, edge + 80);
   }
 
-  function updateVehicles(dt, roadLimit, enforceSolidWalls, joyInput, player, onPlayerVisibility) {
-    train.position.x += 240 * dt;
-    if (train.position.x > roadLimit + 120) train.position.x = -roadLimit - 120;
-    enforceSolidWalls(train.position, 26);
+  scene.add(group);
 
-    bus.position.x += 55 * dt;
-    if (bus.position.x > roadLimit) bus.position.x = -roadLimit;
-    enforceSolidWalls(bus.position, 12);
+  let signalState = 'GREEN';
 
-    plane.position.x += 190 * dt;
-    if (plane.position.x > 4800) plane.position.x = -4800;
+  function updateWorld(elapsedSec, dt = 0.016) {
+    const cycle = elapsedSec % 16;
+    signalState = cycle < 10 ? 'GREEN' : 'RED';
+    const isGreen = signalState === 'GREEN';
 
-    if (driveState.inCar) {
-      const { gasHeld, brakeHeld } = driveState._readPedals ? driveState._readPedals() : { gasHeld: false, brakeHeld: false };
-      const dir = driveState.gear === 'D' ? 1 : (driveState.gear === 'R' ? -1 : 0);
+    signals.forEach(s => {
+      s.greenLamp.material = isGreen ? greenOn : greenOff;
+      s.redLamp.material = isGreen ? redOff : redOn;
+    });
 
-      if (brakeHeld) {
-        driveState.speed *= Math.pow(0.08, dt);
-      } else if (gasHeld && dir !== 0) {
-        const target = dir * (driveState.gear === 'D' ? 145 : 50);
-        driveState.speed += (target - driveState.speed) * Math.min(1, dt * 3.8);
-      } else {
-        driveState.speed *= Math.pow(0.45, dt);
-      }
+    cityTraffic.forEach(v => {
+      const nearStopLine = !isGreen && Math.abs((v.mesh.position.x % 1320)) < 140;
+      const target = nearStopLine ? 0 : v.baseSpeed;
+      v.curSpeed += (target - v.curSpeed) * Math.min(1, dt * 4.2);
 
-      const steerMag = Math.abs(joyInput?.x || 0) > 0.1 ? (joyInput.x * (dir >= 0 ? 1 : -1)) : 0;
-      if (Math.abs(driveState.speed) > 2) {
-        car.rotation.y -= steerMag * 2.0 * dt;
-      }
-
-      car.position.x += Math.cos(car.rotation.y) * driveState.speed * dt;
-      car.position.z -= Math.sin(car.rotation.y) * driveState.speed * dt;
-      enforceSolidWalls(car.position, 8.5);
-
-      wheels.forEach(w => { w.rotation.z -= driveState.speed * dt * 0.25; });
-      player.position.copy(car.position);
-      if (onPlayerVisibility) onPlayerVisibility(false);
-    } else {
-      driveState.speed *= Math.pow(0.2, dt);
-      enforceSolidWalls(car.position, 8.5);
-      if (onPlayerVisibility) onPlayerVisibility(true);
-    }
-
-    syncCarUI(player.position);
-  }
-
-  function toggleEnterCar(player) {
-    if (!driveState.inCar) {
-      driveState.inCar = true;
-      player.visible = false;
-      return true;
-    }
-    driveState.inCar = false;
-    driveState.speed = 0;
-    const exitX = car.position.x - Math.sin(car.rotation.y) * 9;
-    const exitZ = car.position.z - Math.cos(car.rotation.y) * 9;
-    player.position.set(exitX, 0.65, exitZ);
-    player.visible = true;
-    return false;
+      v.mesh.position.x += v.dir * v.curSpeed * dt;
+      if (v.mesh.position.x > ROAD_LIMIT - 500) v.mesh.position.x = -ROAD_LIMIT + 500;
+      if (v.mesh.position.x < -ROAD_LIMIT + 500) v.mesh.position.x = ROAD_LIMIT - 500;
+    });
   }
 
   return {
-    train, car, bus, plane,
-    driveState, mountCarControls, toggleEnterCar, updateVehicles
+    group,
+    getSignalState: () => signalState,
+    updateWorld
   };
 }
