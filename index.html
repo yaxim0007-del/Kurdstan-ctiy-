@@ -1,856 +1,351 @@
 <!DOCTYPE html>
-<html lang="ckb" dir="rtl">
+<html lang="ku" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ASHEN WILDERNESS — Open Map Survival</title>
+  <title>پڕۆتۆتایپی فیزیک و دەنگ</title>
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    * { box-sizing: border-box; touch-action: none; user-select: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #0c1110; color: #eef2f0;
-      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden; background: #0f172a; font-family: system-ui, sans-serif;
     }
-    #world { display: block; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; }
     .hud {
-      position: fixed; inset: 0; pointer-events: none;
-      display: flex; flex-direction: column; justify-content: space-between;
-      padding: 10px; gap: 10px;
+      position: fixed; top: 12px; left: 12px; right: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none; color: #e2e8f0; font-size: 14px;
     }
-    .top-bar { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
-    .panel {
-      pointer-events: auto; background: rgba(14, 19, 18, 0.86);
-      border: 1px solid rgba(255,255,255,0.16); border-radius: 12px;
-      padding: 8px 12px; font-size: 12px; line-height: 1.5;
+    .pill {
+      background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 6px 12px; border-radius: 999px; backdrop-filter: blur(6px);
     }
     .btn {
-      pointer-events: auto; background: rgba(25, 33, 31, 0.92);
-      color: #fff; border: 1px solid rgba(255,255,255,0.22);
-      border-radius: 12px; padding: 10px 14px; font-size: 13px; cursor: pointer;
+      pointer-events: auto; cursor: pointer; color: #f8fafc;
+      background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.35);
+      padding: 6px 12px; border-radius: 999px; font-size: 13px;
     }
-    .btn:active { transform: scale(0.96); background: rgba(55, 72, 68, 0.95); }
-    #minimap {
-      pointer-events: auto; width: 124px; height: 124px;
-      border-radius: 12px; border: 1px solid rgba(255,255,255,0.25);
-      background: rgba(10, 14, 13, 0.92);
-    }
-    .bottom-bar { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
-    #joyZone {
-      pointer-events: auto; width: 126px; height: 126px; border-radius: 50%;
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22);
-      position: relative; touch-action: none;
-    }
-    #joyKnob {
-      width: 52px; height: 52px; border-radius: 50%;
-      background: rgba(226, 232, 240, 0.72);
-      position: absolute; left: 37px; top: 37px;
-    }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-    .big { padding: 14px 16px; font-size: 14px; font-weight: 600; border-radius: 14px; }
   </style>
 </head>
 <body>
-  <canvas id="world"></canvas>
-
   <div class="hud">
-    <div class="top-bar">
-      <div>
-        <div class="panel" id="status">ژیان: 100 | برسیەتی: 100 | دار: 0 | بەرد: 0 | ڕۆژ: 1 | ڕیکۆرد: 1 | مەدالیا: 0/4 | کەش: ساف | بایۆم: دارستان</div>
-        <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
-          <button class="btn" id="btnCraftSpear">🗡 ڕم (3 دار + 2 بەرد)</button>
-          <button class="btn" id="btnEat">🍖 خواردن (2 دار)</button>
-          <button class="btn" id="btnRepairWall">🔧 دیوار (2 بەرد)</button>
-          <button class="btn" id="btnUpgradeCamp">🔥+ کەمپ (6 دار + 3 بەرد)</button>
-          <button class="btn" id="btnSkipNight">🌙 تێپەڕاندن</button>
-          <button class="btn" id="btnSound">🔊 دەنگ</button>
-          <button class="btn" id="btnReset">↻ دووبارە</button>
-        </div>
-      </div>
-      <canvas id="minimap" width="124" height="124"></canvas>
-    </div>
-
-    <div class="bottom-bar">
-      <div id="joyZone"><div id="joyKnob"></div></div>
-      <div class="actions">
-        <button class="btn big" id="btnTrap">🪤 داو (3 دار + 2 بەرد)</button>
-        <button class="btn big" id="btnWall">🧱 دیوار (3 بەرد)</button>
-        <button class="btn big" id="btnCamp">🔥 کەمپ (5 دار)</button>
-        <button class="btn big" id="btnGather">✋ کۆکردنەوە</button>
-        <button class="btn big" id="btnAttack">⚔️ هێرش</button>
-      </div>
-    </div>
+    <div class="pill" id="scoreEl">خاڵ: 0 | کۆمبۆ: x1</div>
+    <button class="btn" id="soundBtn">دەنگ: چالاک</button>
   </div>
+  <canvas id="game"></canvas>
 
   <script>
-    (() => {
-      const WORLD_SIZE = 6400;
-      const GRID_STEP = 180;
-      const BEST_DAY_KEY = 'ashen_wilderness_best_day';
-      const BADGES_KEY = 'ashen_wilderness_badges';
-      const SHELTER = { x: WORLD_SIZE / 2, y: WORLD_SIZE / 2, r: 220 };
-      const WEATHER_TYPES = [
-        { id: 'clear', label: 'ساف' },
-        { id: 'rain',  label: 'باران' },
-        { id: 'fog',   label: 'تەم' }
-      ];
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreEl = document.getElementById('scoreEl');
+    const soundBtn = document.getElementById('soundBtn');
 
-      function getBiome(x, y) {
-        const distCenter = Math.hypot(x - WORLD_SIZE / 2, y - WORLD_SIZE / 2);
-        if (distCenter < 1550) return { id: 'forest', label: 'دارستان', dayBg: '#26362c', nightBg: '#10181b' };
-        if (x + y < WORLD_SIZE) return { id: 'snow', label: 'بەفر', dayBg: '#4c5b66', nightBg: '#172029' };
-        return { id: 'desert', label: 'بیابان', dayBg: '#6e5232', nightBg: '#241b12' };
+    let W = 0, H = 0, dpr = 1;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // --- Web Audio API (دەنگی ناوخۆیی و واقیعیتر) ---
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playImpact(intensity = 0.5) {
+      const ac = ensureAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const clamped = Math.max(0.05, Math.min(1, intensity));
+
+      // دەنگی لێدان (Thud)
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(140 + clamped * 160, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.11);
+
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.35 * clamped, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    }
+
+    function playSwipe(speed = 0.5) {
+      const ac = ensureAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const dur = 0.14;
+      const bufferSize = Math.floor(ac.sampleRate * dur);
+      const buffer = ac.createBuffer(1, bufferSize, ac.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
       }
 
-      const canvas = document.getElementById('world');
-      const ctx = canvas.getContext('2d');
-      const mini = document.getElementById('minimap');
-      const mctx = mini.getContext('2d');
-      const statusEl = document.getElementById('status');
+      const noise = ac.createBufferSource();
+      noise.buffer = buffer;
 
-      let w = 0, h = 0, dpr = 1;
-      function resize() {
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        w = window.innerWidth;
-        h = window.innerHeight;
-        canvas.width = Math.floor(w * dpr);
-        canvas.height = Math.floor(h * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      resize();
-      window.addEventListener('resize', resize);
+      const filter = ac.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(400 + speed * 900, now);
+      filter.Q.value = 1.6;
 
-      let audioCtx = null, muted = false;
-      function sfx(freq, dur, type = 'triangle', vol = 0.05) {
-        if (muted) return;
-        try {
-          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-          g.gain.setValueAtTime(vol, audioCtx.currentTime);
-          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-          osc.connect(g); g.connect(audioCtx.destination);
-          osc.start(); osc.stop(audioCtx.currentTime + dur);
-        } catch (_) {}
-      }
+      const gain = ac.createGain();
+      gain.gain.setValueAtTime(0.01, now);
+      gain.gain.linearRampToValueAtTime(0.22 * Math.min(1, speed), now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
-      function loadBestDay() {
-        try {
-          return Math.max(1, parseInt(localStorage.getItem(BEST_DAY_KEY) || '1', 10) || 1);
-        } catch (_) {
-          return 1;
-        }
-      }
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ac.destination);
+      noise.start(now);
+    }
 
-      function saveBestDay(day) {
-        try {
-          localStorage.setItem(BEST_DAY_KEY, String(day));
-        } catch (_) {}
-      }
+    function playCollect(combo = 1) {
+      const ac = ensureAudio();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = 'sine';
+      const baseFreq = 520 * Math.pow(1.06, Math.min(combo, 12));
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.12);
 
-      function loadBadges() {
-        try {
-          const raw = JSON.parse(localStorage.getItem(BADGES_KEY) || '[]');
-          return new Set(Array.isArray(raw) ? raw : []);
-        } catch (_) {
-          return new Set();
-        }
-      }
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
 
-      function saveBadges(set) {
-        try {
-          localStorage.setItem(BADGES_KEY, JSON.stringify([...set]));
-        } catch (_) {}
-      }
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    }
 
-      const state = {
-        time: 0,
-        day: 1,
-        bestDay: loadBestDay(),
-        kills: 0,
-        cratesOpened: 0,
-        wallsBuilt: 0,
-        badges: loadBadges(),
-        weatherIdx: 0,
-        weatherTimer: 28,
-        dead: false,
-        toast: '',
-        toastTimer: 0,
-        player: { x: SHELTER.x, y: SHELTER.y, hp: 100, hunger: 100, wood: 2, stone: 1, spear: 1, atkCd: 0, slash: 0, dirX: 1, dirY: 0 },
-        joy: { active: false, id: null, dx: 0, dy: 0 },
-        keys: {},
-        resources: [],
-        crates: [],
-        campfires: [],
-        walls: [],
-        traps: [],
-        enemies: [],
-        rainDrops: [],
-        spawnCd: 2.0,
-        crateCd: 14.0
-      };
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? 'دەنگ: چالاک' : 'دەنگ: کوژاوە';
+      if (soundEnabled) ensureAudio();
+    });
 
-      function checkBadges() {
-        const checks = [
-          ['day3', state.day >= 3, 'مەدالیا: مانەوەی ٣ ڕۆژ'],
-          ['hunter', state.kills >= 10, 'مەدالیا: ڕاوچی (١٠ کوشتن)'],
-          ['builder', state.wallsBuilt >= 5, 'مەدالیا: بونیاتنەر (٥ دیوار)'],
-          ['explorer', state.cratesOpened >= 4, 'مەدالیا: گەڕۆک (٤ سندووق)']
-        ];
-        let changed = false;
-        for (const [id, ok, label] of checks) {
-          if (ok && !state.badges.has(id)) {
-            state.badges.add(id);
-            changed = true;
-            showToast(label);
-            sfx(820, 0.22, 'sine', 0.07);
-          }
-        }
-        if (changed) saveBadges(state.badges);
-      }
+    // --- میکانیکی فیزیک و Touch/Swipe ---
+    const player = {
+      x: 180, y: 240, vx: 0, vy: 0,
+      r: 22, friction: 0.985, restitution: 0.72
+    };
 
-      function syncBestDay() {
-        if (state.day > state.bestDay) {
-          state.bestDay = state.day;
-          saveBestDay(state.bestDay);
-        }
-      }
+    let dragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let dragCurr = { x: 0, y: 0 };
+    let score = 0;
+    let combo = 1;
+    let lastCollectTime = 0;
 
-      function showToast(msg) {
-        state.toast = msg;
-        state.toastTimer = 2.4;
-      }
+    const target = { x: 300, y: 180, r: 16, pulse: 0 };
+    const particles = [];
 
-      function spawnCrate() {
-        let x, y;
-        do {
-          x = 180 + Math.random() * (WORLD_SIZE - 360);
-          y = 180 + Math.random() * (WORLD_SIZE - 360);
-        } while (Math.hypot(x - SHELTER.x, y - SHELTER.y) < SHELTER.r + 50);
-        const b = getBiome(x, y);
-        const rare = b.id !== 'forest' && Math.random() < 0.65;
-        state.crates.push({ x, y, rare });
-      }
-
-      function seedWorld() {
-        state.resources = [];
-        for (let i = 0; i < 420; i++) {
-          const x = 140 + Math.random() * (WORLD_SIZE - 280);
-          const y = 140 + Math.random() * (WORLD_SIZE - 280);
-          if (Math.hypot(x - SHELTER.x, y - SHELTER.y) < SHELTER.r - 20) continue;
-          state.resources.push({
-            x, y,
-            kind: Math.random() < 0.62 ? 'tree' : 'rock',
-            hp: 3
-          });
-        }
-        state.crates = [];
-        for (let i = 0; i < 20; i++) spawnCrate();
-
-        state.campfires = [{ x: SHELTER.x + 74, y: SHELTER.y, life: 55, level: 1 }];
-        state.walls = [];
-        state.traps = [];
-        state.enemies = [];
-        for (let i = 0; i < 26; i++) spawnEnemy();
-
-        state.rainDrops = [];
-        for (let i = 0; i < 95; i++) {
-          state.rainDrops.push({
-            x: Math.random() * 1400,
-            y: Math.random() * 900,
-            len: 10 + Math.random() * 12,
-            spd: 420 + Math.random() * 220
-          });
-        }
-      }
-
-      function spawnEnemy() {
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 420 + Math.random() * 1400;
-        const p = state.player;
-        const x = Math.max(100, Math.min(WORLD_SIZE - 100, p.x + Math.cos(angle) * dist));
-        const y = Math.max(100, Math.min(WORLD_SIZE - 100, p.y + Math.sin(angle) * dist));
-        if (Math.hypot(x - SHELTER.x, y - SHELTER.y) < SHELTER.r + 35) return;
-        const b = getBiome(x, y);
-        const isSnow = b.id === 'snow';
-        const isDesert = b.id === 'desert';
-        state.enemies.push({
+    function spawnParticles(x, y, count, color) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 60 + Math.random() * 220;
+        particles.push({
           x, y,
-          biome: b.id,
-          hp: (45 + state.day * 10) * (isSnow ? 1.55 : 1),
-          speedMult: isDesert ? 1.32 : (isSnow ? 0.92 : 1),
-          dmgMult: isSnow ? 1.35 : 1,
-          slowTimer: 0,
-          hitCd: 0
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          life: 0.4 + Math.random() * 0.3,
+          maxLife: 0.7,
+          color
         });
       }
+    }
 
-      function resetGame() {
-        state.time = 0; state.day = 1; state.bestDay = loadBestDay();
-        state.kills = 0; state.cratesOpened = 0; state.wallsBuilt = 0;
-        state.badges = loadBadges();
-        state.weatherIdx = 0; state.weatherTimer = 28;
-        state.dead = false; state.toast = ''; state.toastTimer = 0;
-        state.player = { x: SHELTER.x, y: SHELTER.y, hp: 100, hunger: 100, wood: 2, stone: 1, spear: 1, atkCd: 0, slash: 0, dirX: 1, dirY: 0 };
-        state.spawnCd = 2.0; state.crateCd = 14.0;
-        seedWorld();
+    function placeTarget() {
+      const pad = 60;
+      target.x = pad + Math.random() * Math.max(80, W - pad * 2);
+      target.y = pad + 40 + Math.random() * Math.max(80, H - pad * 2 - 40);
+    }
+    placeTarget();
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const t = e.touches ? e.touches[0] : e;
+      return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+    }
+
+    function onDown(e) {
+      ensureAudio();
+      const p = getPos(e);
+      dragging = true;
+      dragStart = p;
+      dragCurr = p;
+    }
+
+    function onMove(e) {
+      if (!dragging) return;
+      dragCurr = getPos(e);
+    }
+
+    function onUp() {
+      if (!dragging) return;
+      dragging = false;
+      // Swipe-to-launch (ڕاکێشان و هەڵدان بە فیزیک)
+      const dx = dragStart.x - dragCurr.x;
+      const dy = dragStart.y - dragCurr.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 12) {
+        const power = Math.min(dist * 4.5, 1100);
+        const nx = dx / dist;
+        const ny = dy / dist;
+        player.vx += nx * power;
+        player.vy += ny * power;
+        playSwipe(power / 1100);
+        spawnParticles(player.x, player.y, 8, '#38bdf8');
       }
-      resetGame();
+    }
 
-      const joyZone = document.getElementById('joyZone');
-      const joyKnob = document.getElementById('joyKnob');
-      function updateJoy(clientX, clientY) {
-        const rect = joyZone.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
-        const maxR = rect.width * 0.36;
-        let dx = clientX - cx, dy = clientY - cy;
-        const len = Math.hypot(dx, dy) || 1;
-        if (len > maxR) { dx = (dx / len) * maxR; dy = (dy / len) * maxR; }
-        state.joy.dx = dx / maxR;
-        state.joy.dy = dy / maxR;
-        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-      }
-      joyZone.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        state.joy.active = true; state.joy.id = e.pointerId;
-        joyZone.setPointerCapture(e.pointerId);
-        updateJoy(e.clientX, e.clientY);
-      });
-      joyZone.addEventListener('pointermove', (e) => {
-        if (state.joy.active && e.pointerId === state.joy.id) updateJoy(e.clientX, e.clientY);
-      });
-      const endJoy = () => {
-        state.joy.active = false; state.joy.dx = 0; state.joy.dy = 0;
-        joyKnob.style.transform = 'translate(0px, 0px)';
-      };
-      joyZone.addEventListener('pointerup', endJoy);
-      joyZone.addEventListener('pointercancel', endJoy);
+    canvas.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
 
-      window.addEventListener('keydown', (e) => { state.keys[e.key.toLowerCase()] = true; });
-      window.addEventListener('keyup', (e) => { state.keys[e.key.toLowerCase()] = false; });
+    // --- Loop ---
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.033);
+      lastTime = now;
 
-      function gatherNearby() {
-        const p = state.player;
-        for (let i = state.crates.length - 1; i >= 0; i--) {
-          const c = state.crates[i];
-          if (Math.hypot(c.x - p.x, c.y - p.y) < 76) {
-            state.crates.splice(i, 1);
-            state.cratesOpened += 1;
-            checkBadges();
-            const roll = Math.random();
-            if (c.rare) {
-              p.wood += 6; p.stone += 5;
-              if (roll < 0.45) p.spear += 1;
-              showToast('سندووقی نادر: کەلوپەلی زۆر و ڕم!');
-            } else if (roll < 0.35) {
-              p.wood += 4; p.stone += 3; showToast('سندووق: +4 دار و +3 بەرد');
-            } else if (roll < 0.7) {
-              p.hunger = Math.min(100, p.hunger + 35); p.hp = Math.min(100, p.hp + 20); showToast('سندووق: خواردن و چاکبوونەوە');
-            } else {
-              p.spear += 1; showToast('سندووق: ڕم بەرز بووەوە!');
-            }
-            sfx(720, 0.16, 'sine', 0.06);
-            return;
-          }
-        }
-        for (let i = state.resources.length - 1; i >= 0; i--) {
-          const r = state.resources[i];
-          if (Math.hypot(r.x - p.x, r.y - p.y) < 72) {
-            r.hp -= 1;
-            sfx(320, 0.08, 'square', 0.04);
-            if (r.kind === 'tree') p.wood += 1; else p.stone += 1;
-            if (r.hp <= 0) state.resources.splice(i, 1);
-            return;
-          }
-        }
+      // فیزیکی کەمێک کێشکردن (Gravity) + خلیسکان
+      const gravity = 380;
+      player.vy += gravity * dt;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+
+      const damp = Math.pow(player.friction, dt * 60);
+      player.vx *= damp;
+      player.vy *= damp;
+
+      // لێدان بە دیوارەکان و دەنگی کاردانەوە
+      if (player.x - player.r < 0) {
+        player.x = player.r;
+        const impact = Math.abs(player.vx) / 700;
+        player.vx = -player.vx * player.restitution;
+        if (impact > 0.12) playImpact(impact);
+      } else if (player.x + player.r > W) {
+        player.x = W - player.r;
+        const impact = Math.abs(player.vx) / 700;
+        player.vx = -player.vx * player.restitution;
+        if (impact > 0.12) playImpact(impact);
       }
 
-      function attackNearby() {
-        const p = state.player;
-        if (p.atkCd > 0 || state.dead) return;
-        p.atkCd = 0.35;
-        p.slash = 0.16;
-        sfx(190, 0.1, 'sawtooth', 0.06);
-        const dmg = 18 * p.spear;
-        for (let i = state.enemies.length - 1; i >= 0; i--) {
-          const e = state.enemies[i];
-          if (Math.hypot(e.x - p.x, e.y - p.y) < 92) {
-            e.hp -= dmg;
-            if (e.hp <= 0) {
-              state.enemies.splice(i, 1);
-              state.kills += 1;
-              checkBadges();
-              p.wood += 1;
-              sfx(480, 0.12, 'triangle', 0.05);
-            }
-          }
-        }
+      if (player.y - player.r < 44) {
+        player.y = 44 + player.r;
+        const impact = Math.abs(player.vy) / 700;
+        player.vy = -player.vy * player.restitution;
+        if (impact > 0.12) playImpact(impact);
+      } else if (player.y + player.r > H) {
+        player.y = H - player.r;
+        const impact = Math.abs(player.vy) / 700;
+        player.vy = -player.vy * player.restitution;
+        if (impact > 0.12) playImpact(impact);
       }
 
-      document.getElementById('btnGather').onclick = gatherNearby;
-      document.getElementById('btnAttack').onclick = attackNearby;
-      document.getElementById('btnTrap').onclick = () => {
-        const p = state.player;
-        if (p.wood >= 3 && p.stone >= 2 && !state.dead) {
-          p.wood -= 3; p.stone -= 2;
-          const mag = Math.hypot(p.dirX, p.dirY) || 1;
-          state.traps.push({
-            x: p.x + (p.dirX / mag) * 40,
-            y: p.y + (p.dirY / mag) * 40,
-            uses: 2
-          });
-          showToast('داو دانرا');
-          sfx(380, 0.12, 'triangle', 0.05);
-        }
-      };
-      document.getElementById('btnWall').onclick = () => {
-        const p = state.player;
-        if (p.stone >= 3 && !state.dead) {
-          p.stone -= 3;
-          const mag = Math.hypot(p.dirX, p.dirY) || 1;
-          state.walls.push({
-            x: p.x + (p.dirX / mag) * 44,
-            y: p.y + (p.dirY / mag) * 44,
-            hp: 90,
-            maxHp: 90
-          });
-          state.wallsBuilt += 1;
-          checkBadges();
-          showToast('دیوار دانرا');
-          sfx(260, 0.14, 'square', 0.05);
-        }
-      };
-      document.getElementById('btnRepairWall').onclick = () => {
-        const p = state.player;
-        if (p.stone < 2 || state.dead) return;
-        let target = null;
-        let best = 130;
-        for (const wall of state.walls) {
-          const d = Math.hypot(wall.x - p.x, wall.y - p.y);
-          if (d < best && wall.hp < wall.maxHp) { best = d; target = wall; }
-        }
-        if (target) {
-          p.stone -= 2;
-          target.hp = Math.min(target.maxHp, target.hp + 55);
-          showToast('دیوار چاک کرایەوە');
-          sfx(540, 0.12, 'triangle', 0.05);
-        } else {
-          showToast('هیچ دیوارێکی بریندار لە نزیکت نییە');
-        }
-      };
-      document.getElementById('btnUpgradeCamp').onclick = () => {
-        const p = state.player;
-        if (p.wood < 6 || p.stone < 3 || state.dead) return;
-        let target = null;
-        let best = 150;
-        for (const c of state.campfires) {
-          const d = Math.hypot(c.x - p.x, c.y - p.y);
-          if (d < best && c.level < 3) { best = d; target = c; }
-        }
-        if (target) {
-          p.wood -= 6; p.stone -= 3;
-          target.level += 1;
-          target.life += 35;
-          showToast(`کەمپ بوو بە ئاست ${target.level}`);
-          sfx(640, 0.18, 'triangle', 0.06);
-        } else {
-          showToast('کەمپێکی ئاست نزم لە نزیکت نییە');
-        }
-      };
-      document.getElementById('btnSkipNight').onclick = () => {
-        if (state.dead) return;
-        const inShelter = Math.hypot(state.player.x - SHELTER.x, state.player.y - SHELTER.y) <= SHELTER.r;
-        const isNight = (state.time % 60) > 34;
-        if (!inShelter) {
-          showToast('تەنها لە ناو پەناگەدا دەتوانیت پشوو بدەیت');
-          return;
-        }
-        if (!isNight) {
-          showToast('ئێستا ڕۆژە؛ پێویست بە تێپەڕاندن نییە');
-          return;
-        }
-        const nextMorning = (Math.floor(state.time / 60) + 1) * 60;
-        state.time = nextMorning;
-        state.day = 1 + Math.floor(state.time / 60);
-        state.player.hp = Math.min(100, state.player.hp + 30);
-        state.player.hunger = Math.min(100, state.player.hunger + 20);
-        syncBestDay();
-        checkBadges();
-        showToast(`بەیانی ڕۆژی ${state.day} هات`);
-        sfx(590, 0.22, 'sine', 0.06);
-      };
-      document.getElementById('btnCamp').onclick = () => {
-        const p = state.player;
-        if (p.wood >= 5 && !state.dead) {
-          p.wood -= 5;
-          state.campfires.push({ x: p.x + p.dirX * 36, y: p.y + p.dirY * 36, life: 55, level: 1 });
-          sfx(520, 0.18, 'triangle', 0.06);
-        }
-      };
-      document.getElementById('btnCraftSpear').onclick = () => {
-        const p = state.player;
-        if (p.wood >= 3 && p.stone >= 2) {
-          p.wood -= 3; p.stone -= 2; p.spear += 1;
-          sfx(680, 0.14, 'sine', 0.06);
-        }
-      };
-      document.getElementById('btnEat').onclick = () => {
-        const p = state.player;
-        if (p.wood >= 2 && p.hunger < 100) {
-          p.wood -= 2;
-          p.hunger = Math.min(100, p.hunger + 30);
-          p.hp = Math.min(100, p.hp + 12);
-          sfx(440, 0.12, 'sine', 0.05);
-        }
-      };
-      document.getElementById('btnSound').onclick = (e) => {
-        muted = !muted;
-        e.currentTarget.textContent = muted ? '🔇 بێدەنگ' : '🔊 دەنگ';
-      };
-      document.getElementById('btnReset').onclick = resetGame;
-
-      function drawPointer(angle, color, dist = 42) {
-        const px = w / 2 + Math.cos(angle) * dist;
-        const py = h / 2 + Math.sin(angle) * dist;
-        ctx.save();
-        ctx.translate(px, py);
-        ctx.rotate(angle);
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(9, 0);
-        ctx.lineTo(-6, -5);
-        ctx.lineTo(-6, 5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
+      // کۆکردنەوەی ئامانج
+      target.pulse += dt * 5;
+      const distT = Math.hypot(player.x - target.x, player.y - target.y);
+      if (distT < player.r + target.r) {
+        const nowSec = now / 1000;
+        combo = (nowSec - lastCollectTime < 3.2) ? combo + 1 : 1;
+        lastCollectTime = nowSec;
+        score += 10 * combo;
+        scoreEl.textContent = `خاڵ: ${score} | کۆمبۆ: x${combo}`;
+        playCollect(combo);
+        spawnParticles(target.x, target.y, 18, '#facc15');
+        placeTarget();
       }
 
-      let last = performance.now();
-      function loop(now) {
-        requestAnimationFrame(loop);
-        const dt = Math.min((now - last) / 1000, 0.05);
-        last = now;
-        const p = state.player;
-        const weather = WEATHER_TYPES[state.weatherIdx];
-        const biome = getBiome(p.x, p.y);
-        const inShelter = Math.hypot(p.x - SHELTER.x, p.y - SHELTER.y) <= SHELTER.r;
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vx *= 0.95;
+        p.vy *= 0.95;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
 
-        if (!state.dead) {
-          state.time += dt;
-          state.day = 1 + Math.floor(state.time / 60);
-          syncBestDay();
-          checkBadges();
+      // --- Render ---
+      ctx.clearRect(0, 0, W, H);
 
-          state.weatherTimer -= dt;
-          if (state.weatherTimer <= 0) {
-            state.weatherIdx = (state.weatherIdx + 1) % WEATHER_TYPES.length;
-            state.weatherTimer = 24 + Math.random() * 14;
-            showToast(`کەشوهەوا: ${WEATHER_TYPES[state.weatherIdx].label}`);
-          }
+      // تۆڕی پاشبنەما
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
 
-          if (state.toastTimer > 0) {
-            state.toastTimer -= dt;
-            if (state.toastTimer <= 0) state.toast = '';
-          }
-
-          state.crateCd -= dt;
-          if (state.crateCd <= 0 && state.crates.length < 28) {
-            spawnCrate();
-            state.crateCd = 14.0;
-          }
-
-          let mx = state.joy.dx;
-          let my = state.joy.dy;
-          if (state.keys['arrowleft'] || state.keys['a']) mx -= 1;
-          if (state.keys['arrowright'] || state.keys['d']) mx += 1;
-          if (state.keys['arrowup'] || state.keys['w']) my -= 1;
-          if (state.keys['arrowdown'] || state.keys['s']) my += 1;
-          const mag = Math.hypot(mx, my);
-          if (mag > 0.08) {
-            mx /= Math.max(1, mag); my /= Math.max(1, mag);
-            p.x = Math.max(40, Math.min(WORLD_SIZE - 40, p.x + mx * 225 * dt));
-            p.y = Math.max(40, Math.min(WORLD_SIZE - 40, p.y + my * 225 * dt));
-            p.dirX = mx; p.dirY = my;
-          }
-
-          p.atkCd = Math.max(0, p.atkCd - dt);
-          p.slash = Math.max(0, p.slash - dt);
-
-          const snowDrain = biome.id === 'snow' && !inShelter ? 1.45 : 1.1;
-          p.hunger = Math.max(0, p.hunger - dt * (inShelter ? 0.35 : snowDrain));
-          if (inShelter) {
-            p.hp = Math.min(100, p.hp + dt * 6);
-          } else if (p.hunger <= 0) {
-            p.hp = Math.max(0, p.hp - dt * 4.5);
-          }
-
-          for (let i = state.campfires.length - 1; i >= 0; i--) {
-            const c = state.campfires[i];
-            c.life -= dt;
-            const radius = 120 + (c.level - 1) * 35;
-            if (Math.hypot(c.x - p.x, c.y - p.y) < radius) {
-              p.hp = Math.min(100, p.hp + dt * (5 + (c.level - 1) * 2.5));
-            }
-            if (c.life <= 0) state.campfires.splice(i, 1);
-          }
-
-          const isNight = (state.time % 60) > 34;
-          state.spawnCd -= dt;
-          if (state.spawnCd <= 0 && state.enemies.length < (isNight ? 48 : 28)) {
-            spawnEnemy();
-            state.spawnCd = isNight ? 1.8 : 3.6;
-          }
-
-          const rainSlow = weather.id === 'rain' ? 0.82 : 1.0;
-          for (let ei = state.enemies.length - 1; ei >= 0; ei--) {
-            const e = state.enemies[ei];
-            e.slowTimer = Math.max(0, e.slowTimer - dt);
-            const dx = p.x - e.x, dy = p.y - e.y;
-            const dist = Math.hypot(dx, dy) || 1;
-            const nearFire = state.campfires.some((c) => Math.hypot(c.x - e.x, c.y - e.y) < 105 + (c.level - 1) * 30);
-            const distShelter = Math.hypot(e.x - SHELTER.x, e.y - SHELTER.y);
-
-            for (let ti = state.traps.length - 1; ti >= 0; ti--) {
-              const trap = state.traps[ti];
-              if (Math.hypot(e.x - trap.x, e.y - trap.y) < 28) {
-                e.hp -= 26;
-                e.slowTimer = 3.0;
-                trap.uses -= 1;
-                sfx(310, 0.1, 'square', 0.05);
-                if (trap.uses <= 0) state.traps.splice(ti, 1);
-                if (e.hp <= 0) {
-                  state.enemies.splice(ei, 1);
-                  state.kills += 1;
-                  checkBadges();
-                }
-                break;
-              }
-            }
-            if (!state.enemies[ei]) continue;
-
-            let blockedByWall = false;
-            for (let wi = state.walls.length - 1; wi >= 0; wi--) {
-              const wall = state.walls[wi];
-              if (Math.hypot(e.x - wall.x, e.y - wall.y) < 34) {
-                blockedByWall = true;
-                e.hitCd = Math.max(0, e.hitCd - dt);
-                if (e.hitCd <= 0) {
-                  e.hitCd = 0.9;
-                  wall.hp -= 16 * e.dmgMult;
-                  if (wall.hp <= 0) state.walls.splice(wi, 1);
-                }
-                break;
-              }
-            }
-
-            if (distShelter < SHELTER.r + 22) {
-              const odx = e.x - SHELTER.x, ody = e.y - SHELTER.y;
-              const olen = Math.hypot(odx, ody) || 1;
-              e.x += (odx / olen) * 90 * dt;
-              e.y += (ody / olen) * 90 * dt;
-            } else if (!blockedByWall && dist < 760 && !nearFire && !inShelter) {
-              const slowMult = e.slowTimer > 0 ? 0.42 : 1.0;
-              const spd = ((isNight ? 115 : 78) + state.day * 4) * rainSlow * e.speedMult * slowMult;
-              e.x += (dx / dist) * spd * dt;
-              e.y += (dy / dist) * spd * dt;
-            }
-            e.hitCd = Math.max(0, e.hitCd - dt);
-            if (dist < 34 && !inShelter && e.hitCd <= 0) {
-              e.hitCd = 1.0;
-              p.hp = Math.max(0, p.hp - (isNight ? 16 : 10) * e.dmgMult);
-              sfx(110, 0.14, 'square', 0.06);
-            }
-          }
-
-          if (p.hp <= 0) state.dead = true;
-        }
-
-        const isNight = (state.time % 60) > 34;
-        ctx.fillStyle = isNight ? biome.nightBg : biome.dayBg;
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.save();
-        ctx.translate(w / 2 - p.x, h / 2 - p.y);
-
-        ctx.strokeStyle = 'rgba(248, 113, 113, 0.55)';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
-
-        const startX = Math.max(0, Math.floor((p.x - w / 2) / GRID_STEP) * GRID_STEP);
-        const endX = Math.min(WORLD_SIZE, p.x + w / 2 + GRID_STEP);
-        const startY = Math.max(0, Math.floor((p.y - h / 2) / GRID_STEP) * GRID_STEP);
-        const endY = Math.min(WORLD_SIZE, p.y + h / 2 + GRID_STEP);
-        ctx.strokeStyle = 'rgba(255,255,255,0.05)';
-        ctx.lineWidth = 1;
-        for (let g = startX; g <= endX; g += GRID_STEP) {
-          ctx.beginPath(); ctx.moveTo(g, startY); ctx.lineTo(g, endY); ctx.stroke();
-        }
-        for (let g = startY; g <= endY; g += GRID_STEP) {
-          ctx.beginPath(); ctx.moveTo(startX, g); ctx.lineTo(endX, g); ctx.stroke();
-        }
-
-        // Safe Shelter
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+      // هێڵی Swipe
+      if (dragging) {
+        ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(SHELTER.x, SHELTER.y, SHELTER.r, 0, Math.PI * 2);
-        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(dragStart.x, dragStart.y);
+        ctx.lineTo(dragCurr.x, dragCurr.y);
+        ctx.stroke();
 
-        for (const r of state.resources) {
-          if (Math.abs(r.x - p.x) > w / 2 + 40 || Math.abs(r.y - p.y) > h / 2 + 40) continue;
-          ctx.fillStyle = r.kind === 'tree' ? '#2f7a4b' : '#7b848b';
-          ctx.beginPath(); ctx.arc(r.x, r.y, r.kind === 'tree' ? 18 : 15, 0, Math.PI * 2); ctx.fill();
-        }
-
-        for (const trap of state.traps) {
-          if (Math.abs(trap.x - p.x) > w / 2 + 40 || Math.abs(trap.y - p.y) > h / 2 + 40) continue;
-          ctx.strokeStyle = '#c084fc';
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(trap.x - 14, trap.y - 14, 28, 28);
-          ctx.beginPath();
-          ctx.moveTo(trap.x - 14, trap.y - 14); ctx.lineTo(trap.x + 14, trap.y + 14);
-          ctx.moveTo(trap.x + 14, trap.y - 14); ctx.lineTo(trap.x - 14, trap.y + 14);
-          ctx.stroke();
-        }
-
-        for (const wall of state.walls) {
-          if (Math.abs(wall.x - p.x) > w / 2 + 40 || Math.abs(wall.y - p.y) > h / 2 + 40) continue;
-          ctx.fillStyle = '#9ca3af';
-          ctx.fillRect(wall.x - 18, wall.y - 18, 36, 36);
-          ctx.strokeStyle = '#374151';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(wall.x - 18, wall.y - 18, 36, 36);
-          const hpRatio = Math.max(0, wall.hp / wall.maxHp);
-          ctx.fillStyle = '#111827';
-          ctx.fillRect(wall.x - 18, wall.y - 25, 36, 4);
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(wall.x - 18, wall.y - 25, 36 * hpRatio, 4);
-        }
-
-        for (const c of state.crates) {
-          if (Math.abs(c.x - p.x) > w / 2 + 40 || Math.abs(c.y - p.y) > h / 2 + 40) continue;
-          ctx.fillStyle = c.rare ? '#38bdf8' : '#eab308';
-          ctx.fillRect(c.x - 13, c.y - 13, 26, 26);
-          ctx.strokeStyle = c.rare ? '#0c4a6e' : '#78350f';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(c.x - 13, c.y - 13, 26, 26);
-        }
-
-        for (const c of state.campfires) {
-          if (Math.abs(c.x - p.x) > w / 2 + 200 || Math.abs(c.y - p.y) > h / 2 + 200) continue;
-          const rad = 130 + (c.level - 1) * 35;
-          const grad = ctx.createRadialGradient(c.x, c.y, 6, c.x, c.y, rad);
-          grad.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
-          grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
-          ctx.fillStyle = grad;
-          ctx.beginPath(); ctx.arc(c.x, c.y, rad, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = c.level >= 3 ? '#fbbf24' : '#f97316';
-          ctx.beginPath(); ctx.arc(c.x, c.y, 11 + (c.level - 1) * 2, 0, Math.PI * 2); ctx.fill();
-        }
-
-        for (const e of state.enemies) {
-          if (Math.abs(e.x - p.x) > w / 2 + 40 || Math.abs(e.y - p.y) > h / 2 + 40) continue;
-          ctx.fillStyle = e.biome === 'snow' ? '#7c3aed' : (e.biome === 'desert' ? '#ea580c' : '#dc2626');
-          ctx.beginPath(); ctx.arc(e.x, e.y, e.biome === 'snow' ? 17 : 15, 0, Math.PI * 2); ctx.fill();
-        }
-
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, Math.PI * 2); ctx.fill();
-        if (p.slash > 0) {
-          ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-          ctx.lineWidth = 5;
-          ctx.beginPath(); ctx.arc(p.x, p.y, 44, -0.8, 0.8); ctx.stroke();
-        }
-
-        ctx.restore();
-
-        if (!inShelter) {
-          const angShelter = Math.atan2(SHELTER.y - p.y, SHELTER.x - p.x);
-          drawPointer(angShelter, '#38bdf8', 42);
-        }
-        if (state.crates.length > 0) {
-          let nearest = state.crates[0];
-          let bestD = Math.hypot(nearest.x - p.x, nearest.y - p.y);
-          for (const c of state.crates) {
-            const d = Math.hypot(c.x - p.x, c.y - p.y);
-            if (d < bestD) { bestD = d; nearest = c; }
-          }
-          if (bestD > 120) {
-            const angCrate = Math.atan2(nearest.y - p.y, nearest.x - p.x);
-            drawPointer(angCrate, nearest.rare ? '#38bdf8' : '#eab308', 58);
-          }
-        }
-
-        if (weather.id === 'fog') {
-          ctx.fillStyle = 'rgba(180, 198, 204, 0.28)';
-          ctx.fillRect(0, 0, w, h);
-        }
-
-        if (weather.id === 'rain') {
-          ctx.strokeStyle = 'rgba(147, 197, 253, 0.45)';
-          ctx.lineWidth = 1.5;
-          for (const d of state.rainDrops) {
-            d.y += d.spd * dt;
-            d.x -= d.spd * 0.14 * dt;
-            if (d.y > h) { d.y = -20; d.x = Math.random() * (w + 140); }
-            ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - d.len * 0.2, d.y + d.len); ctx.stroke();
-          }
-        }
-
-        if (isNight) {
-          ctx.fillStyle = 'rgba(5, 9, 18, 0.36)';
-          ctx.fillRect(0, 0, w, h);
-        }
-
-        // Minimap
-        mctx.clearRect(0, 0, 124, 124);
-        const s = 124 / WORLD_SIZE;
-        mctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
-        mctx.beginPath(); mctx.arc(SHELTER.x * s, SHELTER.y * s, Math.max(2, SHELTER.r * s), 0, Math.PI * 2); mctx.stroke();
-        mctx.fillStyle = '#2f7a4b';
-        for (const r of state.resources) mctx.fillRect(r.x * s, r.y * s, 1.5, 1.5);
-        mctx.fillStyle = '#c084fc';
-        for (const trap of state.traps) mctx.fillRect(trap.x * s - 1.5, trap.y * s - 1.5, 3, 3);
-        mctx.fillStyle = '#9ca3af';
-        for (const wall of state.walls) mctx.fillRect(wall.x * s - 1.5, wall.y * s - 1.5, 3, 3);
-        for (const c of state.crates) {
-          mctx.fillStyle = c.rare ? '#38bdf8' : '#eab308';
-          mctx.fillRect(c.x * s - 1.5, c.y * s - 1.5, 3, 3);
-        }
-        mctx.fillStyle = '#f97316';
-        for (const c of state.campfires) mctx.fillRect(c.x * s - 1.5, c.y * s - 1.5, 3, 3);
-        mctx.fillStyle = '#ef4444';
-        for (const e of state.enemies) mctx.fillRect(e.x * s - 1.5, e.y * s - 1.5, 2.5, 2.5);
-        mctx.fillStyle = '#38bdf8';
-        mctx.fillRect(p.x * s - 3, p.y * s - 3, 6, 6);
-
-        if (state.toast) {
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-          ctx.fillRect(w / 2 - 135, 96, 270, 32);
-          ctx.fillStyle = '#fde047';
-          ctx.textAlign = 'center';
-          ctx.font = '600 13px system-ui';
-          ctx.fillText(state.toast, w / 2, 117);
-        }
-
-        if (state.dead) {
-          ctx.fillStyle = 'rgba(0,0,0,0.72)';
-          ctx.fillRect(0, 0, w, h);
-          ctx.fillStyle = '#fff';
-          ctx.textAlign = 'center';
-          ctx.font = 'bold 26px system-ui';
-          ctx.fillText('کۆتایی هات — دووبارە هەوڵ بدەرەوە', w / 2, h / 2 - 26);
-          ctx.font = '16px system-ui';
-          ctx.fillText(`ڕۆژ: ${state.day} | ڕیکۆرد: ${state.bestDay} | مەدالیا: ${state.badges.size}/4`, w / 2, h / 2 + 12);
-        }
-
-        statusEl.textContent = `ژیان: ${Math.round(p.hp)} | برسیەتی: ${Math.round(p.hunger)} | دار: ${p.wood} | بەرد: ${p.stone} | ڕم: ئاست ${p.spear} | ڕۆژ: ${state.day} | ڕیکۆرد: ${state.bestDay} | مەدالیا: ${state.badges.size}/4 | کەش: ${weather.label} | بایۆم: ${biome.label}${inShelter ? ' | پەناگە' : ''}`;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.beginPath();
+        ctx.arc(dragStart.x, dragStart.y, 10, 0, Math.PI * 2);
+        ctx.fill();
       }
+
+      // ئامانج
+      const pr = target.r + Math.sin(target.pulse) * 3;
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(target.x, target.y, pr, 0, Math.PI * 2);
+      ctx.fill();
+
+      // یاریزان
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Particles
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
       requestAnimationFrame(loop);
-    })();
+    }
+    requestAnimationFrame(loop);
   </script>
 </body>
 </html>
