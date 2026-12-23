@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ku">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Kurdistan City</title>
+  <style>
+    body {
+      margin: 0; background: #17221b; color: white;
+      font-family: sans-serif; text-align: center; touch-action: none;
+    }
+    h2 { margin: 8px; }
+    #info { margin: 6px; }
+    canvas {
+      width: min(100vw, 600px); height: min(65vh, 600px);
+      display: block; margin: auto; background: #76a85f;
+      border: 2px solid white; touch-action: none;
+    }
+    #controls {
+      display: grid; grid-template-columns: repeat(3, 58px);
+      gap: 5px; justify-content: center; margin: 8px;
+    }
+    button, select { font-size: 16px; padding: 10px; border-radius: 8px; }
+    #controls button { font-size: 24px; }
+    .empty { visibility: hidden; }
+  </style>
+</head>
+<body>
+  <h2>Kurdistan City</h2>
+  <div id="info">پارە: <span id="money">0</span> | ئۆتۆمبێل: پیادە</div>
+  <div id="message">بڕۆ بۆ پاکەتە زەردەکە و پارە کۆبکەرەوە.</div>
+
+  <canvas id="game" width="600" height="600"></canvas>
+
+  <div id="controls">
+    <button class="empty"></button><button data-dir="up">▲</button><button class="empty"></button>
+    <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
+  </div>
+
+  <div>
+    <select id="carChoice"></select>
+    <button id="buyButton">کڕین</button>
+  </div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const moneyText = document.getElementById("money");
+const message = document.getElementById("message");
+
+const cars = [
+  { name: "Sunny", price: 8000 },
+  { name: "Sonata", price: 15000 },
+  { name: "Camry", price: 18000 },
+  { name: "Altima", price: 20000 },
+  { name: "BYD", price: 22000 },
+  { name: "Dodge", price: 28000 },
+  { name: "BMW", price: 35000 },
+  { name: "Lexus", price: 38000 },
+  { name: "Mercedes", price: 40000 },
+  { name: "Camaro", price: 45000 }
+];
+
+let money = 0;
+let ownedCars = [];
+let currentCar = "";
+const player = { x: 90, y: 500, size: 22, speed: 3 };
+const packageSpot = { x: 490, y: 110 };
+const keys = {};
+
+const select = document.getElementById("carChoice");
+cars.forEach(car => {
+  const option = document.createElement("option");
+  option.value = car.name;
+  option.textContent = `${car.name} — ${car.price} دینار`;
+  select.appendChild(option);
+});
+
+document.querySelectorAll("[data-dir]").forEach(button => {
+  const dir = button.dataset.dir;
+  button.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    keys[dir] = true;
+    button.setPointerCapture(e.pointerId);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(event => {
+    button.addEventListener(event, () => keys[dir] = false);
+  });
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowUp" || e.key === "w") keys.up = true;
+  if (e.key === "ArrowDown" || e.key === "s") keys.down = true;
+  if (e.key === "ArrowLeft" || e.key === "a") keys.left = true;
+  if (e.key === "ArrowRight" || e.key === "d") keys.right = true;
+});
+document.addEventListener("keyup", e => {
+  if (e.key === "ArrowUp" || e.key === "w") keys.up = false;
+  if (e.key === "ArrowDown" || e.key === "s") keys.down = false;
+  if (e.key === "ArrowLeft" || e.key === "a") keys.left = false;
+  if (e.key === "ArrowRight" || e.key === "d") keys.right = false;
+});
+
+document.getElementById("buyButton").addEventListener("click", () => {
+  const car = cars.find(item => item.name === select.value);
+  if (ownedCars.includes(car.name)) {
+    currentCar = car.name;
+    message.textContent = `${car.name} ئۆتۆمبێلی تۆیە؛ ئێستا لێی دەخوڕیت.`;
+  } else if (money >= car.price) {
+    money -= car.price;
+    ownedCars.push(car.name);
+    currentCar = car.name;
+    message.textContent = `${car.name}ت کڕی!`;
+    updateMoney();
+  } else {
+    message.textContent = `پارە بەس نییە؛ ${car.price} دینارت پێویستە.`;
+  }
+});
+
+function updateMoney() {
+  moneyText.textContent = money;
+}
+
+function update() {
+  const speed = currentCar ? 4 : player.speed;
+  if (keys.up) player.y -= speed;
+  if (keys.down) player.y += speed;
+  if (keys.left) player.x -= speed;
+  if (keys.right) player.x += speed;
+
+  player.x = Math.max(12, Math.min(588, player.x));
+  player.y = Math.max(12, Math.min(588, player.y));
+
+  if (Math.hypot(player.x - packageSpot.x, player.y - packageSpot.y) < 28) {
+    money += 5000;
+    updateMoney();
+    packageSpot.x = 40 + Math.random() * 520;
+    packageSpot.y = 40 + Math.random() * 520;
+    message.textContent = "ئەرک تەواو بوو! 5000 دینارت وەرگرت.";
+  }
+}
+
+function drawBuilding(x, y, w, h, color) {
+  ctx.fillStyle = "#333";
+  ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+  ctx.fillStyle = color;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = "#e4d398";
+  for (let wx = x + 12; wx < x + w - 8; wx += 28)
+    for (let wy = y + 12; wy < y + h - 8; wy += 28)
+      ctx.fillRect(wx, wy, 10, 10);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, 600, 600);
+  ctx.fillStyle = "#76a85f";
+  ctx.fillRect(0, 0, 600, 600);
+
+  ctx.fillStyle = "#777";
+  ctx.fillRect(0, 265, 600, 100);
+  ctx.fillRect(260, 0, 90, 600);
+
+  drawBuilding(35, 45, 130, 100, "#b76e4b");
+  drawBuilding(390, 40, 140, 100, "#c49b61");
+  drawBuilding(40, 420, 150, 120, "#aa7957");
+  drawBuilding(405, 420, 145, 120, "#ba7656");
+
+  ctx.fillStyle = "#39834a";
+  ctx.fillRect(390, 170, 150, 70);
+  ctx.fillStyle = "white";
+  ctx.font = "18px sans-serif";
+  ctx.fillText("پارک", 445, 212);
+
+  ctx.fillStyle = "#ffd42a";
+  ctx.beginPath();
+  ctx.arc(packageSpot.x, packageSpot.y, 18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#222";
+  ctx.fillText("ئەرک", packageSpot.x - 18, packageSpot.y - 25);
+
+  if (currentCar) {
+    ctx.fillStyle = "#d84343";
+    ctx.fillRect(player.x - 18, player.y - 11, 36, 22);
+    ctx.fillStyle = "white";
+    ctx.font = "11px sans-serif";
+    ctx.fillText(currentCar, player.x - 20, player.y - 15);
+  } else {
+    ctx.fillStyle = "#2766d1";
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "white";
+    ctx.font = "14px sans-serif";
+    ctx.fillText("تۆ", player.x - 8, player.y - 18);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>
