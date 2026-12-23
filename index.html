@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>ژیانی کوردستان 3D — شاری ١٠ هێندە گەورەتر + Pinch Zoom</title>
+<title>ژیانی کوردستان 3D — شاری ٥٠ هێندە گەورەتر</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -40,16 +40,6 @@
   .btn-sec { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
   .btn-green { background: #16a34a; color: #fff; }
 
-  #zoneBadge {
-    pointer-events: auto;
-    background: rgba(15, 118, 110, 0.92); border: 1px solid rgba(250, 204, 21, 0.6);
-    color: #fef08a; border-radius: 10px; padding: 5px 10px; font-size: 12px; font-weight: 800;
-  }
-  #wantedBadge {
-    background: rgba(153, 27, 27, 0.92); border: 1px solid #f87171;
-    color: #fecaca; border-radius: 10px; padding: 4px 9px; font-size: 11px; font-weight: 800;
-    display: none;
-  }
   #minimap {
     width: 136px; height: 136px; border-radius: 16px;
     background: rgba(15, 23, 42, 0.94); border: 2px solid rgba(250, 204, 21, 0.7);
@@ -123,15 +113,7 @@
       <span>💵 <b id="moneyTxt">12500</b></span>
       <span>🐟 <b id="fishTxt">0</b></span>
       <span>🔍 <b id="zoomTxt">1.0x</b></span>
-    </div>
-    <div class="hud-pill">
-      <span id="zoneBadge">⭕ گۆڕەپانی ناوەڕاست</span>
-      <span id="wantedBadge">🚨 ⭐</span>
-      <button class="btn btn-sec" id="charBtn">👤 کارەکتەر</button>
-      <button class="btn btn-sec" id="houseBtn">🏠 خانوو</button>
-      <button class="btn btn-sec" id="shopBtn">🛒 بازاڕ</button>
-      <button class="btn btn-sec" id="invBtn">🎒 جانتا</button>
-      <button class="btn btn-sec" id="tpBtn">🗺️ گواستنەوە</button>
+      <span>50x <b>🏙️</b></span>
     </div>
   </div>
   <div class="hud-col end">
@@ -156,6 +138,7 @@
   </div>
 </div>
 
+<!-- هەڵبژاردنی کارەکتەر -->
 <div class="modal" id="charModal">
   <div class="modal-card">
     <div class="modal-head"><h3>👤 هەڵبژاردنی کارەکتەر</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
@@ -167,6 +150,7 @@
   </div>
 </div>
 
+<!-- دروستکردنی خانوو و مۆبلیا -->
 <div class="modal" id="houseModal">
   <div class="modal-card">
     <div class="modal-head"><h3>🏠 دروستکردنی خانوو و مۆبلیا</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
@@ -183,6 +167,7 @@
   </div>
 </div>
 
+<!-- بازاڕ -->
 <div class="modal" id="shopModal">
   <div class="modal-card">
     <div class="modal-head"><h3>🛒 بازاڕ و نەخۆشخانە</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
@@ -193,36 +178,13 @@
   </div>
 </div>
 
-<div class="modal" id="invModal">
-  <div class="modal-card">
-    <div class="modal-head"><h3>🎒 جانتا</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
-    <div id="invBody"></div>
-  </div>
-</div>
-
-<div class="modal" id="tpModal">
-  <div class="modal-card">
-    <div class="modal-head"><h3>🗺️ گەشت بۆ بەشەکانی شار (10x)</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
-    <div id="tpList"></div>
-  </div>
-</div>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
-  const MAP_SCALE = 10;
-  const WORLD_LIMIT = 3400;
-
-  const ZONES = [
-    { id: 'roundabout', name: '⭕ گۆڕەپانی ناوەڕاست', x: 0,              z: 0,              col: 0x94a3b8 },
-    { id: 'lake',       name: '🏞️ دەریاچە و ڤێلا',     x: -175*MAP_SCALE, z: -175*MAP_SCALE, col: 0x38bdf8 },
-    { id: 'industry',   name: '🏭 ناوچەی پیشەسازی',   x: 0,              z: -175*MAP_SCALE, col: 0x64748b },
-    { id: 'green',      name: '🌬️ وزەی با و خۆر',      x: 175*MAP_SCALE,  z: -175*MAP_SCALE, col: 0x22c55e },
-    { id: 'towers',     name: '🏙️ تاوەرەکان',          x: -175*MAP_SCALE, z: -55*MAP_SCALE,  col: 0x2563eb },
-    { id: 'hospital',   name: '🏥 نەخۆشخانە',         x: 175*MAP_SCALE,  z: -55*MAP_SCALE,  col: 0xef4444 },
-    { id: 'market',     name: '🛒 بازاڕ و شەمەندەفەر', x: -175*MAP_SCALE, z: 120*MAP_SCALE,  col: 0xf97316 },
-    { id: 'parking',    name: '🅿️ پارکینگ و هێڵ',     x: 175*MAP_SCALE,  z: 120*MAP_SCALE,  col: 0xeab308 }
-  ];
+  // ٥٠ هێندە گەورەتر لە شاری ٧٦٠٠ (٧٦٠٠ * ٥٠ = ٣٨٠٠٠٠)
+  const SCALE_50X = 50;
+  const WORLD_SIZE = 7600 * SCALE_50X;
+  const WORLD_LIMIT = WORLD_SIZE / 2 - 4500;
 
   const state = {
     gender: 'male', money: 12500, hp: 100, water: 85, food: 75,
@@ -230,9 +192,10 @@
   };
 
   const houses = [];
+  const colliders = []; // { minX, maxX, minZ, maxZ }
   let activeHouse = null;
-
   let toastTimer = null;
+
   function toast(msg) {
     const el = document.getElementById('toast');
     el.textContent = msg; el.style.display = 'block';
@@ -241,167 +204,267 @@
   }
   window.closeModals = () => document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
 
+  function addColliderBox(x, z, w, d) {
+    colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+  }
+
+  function resolveCollisions(pos, radius) {
+    for (const c of colliders) {
+      const closestX = Math.max(c.minX, Math.min(pos.x, c.maxX));
+      const closestZ = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
+      const dx = pos.x - closestX;
+      const dz = pos.z - closestZ;
+      const distSq = dx * dx + dz * dz;
+      if (distSq < radius * radius) {
+        const dist = Math.sqrt(distSq) || 0.001;
+        const push = radius - dist;
+        pos.x += (dx / dist) * push;
+        pos.z += (dz / dist) * push;
+      }
+    }
+  }
+
   const canvas = document.getElementById('gameCanvas');
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87ceeb);
-  scene.fog = new THREE.Fog(0x87ceeb, 1800, 7800);
-  const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 1, 14000);
+  scene.fog = new THREE.Fog(0x87ceeb, 45000, 220000);
+
+  const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 10, 360000);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
 
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 1.2); scene.add(hemi);
-  const dir = new THREE.DirectionalLight(0xffffff, 0.85); dir.position.set(1600, 2600, 1400); scene.add(dir);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 1.2);
+  const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+  dir.position.set(45000, 90000, 40000);
+  scene.add(hemi, dir);
 
-  const grass = new THREE.Mesh(new THREE.PlaneGeometry(7600, 7600), new THREE.MeshLambertMaterial({ color: 0x7cb342 }));
-  grass.rotation.x = -Math.PI / 2; scene.add(grass);
+  // زەوی سەوز ٥٠ هێندە گەورەتر
+  const grass = new THREE.Mesh(
+    new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE),
+    new THREE.MeshLambertMaterial({ color: 0x7cb342 })
+  );
+  grass.rotation.x = -Math.PI / 2;
+  scene.add(grass);
 
   const curbMat = new THREE.MeshLambertMaterial({ color: 0xe6e0c8 });
   const roadMat = new THREE.MeshLambertMaterial({ color: 0x5c6470 });
   const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
 
+  // تۆڕی شەقامە ڕێکەکان
+  const ROAD_ROWS_Z = [-95000, -55000, -15000, 25000, 65000, 105000, 145000];
+  const ROAD_COLS_X = [-125000, -85000, -45000, -5000, 35000, 75000, 115000];
+  const ROAD_WIDTH = 3600;
+  const RING_HALF = 165000;
+
   function addRoadRect(x, z, w, d, horiz = true) {
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(w + 60, 2.5, d + 60), curbMat);
-    curb.position.set(x, 1.2, z); scene.add(curb);
-    const road = new THREE.Mesh(new THREE.BoxGeometry(w, 3.5, d), roadMat);
-    road.position.set(x, 2.0, z); scene.add(road);
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(w + 700, 30, d + 700), curbMat);
+    curb.position.set(x, 15, z);
+    const road = new THREE.Mesh(new THREE.BoxGeometry(w, 45, d), roadMat);
+    road.position.set(x, 25, z);
+    scene.add(curb, road);
+
     const span = horiz ? w : d;
-    const count = Math.floor(span / 180);
+    const count = Math.floor(span / 2600);
     for (let i = -count / 2; i < count / 2; i++) {
-      const dash = new THREE.Mesh(new THREE.BoxGeometry(horiz ? 80 : 11, 4.2, horiz ? 11 : 80), dashMat);
-      dash.position.set(horiz ? x + i * 180 : x, 2.4, horiz ? z : z + i * 180);
+      const dash = new THREE.Mesh(
+        new THREE.BoxGeometry(horiz ? 1100 : 160, 55, horiz ? 160 : 1100),
+        dashMat
+      );
+      dash.position.set(horiz ? x + i * 2600 : x, 30, horiz ? z : z + i * 2600);
       scene.add(dash);
     }
   }
 
-  const ROAD_ROWS_Z = [-1180, -80, 780, 1960, -2360];
-  const ROAD_COLS_X = [-960, 960, 0, -2200, 2200];
-  ROAD_ROWS_Z.forEach(z => addRoadRect(0, z, 7000, 220, true));
-  ROAD_COLS_X.forEach(x => addRoadRect(x, 0, 220, 7000, false));
+  ROAD_ROWS_Z.forEach(z => addRoadRect(0, z, RING_HALF * 2, ROAD_WIDTH, true));
+  ROAD_COLS_X.forEach(x => addRoadRect(x, 0, ROAD_WIDTH, RING_HALF * 2, false));
 
-  const outerRing = new THREE.Mesh(new THREE.RingGeometry(240, 480, 48), roadMat);
-  outerRing.rotation.x = -Math.PI / 2; outerRing.position.y = 2.8; scene.add(outerRing);
-  const centerIsland = new THREE.Mesh(new THREE.CylinderGeometry(230, 240, 12, 36), new THREE.MeshLambertMaterial({ color: 0x7cb342 }));
-  centerIsland.position.y = 6; scene.add(centerIsland);
+  // جادەی دەوری شار (Outer Ring Road)
+  addRoadRect(0, -RING_HALF, RING_HALF * 2 + ROAD_WIDTH, ROAD_WIDTH + 600, true);
+  addRoadRect(0,  RING_HALF, RING_HALF * 2 + ROAD_WIDTH, ROAD_WIDTH + 600, true);
+  addRoadRect(-RING_HALF, 0, ROAD_WIDTH + 600, RING_HALF * 2 + ROAD_WIDTH, false);
+  addRoadRect( RING_HALF, 0, ROAD_WIDTH + 600, RING_HALF * 2 + ROAD_WIDTH, false);
 
-  const rail = new THREE.Mesh(new THREE.BoxGeometry(7000, 5, 60), new THREE.MeshLambertMaterial({ color: 0x334155 }));
-  rail.position.set(0, 3.5, 1960); scene.add(rail);
+  // گۆڕەپانی خولانەوەی ناوەڕاست
+  const outerRing = new THREE.Mesh(new THREE.RingGeometry(4200, 8800, 64), roadMat);
+  outerRing.rotation.x = -Math.PI / 2; outerRing.position.y = 32;
+  const centerIsland = new THREE.Mesh(
+    new THREE.CylinderGeometry(4000, 4200, 160, 48),
+    new THREE.MeshLambertMaterial({ color: 0x7cb342 })
+  );
+  centerIsland.position.y = 80;
+  scene.add(outerRing, centerIsland);
 
-  function box(x, z, w, h, d, col, y = 0) {
+  function addBuilding(x, z, w, h, d, col, y = 0, solid = true) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col }));
-    m.position.set(x, y + h / 2, z); scene.add(m); return m;
-  }
-  function tree(x, z) {
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(7, 10, 40, 6), new THREE.MeshLambertMaterial({ color: 0x6d4c41 }));
-    tr.position.set(x, 20, z);
-    const cr = new THREE.Mesh(new THREE.SphereGeometry(34, 8, 8), new THREE.MeshLambertMaterial({ color: 0x4caf50 }));
-    cr.position.set(x, 62, z); scene.add(tr, cr);
+    m.position.set(x, y + h / 2, z);
+    scene.add(m);
+    if (solid) addColliderBox(x, z, w, d);
+    return m;
   }
 
-  const pond = new THREE.Mesh(new THREE.CylinderGeometry(260, 260, 6, 24), new THREE.MeshLambertMaterial({ color: 0x29b6f6 }));
-  pond.scale.set(1.5, 1, 0.8); pond.position.set(-2050, 3.5, -1820); scene.add(pond);
-  box(-2100, -1480, 160, 90, 140, 0xf8fafc); box(-2100, -1480, 180, 40, 160, 0x1d4ed8, 90);
-  box(-1650, -1520, 160, 90, 140, 0xf8fafc); box(-1650, -1520, 180, 40, 160, 0xdc2626, 90);
-  [[-2400,-2000],[-1400,-2050],[-1400,-1550],[-2400,-1550]].forEach(([x,z]) => tree(x,z));
+  function addWall(x, z, w, h, d, col = 0xcbd5e1) {
+    return addBuilding(x, z, w, h, d, col, 0, true);
+  }
 
-  box(-280, -1750, 220, 180, 180, 0xf1f5f9); box(-280, -1750, 60, 140, 60, 0x475569, 180);
-  box(180,  -1720, 240, 220, 180, 0xf8fafc); box(180,  -1720, 70, 160, 70, 0x334155, 220);
+  // دیواری پارێزەری دەوری شار (لە دەرەوەی جادەی دەوری شار)
+  const WALL_OFFSET = RING_HALF + 6500;
+  addWall(0, -WALL_OFFSET, WALL_OFFSET * 2, 1200, 900, 0x94a3b8);
+  addWall(0,  WALL_OFFSET, WALL_OFFSET * 2, 1200, 900, 0x94a3b8);
+  addWall(-WALL_OFFSET, 0, 900, 1200, WALL_OFFSET * 2, 0x94a3b8);
+  addWall( WALL_OFFSET, 0, 900, 1200, WALL_OFFSET * 2, 0x94a3b8);
 
-  box(1500, -1880, 360, 22, 160, 0x0284c7);
-  box(1550, -1550, 340, 120, 160, 0xe2e8f0);
-  box(2250, -1780, 22, 340, 22, 0xf8fafc);
-  const rotor = new THREE.Mesh(new THREE.BoxGeometry(260, 22, 15), new THREE.MeshLambertMaterial({ color: 0xffffff }));
-  rotor.position.set(2250, 340, -1770); scene.add(rotor);
+  // دەریاچەی ماسیگرتن
+  const pond = new THREE.Mesh(new THREE.CylinderGeometry(5800, 5800, 90, 32), new THREE.MeshLambertMaterial({ color: 0x29b6f6 }));
+  pond.scale.set(1.5, 1, 0.85);
+  pond.position.set(-105000, 45, -75000);
+  scene.add(pond);
 
-  box(-2350, -620, 260, 480, 240, 0x3b82f6);
-  box(-1880, -620, 240, 360, 240, 0x64748b);
-  box(-1480, -620, 220, 300, 240, 0x94a3b8);
+  // بینا و باڵەخانە و خانووەکانی شار بە درێژایی بلۆکەکان
+  const bCols = [0x3b82f6, 0x64748b, 0x94a3b8, 0xf8fafc, 0xfdba74, 0x0284c7, 0x475569];
+  for (let r = 0; r < ROAD_ROWS_Z.length - 1; r++) {
+    for (let c = 0; c < ROAD_COLS_X.length - 1; c++) {
+      const bx = (ROAD_COLS_X[c] + ROAD_COLS_X[c + 1]) / 2;
+      const bz = (ROAD_ROWS_Z[r] + ROAD_ROWS_Z[r + 1]) / 2;
+      if (Math.abs(bx + 105000) < 16000 && Math.abs(bz + 75000) < 14000) continue; // شوێنی دەریاچە
+      const w = 9500 + ((r * 7 + c * 13) % 5) * 1400;
+      const d = 9000 + ((r * 11 + c * 5) % 4) * 1300;
+      const h = 4500 + ((r * 19 + c * 23) % 8) * 3200;
+      const col = bCols[(r + c) % bCols.length];
+      addBuilding(bx, bz, w, h, d, col, 0, true);
+    }
+  }
 
-  box(1650, -640, 420, 180, 220, 0xf8fafc);
-  box(1650, -520, 100, 25, 20, 0xef4444, 180);
-  box(1650, -520, 25, 100, 20, 0xef4444, 180);
-  box(2350, -600, 280, 160, 200, 0xfdba74);
-
-  box(-2150, 340, 320, 140, 200, 0xf8fafc);
-  box(-2150, 340, 340, 35, 220, 0xef4444, 140);
-  box(-1850, 1650, 580, 140, 220, 0xf8fafc);
-  box(-1950, 1960, 760, 80, 100, 0xf8fafc);
-  box(-1950, 1960, 770, 25, 106, 0xef4444, 50);
-
-  box(2250, 360, 360, 100, 280, 0x94a3b8);
-  box(2250, 1380, 520, 40, 320, 0x64748b);
-
+  // سەیارەی زۆر (٦٠ سەیارەی AI لەسەر شەقامەکان و جادەی دەوری شار)
   const traffic = [];
-  const tCols = [0xef4444, 0x3b82f6, 0x22c55e, 0xf97316, 0xa855f7, 0xfacc15];
-  for (let i = 0; i < 16; i++) {
+  const tCols = [0xef4444, 0x3b82f6, 0x22c55e, 0xf97316, 0xa855f7, 0xfacc15, 0x06b6d4, 0xf43f5e];
+  for (let i = 0; i < 60; i++) {
     const horiz = i % 2 === 0;
-    const lane = horiz ? ROAD_ROWS_Z[i % ROAD_ROWS_Z.length] : ROAD_COLS_X[i % ROAD_COLS_X.length];
-    const m = box(
-      horiz ? (Math.random() - 0.5) * 5200 : lane + 45,
-      horiz ? lane + 45 : (Math.random() - 0.5) * 5200,
-      horiz ? 72 : 42, 22, horiz ? 42 : 72,
-      tCols[i % tCols.length], 11
+    const rows = [...ROAD_ROWS_Z, -RING_HALF, RING_HALF];
+    const cols = [...ROAD_COLS_X, -RING_HALF, RING_HALF];
+    const lane = horiz ? rows[i % rows.length] : cols[i % cols.length];
+    const m = addBuilding(
+      horiz ? (Math.random() - 0.5) * 260000 : lane + 900,
+      horiz ? lane + 900 : (Math.random() - 0.5) * 260000,
+      horiz ? 1800 : 950, 560, horiz ? 950 : 1800,
+      tCols[i % tCols.length], 280, false
     );
-    traffic.push({ mesh: m, horiz, dir: i % 4 < 2 ? 1 : -1, speed: 320 + Math.random() * 180 });
+    traffic.push({ mesh: m, horiz, dir: i % 4 < 2 ? 1 : -1, speed: 5200 + Math.random() * 3400 });
   }
 
-  const car = box(180, -80, 42, 22, 72, 0xfacc15, 11);
+  // خەڵک (NPC Pedestrians لەسەر شۆستە و دەوروبەری ناوچەکان)
+  const people = [];
+  const shirtCols = [0xef4444, 0x22c55e, 0xf97316, 0x06b6d4, 0xa855f7, 0xeab308, 0xffffff];
+  for (let i = 0; i < 48; i++) {
+    const pGroup = new THREE.Group();
+    const pBody = new THREE.Mesh(
+      new THREE.BoxGeometry(340, 620, 220),
+      new THREE.MeshLambertMaterial({ color: shirtCols[i % shirtCols.length] })
+    );
+    pBody.position.y = 480;
+    const pHead = new THREE.Mesh(
+      new THREE.SphereGeometry(170, 10, 10),
+      new THREE.MeshLambertMaterial({ color: 0xf1c27d })
+    );
+    pHead.position.y = 940;
+    pGroup.add(pBody, pHead);
+
+    const horiz = i % 2 === 0;
+    const baseLane = horiz ? ROAD_ROWS_Z[i % ROAD_ROWS_Z.length] : ROAD_COLS_X[i % ROAD_COLS_X.length];
+    pGroup.position.set(
+      horiz ? (Math.random() - 0.5) * 220000 : baseLane + 2250,
+      40,
+      horiz ? baseLane + 2250 : (Math.random() - 0.5) * 220000
+    );
+    scene.add(pGroup);
+    people.push({ group: pGroup, horiz, dir: i % 3 === 0 ? -1 : 1, speed: 950 + Math.random() * 650 });
+  }
+
+  // ئۆتۆمبێلی یاریزان و پۆلیس
+  const car = addBuilding(4500, -15000, 960, 560, 1800, 0xfacc15, 280, false);
   const policeCar = new THREE.Group();
-  const pBody = new THREE.Mesh(new THREE.BoxGeometry(44, 24, 74), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
-  const siren = new THREE.Mesh(new THREE.BoxGeometry(20, 8, 12), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
-  siren.position.y = 16;
-  policeCar.add(pBody, siren); policeCar.visible = false; scene.add(policeCar);
+  const pBody = new THREE.Mesh(new THREE.BoxGeometry(1020, 620, 1880), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
+  const siren = new THREE.Mesh(new THREE.BoxGeometry(460, 200, 300), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
+  siren.position.y = 410;
+  policeCar.add(pBody, siren);
+  policeCar.visible = false;
+  scene.add(policeCar);
   let policeCooldown = 0;
 
+  // کارەکتەری ڕێکخراو (سەر، قژ، جەستە، دوو دەست، دوو قاچ)
   const player = new THREE.Group();
   const bodyMat = new THREE.MeshLambertMaterial({ color: 0x2563eb });
   const hairMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(20, 28, 12), bodyMat); body.position.y = 20;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(9, 12, 12), new THREE.MeshLambertMaterial({ color: 0xf1c27d })); head.position.y = 41;
-  const hair = new THREE.Mesh(new THREE.BoxGeometry(19, 6.5, 19), hairMat); hair.position.set(0, 47, -0.5);
-  player.add(body, head, hair);
-  player.position.set(0, 5, 580); scene.add(player);
+  const skinMat = new THREE.MeshLambertMaterial({ color: 0xf1c27d });
+  const pantsMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(440, 620, 260), bodyMat);
+  torso.position.y = 760;
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(200, 14, 14), skinMat);
+  head.position.y = 1260;
+
+  const hair = new THREE.Mesh(new THREE.BoxGeometry(410, 150, 410), hairMat);
+  hair.position.set(0, 1400, -15);
+
+  const armL = new THREE.Mesh(new THREE.BoxGeometry(130, 540, 140), bodyMat);
+  armL.position.set(-300, 770, 0);
+  const armR = armL.clone();
+  armR.position.set(300, 770, 0);
+
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(170, 480, 180), pantsMat);
+  legL.position.set(-125, 240, 0);
+  const legR = legL.clone();
+  legR.position.set(125, 240, 0);
+
+  player.add(torso, head, hair, armL, armR, legL, legR);
+  player.position.set(0, 40, 11000);
+  scene.add(player);
 
   window.setGender = (g) => {
     state.gender = g;
-    if (g === 'female') { bodyMat.color.setHex(0xdb2777); hairMat.color.setHex(0x7c2d12); hair.scale.set(1.15, 1.4, 1.15); }
-    else { bodyMat.color.setHex(0x2563eb); hairMat.color.setHex(0x1e293b); hair.scale.set(1, 1, 1); }
-    pickMale.classList.toggle('active', g === 'male'); pickFemale.classList.toggle('active', g === 'female');
+    if (g === 'female') {
+      bodyMat.color.setHex(0xdb2777); hairMat.color.setHex(0x7c2d12); hair.scale.set(1.18, 1.45, 1.18);
+    } else {
+      bodyMat.color.setHex(0x2563eb); hairMat.color.setHex(0x1e293b); hair.scale.set(1, 1, 1);
+    }
+    pickMale.classList.toggle('active', g === 'male');
+    pickFemale.classList.toggle('active', g === 'female');
     toast(g === 'female' ? '👩 کارەکتەری ژن' : '🧔 کارەکتەری پیاو');
   };
   setGender('male');
 
+  // خانوو + مۆبلیا + Collision
   function renderHouse(h) {
     scene.remove(h.group);
     const grp = new THREE.Group(); grp.position.set(h.x, 0, h.z);
-    const plot = new THREE.Mesh(new THREE.BoxGeometry(180, 4, 180), new THREE.MeshLambertMaterial({ color: 0x4ade80 }));
-    plot.position.y = 2; grp.add(plot);
-    if (h.stages.foundation) { const f = new THREE.Mesh(new THREE.BoxGeometry(130, 12, 130), new THREE.MeshLambertMaterial({ color: 0x64748b })); f.position.y = 9; grp.add(f); }
-    if (h.stages.walls) { const w = new THREE.Mesh(new THREE.BoxGeometry(120, 64, 120), new THREE.MeshLambertMaterial({ color: 0xf8fafc })); w.position.y = 46; grp.add(w); }
+    const plot = new THREE.Mesh(new THREE.BoxGeometry(4200, 100, 4200), new THREE.MeshLambertMaterial({ color: 0x4ade80 }));
+    plot.position.y = 50; grp.add(plot);
+    if (h.stages.foundation) { const f = new THREE.Mesh(new THREE.BoxGeometry(3100, 280, 3100), new THREE.MeshLambertMaterial({ color: 0x64748b })); f.position.y = 220; grp.add(f); }
+    if (h.stages.walls) { const w = new THREE.Mesh(new THREE.BoxGeometry(2800, 1500, 2800), new THREE.MeshLambertMaterial({ color: 0xf8fafc })); w.position.y = 1090; grp.add(w); }
     if (h.stages.doorsWindows) {
-      const door = new THREE.Mesh(new THREE.BoxGeometry(24, 36, 6), new THREE.MeshLambertMaterial({ color: 0x78350f })); door.position.set(0, 32, 61); grp.add(door);
-      const win1 = new THREE.Mesh(new THREE.BoxGeometry(24, 20, 6), new THREE.MeshLambertMaterial({ color: 0x38bdf8 })); win1.position.set(-34, 50, 61);
-      const win2 = win1.clone(); win2.position.x = 34; grp.add(win1, win2);
+      const door = new THREE.Mesh(new THREE.BoxGeometry(560, 860, 140), new THREE.MeshLambertMaterial({ color: 0x78350f })); door.position.set(0, 760, 1430); grp.add(door);
     }
-    if (h.stages.roof) { const roof = new THREE.Mesh(new THREE.ConeGeometry(98, 44, 4), new THREE.MeshLambertMaterial({ color: 0xb91c1c })); roof.position.y = 100; roof.rotation.y = Math.PI / 4; grp.add(roof); }
-    (h.furniture || []).forEach((item, idx) => {
-      const colsMap = { sofa: 0xa855f7, tv: 0x0f172a, bed: 0x38bdf8, lamp: 0xfacc15 };
-      const m = new THREE.Mesh(new THREE.BoxGeometry(26, 18, 20), new THREE.MeshLambertMaterial({ color: colsMap[item] || 0x22c55e }));
-      m.position.set(-50 + (idx % 4) * 32, 22, 78); grp.add(m);
-    });
-    h.group = grp; scene.add(grp);
+    if (h.stages.roof) { const roof = new THREE.Mesh(new THREE.ConeGeometry(2300, 1050, 4), new THREE.MeshLambertMaterial({ color: 0xb91c1c })); roof.position.y = 2360; roof.rotation.y = Math.PI / 4; grp.add(roof); }
+    h.group = grp;
+    scene.add(grp);
+    if (!h.colliderAdded) {
+      addColliderBox(h.x, h.z, 3200, 3200);
+      h.colliderAdded = true;
+    }
   }
+
   function refreshHouseUI() {
-    const near = houses.find(h => Math.hypot(player.position.x - h.x, player.position.z - h.z) < 260);
+    const near = houses.find(h => Math.hypot(player.position.x - h.x, player.position.z - h.z) < 6500);
     activeHouse = near || null;
     plotStatus.textContent = activeHouse
-      ? `زەوی #${activeHouse.id} | مۆبلیا: ${(activeHouse.furniture||[]).length}`
+      ? `زەوی #${activeHouse.id} | مۆبلیا: ${(activeHouse.furniture || []).length}`
       : 'هیچ زەوییەکی کڕدراو لە نزیکتدا نییە — زەوییەک بکڕە.';
   }
   window.buyPlot = () => {
     if (state.money < 2000) return toast('❌ 2000 $ پێویستە');
     state.money -= 2000;
-    const obj = { id: houses.length + 1, x: player.position.x, z: player.position.z, stages: {}, furniture: [], group: new THREE.Group() };
+    const obj = { id: houses.length + 1, x: player.position.x, z: player.position.z, stages: {}, furniture: [], group: new THREE.Group(), colliderAdded: false };
     houses.push(obj); activeHouse = obj; renderHouse(obj); updateHUD(); refreshHouseUI(); toast('🏡 زەوی کڕدرا!');
   };
   window.buildStage = (k, c) => {
@@ -415,49 +478,18 @@
     state.money -= c; activeHouse.furniture.push(t); renderHouse(activeHouse); updateHUD(); refreshHouseUI();
   };
 
-  function currentZone() {
-    let best = ZONES[0], bd = Infinity;
-    for (const z of ZONES) { const d = Math.hypot(player.position.x - z.x, player.position.z - z.z); if (d < bd) { bd = d; best = z; } }
-    return best;
-  }
-
-  let camZoom = 1.0; // 0.45 (دوور) تا 2.6 (نزیک)
-  function updateZoomUI() {
-    zoomTxt.textContent = camZoom.toFixed(1) + 'x';
-  }
+  let camZoom = 1.0;
+  function updateZoomUI() { zoomTxt.textContent = camZoom.toFixed(1) + 'x'; }
 
   function updateHUD() {
     hpBar.style.width = state.hp + '%'; hpTxt.textContent = Math.round(state.hp);
     waterBar.style.width = state.water + '%'; waterTxt.textContent = Math.round(state.water);
     foodBar.style.width = state.food + '%'; foodTxt.textContent = Math.round(state.food);
     moneyTxt.textContent = state.money; fishTxt.textContent = state.fish;
-    zoneBadge.textContent = currentZone().name;
-    wantedBadge.style.display = state.wanted > 0 ? 'inline-block' : 'none';
-    wantedBadge.textContent = `🚨 ${'⭐'.repeat(state.wanted)}`;
     updateZoomUI();
   }
 
-  zoomResetBtn.onclick = () => {
-    camZoom = camZoom < 1.4 ? 1.8 : 1.0;
-    updateZoomUI();
-    toast(`🔍 زۆمی کامێرا: ${camZoom.toFixed(1)}x`);
-  };
-
-  charBtn.onclick = () => charModal.classList.add('open');
-  houseBtn.onclick = () => { refreshHouseUI(); houseModal.classList.add('open'); };
-  shopBtn.onclick = () => shopModal.classList.add('open');
-  invBtn.onclick = () => { invBody.innerHTML = `<div class="row"><span>🏠 خانووەکان</span><b>${houses.length}</b></div><div class="row"><span>🐟 ماسی</span><b>${state.fish}</b></div>`; invModal.classList.add('open'); };
-  tpBtn.onclick = () => {
-    tpList.innerHTML = '';
-    ZONES.forEach(z => {
-      const r = document.createElement('div'); r.className = 'row';
-      r.innerHTML = `<span>${z.name}</span><button class="btn btn-green">بڕۆ</button>`;
-      r.querySelector('button').onclick = () => { state.inCar = false; player.visible = true; player.position.set(z.x, 5, z.z); closeModals(); updateHUD(); };
-      tpList.appendChild(r);
-    });
-    tpModal.classList.add('open');
-  };
-
+  zoomResetBtn.onclick = () => { camZoom = camZoom < 1.4 ? 1.8 : 1.0; updateZoomUI(); toast(`🔍 زۆمی کامێرا: ${camZoom.toFixed(1)}x`); };
   window.buyHeal = () => { if (state.money < 400) return; state.money -= 400; state.hp = Math.min(100, state.hp + 40); state.wanted = 0; policeCar.visible = false; updateHUD(); };
   window.buyWater = () => { if (state.money < 150) return; state.money -= 150; state.water = Math.min(100, state.water + 35); updateHUD(); };
   window.buyFood = () => { if (state.money < 250) return; state.money -= 250; state.food = Math.min(100, state.food + 35); updateHUD(); };
@@ -466,22 +498,22 @@
   timeBtn.onclick = () => {
     state.night = !state.night;
     const col = state.night ? 0x0b132b : 0x87ceeb;
-    scene.background = new THREE.Color(col); scene.fog = new THREE.Fog(col, 1800, 7800);
+    scene.background = new THREE.Color(col); scene.fog = new THREE.Fog(col, 45000, 220000);
     hemi.intensity = state.night ? 0.35 : 1.2;
     timeBtn.textContent = state.night ? '🌙' : '☀️';
   };
   saveBtn.onclick = () => {
-    localStorage.setItem('kurd_city_10x_save', JSON.stringify({
+    localStorage.setItem('kurd_city_50x_save', JSON.stringify({
       gender: state.gender, money: state.money, hp: state.hp, water: state.water, food: state.food,
       fish: state.fish, x: player.position.x, z: player.position.z,
       houses: houses.map(h => ({ id: h.id, x: h.x, z: h.z, stages: h.stages, furniture: h.furniture || [] }))
     }));
     toast('💾 پاشەکەوت کرا');
   };
-  const saved = JSON.parse(localStorage.getItem('kurd_city_10x_save') || 'null');
+  const saved = JSON.parse(localStorage.getItem('kurd_city_50x_save') || 'null');
   if (saved) {
-    Object.assign(state, saved); setGender(saved.gender || 'male'); player.position.set(saved.x, 5, saved.z);
-    (saved.houses || []).forEach(h => { const obj = { ...h, group: new THREE.Group() }; houses.push(obj); renderHouse(obj); });
+    Object.assign(state, saved); setGender(saved.gender || 'male'); player.position.set(saved.x, 40, saved.z);
+    (saved.houses || []).forEach(h => { const obj = { ...h, group: new THREE.Group(), colliderAdded: false }; houses.push(obj); renderHouse(obj); });
   }
 
   let joy = { x: 0, y: 0 }, joyId = null, camYaw = 0, camId = null, lx = 0, ly = 0;
@@ -513,8 +545,7 @@
       pinchStartDist = Math.hypot(ct[0].clientX - ct[1].clientX, ct[0].clientY - ct[1].clientY);
       pinchStartZoom = camZoom;
     } else if (ct.length === 1 && camId === null) {
-      isPinching = false;
-      camId = ct[0].identifier; lx = ct[0].clientX; ly = ct[0].clientY;
+      isPinching = false; camId = ct[0].identifier; lx = ct[0].clientX; ly = ct[0].clientY;
     }
   }, { passive: true });
 
@@ -523,17 +554,13 @@
     if (ct.length >= 2) {
       isPinching = true; camId = null;
       const d = Math.hypot(ct[0].clientX - ct[1].clientX, ct[0].clientY - ct[1].clientY);
-      if (pinchStartDist > 10) {
-        camZoom = Math.max(0.45, Math.min(2.6, pinchStartZoom * (d / pinchStartDist)));
-        updateZoomUI();
-      }
+      if (pinchStartDist > 10) { camZoom = Math.max(0.45, Math.min(2.6, pinchStartZoom * (d / pinchStartDist))); updateZoomUI(); }
       return;
     }
     if (!isPinching && ct.length === 1) {
       const t = ct[0];
       if (camId === null) camId = t.identifier;
-      camYaw -= (t.clientX - lx) * 0.008;
-      lx = t.clientX; ly = t.clientY;
+      camYaw -= (t.clientX - lx) * 0.008; lx = t.clientX; ly = t.clientY;
     }
   }, { passive: true });
 
@@ -553,30 +580,39 @@
   sprintBtn.onclick = () => { state.sprint = !state.sprint; };
   punchBtn.onclick = () => {
     state.wanted = Math.min(3, state.wanted + 1);
-    if (!policeCar.visible) { policeCar.visible = true; policeCar.position.set(player.position.x + 650, 13, player.position.z + 650); }
+    if (!policeCar.visible) { policeCar.visible = true; policeCar.position.set(player.position.x + 12000, 320, player.position.z + 12000); }
     updateHUD(); toast(`👊 پۆلیس ئاگادار کرایەوە (${state.wanted} ⭐)`);
   };
   carBtn.onclick = () => {
     state.inCar = !state.inCar; player.visible = !state.inCar;
-    if (!state.inCar) player.position.set(car.position.x + 50, 5, car.position.z);
+    if (!state.inCar) player.position.set(car.position.x + 1400, 40, car.position.z);
   };
   fishBtn.onclick = () => { state.fish += 1; updateHUD(); toast('🎣 +1 ماسی'); };
 
   const mctx = minimap.getContext('2d');
-  let last = 0;
+  let last = 0, walkPhase = 0;
 
   function loop(t) {
     requestAnimationFrame(loop);
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
-    rotor.rotation.z += 2.2 * dt;
 
     for (const tr of traffic) {
       if (tr.horiz) {
         tr.mesh.position.x += tr.dir * tr.speed * dt;
-        if (Math.abs(tr.mesh.position.x) > WORLD_LIMIT) tr.mesh.position.x *= -0.95;
+        if (Math.abs(tr.mesh.position.x) > RING_HALF) tr.mesh.position.x *= -0.95;
       } else {
         tr.mesh.position.z += tr.dir * tr.speed * dt;
-        if (Math.abs(tr.mesh.position.z) > WORLD_LIMIT) tr.mesh.position.z *= -0.95;
+        if (Math.abs(tr.mesh.position.z) > RING_HALF) tr.mesh.position.z *= -0.95;
+      }
+    }
+
+    for (const p of people) {
+      if (p.horiz) {
+        p.group.position.x += p.dir * p.speed * dt;
+        if (Math.abs(p.group.position.x) > RING_HALF - 4000) p.dir *= -1;
+      } else {
+        p.group.position.z += p.dir * p.speed * dt;
+        if (Math.abs(p.group.position.z) > RING_HALF - 4000) p.dir *= -1;
       }
     }
 
@@ -584,14 +620,25 @@
     const mag = Math.hypot(joy.x, joy.y);
     if (mag > 0.08) {
       const ang = Math.atan2(joy.x, joy.y) + camYaw;
-      const spd = state.inCar ? 820 : (state.sprint ? 440 : 260);
+      const spd = state.inCar ? 19500 : (state.sprint ? 9800 : 5600);
       focus.position.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, focus.position.x + Math.sin(ang) * spd * dt));
       focus.position.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, focus.position.z + Math.cos(ang) * spd * dt));
+      resolveCollisions(focus.position, state.inCar ? 1250 : 520);
       focus.rotation.y = ang;
       player.position.copy(focus.position);
-      state.water = Math.max(0, state.water - dt * 0.2);
-      state.food = Math.max(0, state.food - dt * 0.16);
+
+      if (!state.inCar) {
+        walkPhase += dt * (state.sprint ? 16 : 10);
+        legL.rotation.x = Math.sin(walkPhase) * 0.65;
+        legR.rotation.x = -Math.sin(walkPhase) * 0.65;
+        armL.rotation.x = -Math.sin(walkPhase) * 0.55;
+        armR.rotation.x = Math.sin(walkPhase) * 0.55;
+      }
+      state.water = Math.max(0, state.water - dt * 0.15);
+      state.food = Math.max(0, state.food - dt * 0.12);
       updateHUD();
+    } else {
+      legL.rotation.x = legR.rotation.x = armL.rotation.x = armR.rotation.x = 0;
     }
 
     if (policeCooldown > 0) policeCooldown -= dt;
@@ -599,36 +646,37 @@
       siren.material.color.setHex(Math.floor(t / 220) % 2 === 0 ? 0x3b82f6 : 0xef4444);
       const dx = player.position.x - policeCar.position.x, dz = player.position.z - policeCar.position.z;
       const d = Math.hypot(dx, dz);
-      if (d > 90) {
-        const sp = 360 + state.wanted * 100;
+      if (d > 2200) {
+        const sp = 8400 + state.wanted * 2200;
         policeCar.position.x += (dx / d) * sp * dt; policeCar.position.z += (dz / d) * sp * dt;
         policeCar.rotation.y = Math.atan2(dx, dz);
       } else if (policeCooldown <= 0) {
         policeCooldown = 2.2;
         state.hp = Math.max(0, state.hp - 12 * state.wanted);
-        if (state.hp === 0) { state.hp = 100; state.wanted = 0; policeCar.visible = false; player.position.set(0, 5, 580); toast('🚔 دەستگیر کرایت'); }
+        if (state.hp === 0) { state.hp = 100; state.wanted = 0; policeCar.visible = false; player.position.set(0, 40, 11000); toast('🚔 دەستگیر کرایت'); }
         updateHUD();
       }
     }
 
-    const camDist = 420 / camZoom;
-    const camHeight = 340 / camZoom;
+    const camDist = 11000 / camZoom;
+    const camHeight = 8600 / camZoom;
     camera.position.set(focus.position.x + Math.sin(camYaw) * camDist, camHeight, focus.position.z + Math.cos(camYaw) * camDist);
-    camera.lookAt(focus.position.x, 20, focus.position.z);
+    camera.lookAt(focus.position.x, 450, focus.position.z);
 
-    carBtn.style.display = (state.inCar || player.position.distanceTo(car.position) < 160) ? 'block' : 'none';
-    fishBtn.style.display = (Math.hypot(player.position.x + 2050, player.position.z + 1820) < 420) ? 'block' : 'none';
+    carBtn.style.display = (state.inCar || player.position.distanceTo(car.position) < 4200) ? 'block' : 'none';
+    fishBtn.style.display = (Math.hypot(player.position.x + 105000, player.position.z + 75000) < 11000) ? 'block' : 'none';
 
+    // Minimap بە جادەی دەوری شار و خەڵک و سەیارە
     mctx.fillStyle = '#7cb342'; mctx.fillRect(0, 0, 136, 136);
+    mctx.strokeStyle = '#5c6470'; mctx.lineWidth = 6;
+    mctx.strokeRect(10, 10, 116, 116);
     mctx.fillStyle = '#5c6470';
-    mctx.fillRect(0, 44, 136, 7); mctx.fillRect(0, 66, 136, 8); mctx.fillRect(0, 88, 136, 7);
-    mctx.fillRect(46, 0, 7, 136); mctx.fillRect(83, 0, 7, 136);
-    mctx.beginPath(); mctx.arc(68, 70, 13, 0, Math.PI * 2); mctx.fill();
-    mctx.fillStyle = '#7cb342'; mctx.beginPath(); mctx.arc(68, 70, 6, 0, Math.PI * 2); mctx.fill();
-    mctx.fillStyle = '#29b6f6'; mctx.fillRect(10, 10, 22, 12);
-    houses.forEach(h => { mctx.fillStyle = '#4ade80'; mctx.fillRect(68 + h.x * 0.018, 68 + h.z * 0.018, 4, 4); });
-    if (policeCar.visible) { mctx.fillStyle = '#ef4444'; mctx.fillRect(68 + policeCar.position.x * 0.018, 68 + policeCar.position.z * 0.018, 5, 5); }
-    mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(68 + focus.position.x * 0.018, 68 + focus.position.z * 0.018, 3.5, 0, Math.PI * 2); mctx.fill();
+    [34, 54, 74, 94, 112].forEach(pos => { mctx.fillRect(10, pos, 116, 3); mctx.fillRect(pos, 10, 3, 116); });
+    mctx.fillStyle = '#29b6f6'; mctx.fillRect(22, 26, 18, 12);
+    people.forEach(p => { mctx.fillStyle = '#fde047'; mctx.fillRect(68 + p.group.position.x * 0.00033, 68 + p.group.position.z * 0.00033, 2, 2); });
+    traffic.forEach(tr => { mctx.fillStyle = '#38bdf8'; mctx.fillRect(68 + tr.mesh.position.x * 0.00033, 68 + tr.mesh.position.z * 0.00033, 2.5, 2.5); });
+    if (policeCar.visible) { mctx.fillStyle = '#ef4444'; mctx.fillRect(68 + policeCar.position.x * 0.00033, 68 + policeCar.position.z * 0.00033, 5, 5); }
+    mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(68 + focus.position.x * 0.00033, 68 + focus.position.z * 0.00033, 3.8, 0, Math.PI * 2); mctx.fill();
 
     renderer.render(scene, camera);
   }
