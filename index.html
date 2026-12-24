@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>ژیانی کوردستان 3D — قەڵای هەولێر و شەقامی بازنەیی</title>
+<title>ژیانی کوردستان 3D — شاری ڕێکخراو و قەڵای هەولێر</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -193,15 +193,12 @@
   const ROAD_ROWS_Z = [-108000, -54000, 0, 54000, 108000];
   const ROAD_COLS_X = [-132000, -66000, 0, 66000, 132000];
   const ROAD_W = 4800, SIDEWALK_W = 2400, RING_Z = 160000, RING_X = 186000, WORLD_LIMIT = RING_X - 2500;
-  const SAVE_KEY = 'kurd_city_citadel_xl_v5';
+  const SAVE_KEY = 'kurd_city_clean_roads_v6';
 
-  // قەڵای هەولێری گەورەکراو + شەقامی بازنەیی دەوری
-  const CITADEL_RADIUS_BASE = 29000;
-  const CITADEL_RADIUS_TOP = 21200;
-  const CITADEL_MOUND_H = 4800;
-  const CITADEL_WALL_H = 4300;
-  const CITADEL_RING_R = CITADEL_RADIUS_BASE + 5200;
-  const CITADEL_RING_W = 5200;
+  const CITADEL_RADIUS_BASE = 29000, CITADEL_RADIUS_TOP = 21200, CITADEL_MOUND_H = 4800, CITADEL_WALL_H = 4300;
+  const CITADEL_RING_R = CITADEL_RADIUS_BASE + 5200, CITADEL_RING_W = 5200;
+  const POND_X = -99000, POND_Z = -81000;
+  const PLAZA_Z = CITADEL_RING_R + CITADEL_RING_W / 2 + 13000;
 
   const state = {
     gender: 'male', money: 12500, hp: 100, water: 85, food: 75,
@@ -317,7 +314,7 @@
     const rd = new THREE.Mesh(new THREE.BoxGeometry(len, 140, ROAD_W), roadMat); rd.position.set(0, 70, z);
     scene.add(sw, rd);
     for (let x = -len / 2 + 2500; x < len / 2 - 2500; x += 5000) {
-      if (Math.abs(z) < 42000 && Math.abs(x) < 42000) continue;
+      if (Math.hypot(x, z) < CITADEL_RING_R + CITADEL_RING_W / 2 + 600) continue;
       const dash = new THREE.Mesh(new THREE.BoxGeometry(2000, 15, 220), dashMat); dash.position.set(x, 148, z); scene.add(dash);
     }
   }
@@ -326,7 +323,7 @@
     const rd = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W, 140, len), roadMat); rd.position.set(x, 70, 0);
     scene.add(sw, rd);
     for (let z = -len / 2 + 2500; z < len / 2 - 2500; z += 5000) {
-      if (Math.abs(x) < 42000 && Math.abs(z) < 42000) continue;
+      if (Math.hypot(x, z) < CITADEL_RING_R + CITADEL_RING_W / 2 + 600) continue;
       const dash = new THREE.Mesh(new THREE.BoxGeometry(220, 15, 2000), dashMat); dash.position.set(x, 148, z); scene.add(dash);
     }
   }
@@ -400,8 +397,8 @@
     const minaretCap = new THREE.Mesh(new THREE.ConeGeometry(700, 1500, 14), new THREE.MeshLambertMaterial({ color: 0x0f766e })); minaretCap.position.set(1900, CITADEL_MOUND_H + 8950, -1900);
     citadel.add(domeBase, dome, minaret, minaretCap);
 
-    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(8600, 8800, 180, 36), new THREE.MeshLambertMaterial({ color: 0xc2b299 })); plaza.position.set(0, 90, CITADEL_RING_R + CITADEL_RING_W / 2 + 13000);
-    const fountain = new THREE.Mesh(new THREE.CylinderGeometry(3400, 3600, 280, 24), new THREE.MeshLambertMaterial({ color: 0x0284c7 })); fountain.position.set(0, 140, CITADEL_RING_R + CITADEL_RING_W / 2 + 13000);
+    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(8600, 8800, 180, 36), new THREE.MeshLambertMaterial({ color: 0xc2b299 })); plaza.position.set(0, 90, PLAZA_Z);
+    const fountain = new THREE.Mesh(new THREE.CylinderGeometry(3400, 3600, 280, 24), new THREE.MeshLambertMaterial({ color: 0x0284c7 })); fountain.position.set(0, 140, PLAZA_Z);
     citadel.add(plaza, fountain);
     scene.add(citadel);
   }
@@ -411,11 +408,11 @@
   addWall(0, -WORLD_LIMIT - 900, WORLD_LIMIT * 2 + 2400, 1200); addWall(0, WORLD_LIMIT + 900, WORLD_LIMIT * 2 + 2400, 1200);
   addWall(-WORLD_LIMIT - 900, 0, 1200, WORLD_LIMIT * 2 + 2400); addWall(WORLD_LIMIT + 900, 0, 1200, WORLD_LIMIT * 2 + 2400);
 
-  const pond = new THREE.Mesh(new THREE.CylinderGeometry(6200, 6200, 60, 32), new THREE.MeshLambertMaterial({ color: 0x0284c7 })); pond.position.set(-99000, 30, -81000); scene.add(pond);
+  const pond = new THREE.Mesh(new THREE.CylinderGeometry(6200, 6200, 60, 32), new THREE.MeshLambertMaterial({ color: 0x0284c7 })); pond.position.set(POND_X, 30, POND_Z); scene.add(pond);
 
   const trafficLights = [], redMat = new THREE.MeshBasicMaterial({ color: 0xef4444 }), greenMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
   for (const x of ROAD_COLS_X) for (const z of ROAD_ROWS_Z) {
-    if (Math.hypot(x, z) < 42000) continue;
+    if (Math.hypot(x, z) < CITADEL_RING_R + CITADEL_RING_W / 2 + 3500) continue;
     const pole = new THREE.Mesh(new THREE.BoxGeometry(240, 2600, 240), new THREE.MeshLambertMaterial({ color: 0x1e293b })); pole.position.set(x + ROAD_W / 2 + 650, 1300, z + ROAD_W / 2 + 650);
     const lamp = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12), greenMat.clone()); lamp.position.set(x + ROAD_W / 2 + 650, 2650, z + ROAD_W / 2 + 650);
     scene.add(pole, lamp); trafficLights.push({ x, z, lamp });
@@ -427,16 +424,33 @@
     const clearH = ROAD_W / 2 + SIDEWALK_W + margin, clearV = ROAD_W / 2 + SIDEWALK_W + margin;
     for (const rz of [...ROAD_ROWS_Z, -RING_Z, RING_Z]) if (Math.abs(z - rz) < clearH) return true;
     for (const cx of [...ROAD_COLS_X, -RING_X, RING_X]) if (Math.abs(x - cx) < clearV) return true;
-    return Math.hypot(x + 99000, z + 81000) < 9500;
+    if (Math.hypot(x - POND_X, z - POND_Z) < 9500) return true;
+    return false;
+  }
+
+  // پشکنینی تەواوی لاکێشەی بیناکان تا هیچ بینایەک نەکەوێتە ناو شەقام، شۆستە، قەڵا یان گۆڕەپان
+  function isBuildingClear(x, z, w, d) {
+    const pad = 1600;
+    const hw = w / 2 + pad, hd = d / 2 + pad;
+    if (Math.hypot(x, z) < CITADEL_RING_R + CITADEL_RING_W / 2 + SIDEWALK_W + Math.hypot(hw, hd)) return false;
+    if (Math.hypot(x, z - PLAZA_Z) < 9600 + Math.hypot(hw, hd)) return false;
+    if (Math.hypot(x - POND_X, z - POND_Z) < 7600 + Math.hypot(hw, hd)) return false;
+    const clearRoad = ROAD_W / 2 + SIDEWALK_W + pad;
+    for (const rz of [...ROAD_ROWS_Z, -RING_Z, RING_Z]) if (Math.abs(z - rz) < clearRoad + hd) return false;
+    for (const cx of [...ROAD_COLS_X, -RING_X, RING_X]) if (Math.abs(x - cx) < clearRoad + hw) return false;
+    return true;
   }
 
   const bCols = [0x3b82f6, 0x64748b, 0x94a3b8, 0xf8fafc, 0xfdba74, 0x0284c7, 0x475569];
   const allRows = [-RING_Z, ...ROAD_ROWS_Z, RING_Z], allCols = [-RING_X, ...ROAD_COLS_X, RING_X];
   for (let r = 0; r < allRows.length - 1; r++) for (let c = 0; c < allCols.length - 1; c++) {
     const bx = (allCols[c] + allCols[c + 1]) / 2, bz = (allRows[r] + allRows[r + 1]) / 2;
-    const bw = Math.abs(allCols[c + 1] - allCols[c]) - (ROAD_W + SIDEWALK_W * 2 + 5200), bd = Math.abs(allRows[r + 1] - allRows[r]) - (ROAD_W + SIDEWALK_W * 2 + 5200);
-    if (bw < 6000 || bd < 6000 || isRoadOrSidewalk(bx, bz, 2500)) continue;
-    const w = Math.min(22000, bw * 0.72), d = Math.min(18000, bd * 0.72), h = 5500 + ((r * 13 + c * 17) % 6) * 3200;
+    const bw = Math.abs(allCols[c + 1] - allCols[c]) - (ROAD_W + SIDEWALK_W * 2 + 4200);
+    const bd = Math.abs(allRows[r + 1] - allRows[r]) - (ROAD_W + SIDEWALK_W * 2 + 4200);
+    if (bw < 6500 || bd < 6500) continue;
+    const w = Math.min(20000, bw * 0.72), d = Math.min(16500, bd * 0.72);
+    if (!isBuildingClear(bx, bz, w, d)) continue;
+    const h = 5500 + ((r * 13 + c * 17) % 6) * 3200;
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: bCols[(r + c) % bCols.length] }));
     mesh.position.set(bx, h / 2, bz); scene.add(mesh); addCollider(bx, bz, w, d);
   }
@@ -662,7 +676,7 @@
     camera.position.set(focus.position.x + Math.sin(camYaw) * camDist, focus.position.y + 12500 / camZoom, focus.position.z + Math.cos(camYaw) * camDist);
     camera.lookAt(focus.position.x, focus.position.y + 1200, focus.position.z);
     carBtn.style.display = (state.inCar || player.position.distanceTo(car.position) < 4800) ? 'block' : 'none';
-    fishBtn.style.display = (Math.hypot(player.position.x + 99000, player.position.z + 81000) < 11000) ? 'block' : 'none';
+    fishBtn.style.display = (Math.hypot(player.position.x - POND_X, player.position.z - POND_Z) < 11000) ? 'block' : 'none';
 
     mctx.fillStyle = '#3f6212'; mctx.fillRect(0, 0, 136, 136);
     mctx.strokeStyle = '#64748b'; mctx.lineWidth = 4; mctx.strokeRect(10, 10, 116, 116);
