@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>ژیانی کوردستان 3D — شاری پڕ و کامێرای نزیک</title>
+  <title>ژیانی کوردستان 3D — شەقامەکانی شێوازی هەولێر</title>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -17,7 +17,7 @@
       z-index: 30; display: flex; gap: 8px; align-items: flex-start; pointer-events: none;
     }
     #minimap {
-      width: 118px; height: 118px; flex: 0 0 118px; border-radius: 14px;
+      width: 116px; height: 116px; flex: 0 0 116px; border-radius: 14px;
       border: 2px solid #facc15; background: #020617; pointer-events: auto;
     }
     #hud {
@@ -25,8 +25,14 @@
       background: rgba(15, 23, 42, 0.92); padding: 8px 10px; border-radius: 12px;
       border: 1px solid rgba(250, 204, 21, 0.5); font-size: 12px; pointer-events: auto;
     }
+    #crosshair {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(250, 204, 21, 0.85); box-shadow: 0 0 8px rgba(0, 0, 0, 0.9);
+      z-index: 25; pointer-events: none;
+    }
     #errBox {
-      position: fixed; top: 134px; left: 10px; right: 10px; z-index: 60;
+      position: fixed; top: 132px; left: 10px; right: 10px; z-index: 60;
       display: none; background: rgba(127, 29, 29, 0.95); color: #fecaca;
       border: 1px solid #f87171; border-radius: 10px; padding: 8px 12px; font-size: 12px;
     }
@@ -46,11 +52,6 @@
       padding: 9px 11px; background: #1e293b; color: #f8fafc; font-size: 15px; cursor: pointer;
     }
     .pad-btn { width: 42px; height: 42px; padding: 0; }
-    #fastTravelModal {
-      position: fixed; right: 12px; bottom: 134px; z-index: 40; display: none;
-      flex-direction: column; gap: 6px; background: #0f172a; border: 1.5px solid #facc15;
-      border-radius: 12px; padding: 10px; min-width: 210px;
-    }
     #toast {
       position: fixed; left: 50%; bottom: 136px; transform: translateX(-50%); z-index: 50;
       display: none; background: #0f172a; color: #fef08a; border: 1px solid #facc15;
@@ -60,7 +61,7 @@
 </head>
 <body>
   <div id="topBar">
-    <canvas id="minimap" width="118" height="118"></canvas>
+    <canvas id="minimap" width="116" height="116"></canvas>
     <div id="hud">
       <span>💰 <strong id="hudMoney">250,000</strong>$</span>
       <span>🚨 <strong id="hudWanted">0</strong></span>
@@ -69,8 +70,8 @@
     </div>
   </div>
 
+  <div id="crosshair"></div>
   <div id="errBox"></div>
-  <div id="fastTravelModal"></div>
 
   <div id="bottomBar">
     <div id="drivePad">
@@ -78,11 +79,11 @@
       <button class="btn pad-btn" id="padA">◀</button><button class="btn pad-btn" id="padS">▼</button><button class="btn pad-btn" id="padD">▶</button>
     </div>
     <div id="quickTools">
-      <button class="btn" id="fastTravelBtn" title="گواستنەوەی خێرا">🧭</button>
+      <button class="btn" id="enterExitBtn" title="دابەزین / سواربوون (F)">🚶</button>
+      <button class="btn" id="camModeBtn" title="گۆڕینی کامێرا (V)">🎥</button>
       <button class="btn" id="cashBtn" title="+50,000$">💰</button>
-      <button class="btn" id="garageBtn" title="گەراج">🛠️</button>
       <button class="btn" id="dayNightBtn" title="ڕۆژ/شەو">🌓</button>
-      <button class="btn" id="gearBtn" title="گێڕ">⚙️</button>
+      <button class="btn" id="gearBtn" title="گێڕ (G)">⚙️</button>
       <button class="btn" id="resetSaveBtn" title="سڕینەوە">🗑️</button>
     </div>
   </div>
@@ -96,28 +97,15 @@
 
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-    const SAVE_KEY = 'kurdistan_3d_save_v5';
-    const CITY_GRID_STEP = 26000;
-    const GRID_COUNT = 13; // -6 .. +6
-    const HALF_SPAN = Math.floor(GRID_COUNT / 2) * CITY_GRID_STEP;
-    const ROAD_W = 6800;
-    const HIGHWAY = HALF_SPAN + CITY_GRID_STEP * 1.4;
-    const WORLD_LIMIT = HIGHWAY + CITY_GRID_STEP;
-
-    const INDUSTRIAL = { x: HALF_SPAN * 0.58, z: HALF_SPAN * 0.52, r: 62000 };
-    const GARAGE = { x: INDUSTRIAL.x - 18000, z: INDUSTRIAL.z + 15000, r: 34000 };
-
-    const POINTS = [
-      { label: '🏰 قەڵا', x: 0, z: 38000 },
-      { label: '🏙️ ناوەندی شار', x: 0, z: HIGHWAY * 0.45 },
-      { label: '🏭 پیشەسازی', x: INDUSTRIAL.x, z: INDUSTRIAL.z },
-      { label: '🛠️ گەراج', x: GARAGE.x, z: GARAGE.z },
-      { label: '🛣️ ڕێگای خێرا', x: 0, z: HIGHWAY }
-    ];
+    const SAVE_KEY = 'kurdistan_3d_save_v10_erbil';
+    const RING_RADII = [32000, 74000, 128000, 192000, 268000];
+    const RADIAL_COUNT = 12;
+    const ROAD_W = 6400;
+    const WORLD_LIMIT = RING_RADII[RING_RADII.length - 1] + 55000;
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 150, 2200000);
-    scene.fog = new THREE.FogExp2(0x87ceeb, 0.00000135);
+    const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 80, 2200000);
+    scene.fog = new THREE.FogExp2(0x87ceeb, 0.0000013);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(innerWidth, innerHeight);
@@ -136,138 +124,71 @@
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
-    // قەڵای هەولێر
-    const citadel = new THREE.Mesh(
-      new THREE.CylinderGeometry(18000, 27000, 14000, 24),
-      new THREE.MeshLambertMaterial({ color: 0xb45309 })
-    );
-    citadel.position.set(0, 7000, 0);
-    scene.add(citadel);
-
-    // تۆڕی شەقامەکان و هێڵی زەرد
-    const roadCoords = [];
-    for (let i = -Math.floor(GRID_COUNT / 2); i <= Math.floor(GRID_COUNT / 2); i++) {
-      roadCoords.push(i * CITY_GRID_STEP);
-    }
+    // ===== شەقامەکانی شێوازی هەولێر (بازنەیی + تیشکی) =====
     const roadMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    const curbMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+    const laneMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
 
-    for (const v of [...roadCoords, -HIGHWAY, HIGHWAY]) {
-      const rx = new THREE.Mesh(new THREE.BoxGeometry(HIGHWAY * 2, 80, ROAD_W), roadMat);
-      rx.position.set(0, 45, v);
-      scene.add(rx);
-      const lx = new THREE.Mesh(new THREE.BoxGeometry(HIGHWAY * 2, 20, 240), lineMat);
-      lx.position.set(0, 95, v);
-      scene.add(lx);
+    const ringGroup = new THREE.Group();
+    for (const r of RING_RADII) {
+      const road = new THREE.Mesh(new THREE.RingGeometry(r - ROAD_W / 2, r + ROAD_W / 2, 96), roadMat);
+      road.rotation.x = -Math.PI / 2;
+      road.position.y = 40;
+      ringGroup.add(road);
 
-      const rz = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W, 80, HIGHWAY * 2), roadMat);
-      rz.position.set(v, 45, 0);
-      scene.add(rz);
-      const lz = new THREE.Mesh(new THREE.BoxGeometry(240, 20, HIGHWAY * 2), lineMat);
-      lz.position.set(v, 95, 0);
-      scene.add(lz);
+      const curbOuter = new THREE.Mesh(new THREE.RingGeometry(r + ROAD_W / 2, r + ROAD_W / 2 + 700, 96), curbMat);
+      curbOuter.rotation.x = -Math.PI / 2;
+      curbOuter.position.y = 75;
+      ringGroup.add(curbOuter);
+
+      const dash = new THREE.Mesh(new THREE.RingGeometry(r - 120, r + 120, 96), laneMat);
+      dash.rotation.x = -Math.PI / 2;
+      dash.position.y = 95;
+      ringGroup.add(dash);
     }
 
-    // بینا و کۆگاکانی شار بە InstancedMesh بۆ پڕکردنی شار بێ دابەزینی FPS
-    const bGeo = new THREE.BoxGeometry(1, 1, 1);
-    const bMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
-    const buildingTransforms = [];
-    const buildingColors = [];
-    const palette = [0x64748b, 0x475569, 0x94a3b8, 0x78716c, 0x334155, 0x0284c7];
+    const outerR = RING_RADII[RING_RADII.length - 1];
+    for (let i = 0; i < RADIAL_COUNT; i++) {
+      const angle = (i / RADIAL_COUNT) * Math.PI * 2;
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W, 75, outerR), roadMat);
+      spoke.position.set(Math.sin(angle) * (outerR / 2), 40, Math.cos(angle) * (outerR / 2));
+      spoke.rotation.y = angle;
+      ringGroup.add(spoke);
 
-    const isRoad = (x, z, pad = ROAD_W * 0.78) =>
-      roadCoords.some(c => Math.abs(x - c) < pad || Math.abs(z - c) < pad) ||
-      Math.abs(Math.abs(x) - HIGHWAY) < pad * 1.3 ||
-      Math.abs(Math.abs(z) - HIGHWAY) < pad * 1.3;
-
-    let seed = 42;
-    const rand = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
-
-    for (let gx = -HALF_SPAN; gx <= HALF_SPAN; gx += CITY_GRID_STEP / 2) {
-      for (let gz = -HALF_SPAN; gz <= HALF_SPAN; gz += CITY_GRID_STEP / 2) {
-        if (Math.hypot(gx, gz) < 33000) continue;
-        if (isRoad(gx, gz)) continue;
-        const nearInd = Math.hypot(gx - INDUSTRIAL.x, gz - INDUSTRIAL.z) < INDUSTRIAL.r * 0.85;
-        const w = nearInd ? 13500 + rand() * 5500 : 7500 + rand() * 6800;
-        const d = nearInd ? 11000 + rand() * 4500 : 7500 + rand() * 6800;
-        const h = nearInd ? 6800 + rand() * 4200 : 6500 + rand() * 23000;
-        buildingTransforms.push({ x: gx, y: h / 2 + 80, z: gz, w, h, d });
-        buildingColors.push(nearInd ? 0x475569 : palette[Math.floor(rand() * palette.length)]);
-      }
+      const centerLine = new THREE.Mesh(new THREE.BoxGeometry(240, 20, outerR), laneMat);
+      centerLine.position.set(Math.sin(angle) * (outerR / 2), 95, Math.cos(angle) * (outerR / 2));
+      centerLine.rotation.y = angle;
+      ringGroup.add(centerLine);
     }
+    scene.add(ringGroup);
 
-    const bInst = new THREE.InstancedMesh(bGeo, bMat, buildingTransforms.length);
-    const dummy = new THREE.Object3D();
-    const tmpCol = new THREE.Color();
-    buildingTransforms.forEach((b, i) => {
-      dummy.position.set(b.x, b.y, b.z);
-      dummy.scale.set(b.w, b.h, b.d);
-      dummy.updateMatrix();
-      bInst.setMatrixAt(i, dummy.matrix);
-      tmpCol.setHex(buildingColors[i]);
-      bInst.setColorAt(i, tmpCol);
-    });
-    bInst.instanceMatrix.needsUpdate = true;
-    if (bInst.instanceColor) bInst.instanceColor.needsUpdate = true;
-    scene.add(bInst);
+    // کارەکتەر
+    const character = new THREE.Group();
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(720, 1100, 420), new THREE.MeshLambertMaterial({ color: 0x0284c7 }));
+    torso.position.y = 1150;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(280, 12, 12), new THREE.MeshLambertMaterial({ color: 0xf1c27d }));
+    head.position.y = 1920;
+    character.add(torso, head);
+    character.position.set(0, 0, RING_RADII[1]);
+    scene.add(character);
 
-    // کۆگاکانی پیشەسازی + پەنجەرەی درەوشاوەی شەو
-    const winOff = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-    const winOn = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-    const warehouses = [];
-    for (const [ox, oz] of [[-19000, -12000], [19000, -12000], [0, 14000]]) {
-      const g = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(15000, 7600, 10500), new THREE.MeshLambertMaterial({ color: 0x334155 }));
-      body.position.y = 3880;
-      const win = new THREE.Mesh(new THREE.BoxGeometry(11600, 1300, 320), winOff);
-      win.position.set(0, 4400, 5350);
-      g.add(body, win);
-      g.position.set(INDUSTRIAL.x + ox, 0, INDUSTRIAL.z + oz);
-      scene.add(g);
-      warehouses.push(win);
-    }
-
-    // گەراج
-    const garageBeacon = new THREE.Mesh(new THREE.SphereGeometry(2200, 12, 12), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
-    garageBeacon.position.set(GARAGE.x, 9500, GARAGE.z);
-    scene.add(garageBeacon);
-
-    // ستوونی ڕووناکی بە InstancedMesh بۆ شەقامەکان
-    const lampMatOff = new THREE.MeshBasicMaterial({ color: 0x475569 });
-    const lampMatOn = new THREE.MeshBasicMaterial({ color: 0xfde047 });
-    const lampPositions = [];
-    for (const z of [...roadCoords, -HIGHWAY, HIGHWAY]) {
-      for (let x = -HIGHWAY; x <= HIGHWAY; x += CITY_GRID_STEP) {
-        if (Math.hypot(x, z) < 32000) continue;
-        lampPositions.push([x, z + ROAD_W * 0.56]);
-      }
-    }
-    const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(620, 8, 8), lampMatOff, lampPositions.length);
-    const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(180, 260, 6800, 6), new THREE.MeshLambertMaterial({ color: 0x1e293b }), lampPositions.length);
-    lampPositions.forEach(([x, z], i) => {
-      dummy.position.set(x, 3480, z); dummy.scale.set(1, 1, 1); dummy.updateMatrix();
-      poles.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(x, 6950, z); dummy.updateMatrix();
-      bulbs.setMatrixAt(i, dummy.matrix);
-    });
-    scene.add(poles, bulbs);
-
-    // ئۆتۆمبێل / کارەکتەر
+    // ئۆتۆمبێل
     const car = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(2400, 1100, 4700), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
-    body.position.y = 750;
+    const carBody = new THREE.Mesh(new THREE.BoxGeometry(2400, 1100, 4700), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+    carBody.position.y = 750;
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(1950, 950, 2300), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
     cabin.position.set(0, 1580, -250);
     const headSpot = new THREE.SpotLight(0xfffbeb, 0, 42000, Math.PI / 5, 0.5, 1);
     headSpot.position.set(0, 1150, 2200);
     const spotTarget = new THREE.Object3D(); spotTarget.position.set(0, 200, 24000);
     headSpot.target = spotTarget;
-    car.add(body, cabin, headSpot, spotTarget);
-    car.position.set(0, 0, CITY_GRID_STEP * 2);
+    car.add(carBody, cabin, headSpot, spotTarget);
+    car.position.set(0, 0, RING_RADII[1]);
     scene.add(car);
 
-    const state = { money: 250000, wanted: 0, gear: 'D', wood: 0, stone: 0, fish: 0 };
-    let speed = 0, dayTime = 0.35, isNight = false;
+    const state = { money: 250000, wanted: 0, gear: 'D', wood: 0, stone: 0, fish: 0, inCar: false };
+    let camMode = 'character';
+    let yaw = 0, pitch = 0.04, speed = 0, dayTime = 0.35, isNight = false;
     const keys = {};
 
     const hudMoney = document.getElementById('hudMoney');
@@ -291,7 +212,13 @@
       hudFish.textContent = state.fish;
     };
     const saveGame = () => {
-      try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...state, dayTime, x: car.position.x, z: car.position.z, rotY: car.rotation.y })); } catch (_) {}
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          ...state, dayTime, yaw,
+          px: character.position.x, pz: character.position.z,
+          cx: car.position.x, cz: car.position.z, crotY: car.rotation.y
+        }));
+      } catch (_) {}
     };
     const loadGame = () => {
       try {
@@ -301,33 +228,64 @@
         state.wanted = Number(d.wanted) || 0;
         state.gear = ['D', 'N', 'R'].includes(d.gear) ? d.gear : 'D';
         state.wood = Number(d.wood) || 0; state.stone = Number(d.stone) || 0; state.fish = Number(d.fish) || 0;
+        state.inCar = Boolean(d.inCar);
         if (typeof d.dayTime === 'number') dayTime = d.dayTime;
-        if (Number.isFinite(d.x) && Number.isFinite(d.z)) { car.position.set(d.x, 0, d.z); car.rotation.y = Number(d.rotY) || 0; }
+        if (Number.isFinite(d.yaw)) yaw = d.yaw;
+        if (Number.isFinite(d.cx) && Number.isFinite(d.cz)) { car.position.set(d.cx, 0, d.cz); car.rotation.y = Number(d.crotY) || 0; }
+        if (Number.isFinite(d.px) && Number.isFinite(d.pz)) character.position.set(d.px, 0, d.pz);
+        else character.position.copy(car.position);
       } catch (_) {}
     };
 
-    const ftModal = document.getElementById('fastTravelModal');
-    document.getElementById('fastTravelBtn').onclick = () => { ftModal.style.display = ftModal.style.display === 'flex' ? 'none' : 'flex'; };
-    POINTS.forEach(p => {
-      const b = document.createElement('button'); b.className = 'btn'; b.style.textAlign = 'right'; b.textContent = p.label;
-      b.onclick = () => { speed = 0; car.position.set(p.x, 0, p.z); ftModal.style.display = 'none'; saveGame(); toast(`🧭 ${p.label}`); };
-      ftModal.appendChild(b);
-    });
-    document.getElementById('cashBtn').onclick = () => { state.money += 50000; updateHUD(); saveGame(); toast('💰 +50,000$'); };
-    document.getElementById('garageBtn').onclick = () => {
-      if (Math.hypot(car.position.x - GARAGE.x, car.position.z - GARAGE.z) > GARAGE.r) return toast('🛠️ بڕۆ ناو گەراج (🧭)');
-      const earned = state.wood * 3500 + state.stone * 4500 + state.fish * 5000;
-      state.wood = state.stone = state.fish = 0; state.money += earned; state.wanted = 0; speed = 0;
-      updateHUD(); saveGame(); toast(earned ? `🛠️ چاک کرایەوە +${earned}$` : '🛠️ چاک کرایەوە');
+    const syncEnterButton = () => {
+      const btn = document.getElementById('enterExitBtn');
+      btn.textContent = state.inCar ? '🚶' : '🚗';
+      character.visible = !state.inCar;
     };
+
+    document.getElementById('enterExitBtn').onclick = () => {
+      if (!state.inCar && Math.hypot(character.position.x - car.position.x, character.position.z - car.position.z) > 14000) {
+        return toast('🚗 لە ئۆتۆمبێل نزیک ببەوە');
+      }
+      state.inCar = !state.inCar;
+      if (!state.inCar) { character.position.set(car.position.x + 3600, 0, car.position.z); camMode = 'character'; }
+      else { speed = 0; camMode = 'car'; }
+      syncEnterButton(); saveGame();
+      toast(state.inCar ? '🚗 سواری ئۆتۆمبێل بوویت' : '🚶 دابەزیت — کامێرا لەسەر کارەکتەرە');
+    };
+    document.getElementById('camModeBtn').onclick = () => {
+      camMode = camMode === 'character' ? 'car' : 'character';
+      toast(camMode === 'character' ? '🎥 کامێرای کارەکتەر' : '🎥 کامێرای ئۆتۆمبێل');
+    };
+    document.getElementById('cashBtn').onclick = () => { state.money += 50000; updateHUD(); saveGame(); toast('💰 +50,000$'); };
     document.getElementById('dayNightBtn').onclick = () => { dayTime = dayTime < 0.65 ? 0.94 : 0.45; saveGame(); toast(dayTime > 0.7 ? '🌙 شەو' : '☀️ ڕۆژ'); };
     document.getElementById('gearBtn').onclick = () => { state.gear = state.gear === 'D' ? 'N' : (state.gear === 'N' ? 'R' : 'D'); updateHUD(); saveGame(); };
     document.getElementById('resetSaveBtn').onclick = () => {
-      localStorage.removeItem(SAVE_KEY); state.money = 250000; state.wanted = 0; state.gear = 'D';
-      car.position.set(0, 0, CITY_GRID_STEP * 2); car.rotation.set(0, 0, 0); updateHUD(); toast('🗑️ سڕایەوە');
+      localStorage.removeItem(SAVE_KEY); state.money = 250000; state.wanted = 0; state.gear = 'D'; state.inCar = false;
+      car.position.set(0, 0, RING_RADII[1]); character.position.set(0, 0, RING_RADII[1]);
+      syncEnterButton(); updateHUD(); toast('🗑️ سڕایەوە');
     };
 
-    addEventListener('keydown', e => keys[e.code] = true);
+    let dragId = null, lastX = 0, lastY = 0;
+    renderer.domElement.addEventListener('pointerdown', e => {
+      if (dragId === null) { dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY; }
+    });
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (e.pointerId !== dragId) return;
+      yaw -= (e.clientX - lastX) * 0.0065;
+      pitch = THREE.MathUtils.clamp(pitch - (e.clientY - lastY) * 0.005, -0.55, 0.65);
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    const endDrag = e => { if (e.pointerId === dragId) dragId = null; };
+    renderer.domElement.addEventListener('pointerup', endDrag);
+    renderer.domElement.addEventListener('pointercancel', endDrag);
+
+    addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'KeyF') document.getElementById('enterExitBtn').click();
+      if (e.code === 'KeyV') document.getElementById('camModeBtn').click();
+      if (e.code === 'KeyG') document.getElementById('gearBtn').click();
+    });
     addEventListener('keyup', e => keys[e.code] = false);
     for (const [id, code] of [['padW','KeyW'],['padS','KeyS'],['padA','KeyA'],['padD','KeyD']]) {
       const el = document.getElementById(id);
@@ -336,30 +294,29 @@
     }
 
     const mctx = document.getElementById('minimap').getContext('2d');
-    const toM = (x, z) => [59 + (x / WORLD_LIMIT) * 48, 59 + (z / WORLD_LIMIT) * 48];
-    const drawMap = () => {
-      mctx.clearRect(0, 0, 118, 118);
-      mctx.strokeStyle = 'rgba(148,163,184,0.35)'; mctx.lineWidth = 1;
-      for (const v of roadCoords) {
-        const [x1, z1] = toM(v, -HIGHWAY), [x2, z2] = toM(v, HIGHWAY);
-        mctx.beginPath(); mctx.moveTo(x1, z1); mctx.lineTo(x2, z2); mctx.stroke();
-        const [x3, z3] = toM(-HIGHWAY, v), [x4, z4] = toM(HIGHWAY, v);
-        mctx.beginPath(); mctx.moveTo(x3, z3); mctx.lineTo(x4, z4); mctx.stroke();
+    const toM = (x, z) => [58 + (x / WORLD_LIMIT) * 48, 58 + (z / WORLD_LIMIT) * 48];
+    const drawMap = focus => {
+      mctx.clearRect(0, 0, 116, 116);
+      mctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+      mctx.lineWidth = 1;
+      for (const r of RING_RADII) {
+        mctx.beginPath();
+        mctx.arc(58, 58, (r / WORLD_LIMIT) * 48, 0, Math.PI * 2);
+        mctx.stroke();
       }
-      mctx.strokeStyle = '#facc15'; mctx.lineWidth = 1.6;
-      const [tlx, tlz] = toM(-HIGHWAY, -HIGHWAY), [brx, brz] = toM(HIGHWAY, HIGHWAY);
-      mctx.strokeRect(tlx, tlz, brx - tlx, brz - tlz);
-
-      const [cx, cz] = toM(0, 0); mctx.fillStyle = '#d97706'; mctx.beginPath(); mctx.arc(cx, cz, 5, 0, 7); mctx.fill();
-      const [ix, iz] = toM(INDUSTRIAL.x, INDUSTRIAL.z); mctx.fillStyle = 'rgba(56,189,248,0.5)'; mctx.beginPath(); mctx.arc(ix, iz, 7, 0, 7); mctx.fill();
-      const [gx, gz] = toM(GARAGE.x, GARAGE.z); mctx.fillStyle = '#22c55e'; mctx.beginPath(); mctx.arc(gx, gz, 3.5, 0, 7); mctx.fill();
-      const [px, pz] = toM(car.position.x, car.position.z); mctx.fillStyle = '#ef4444'; mctx.beginPath(); mctx.arc(px, pz, 4, 0, 7); mctx.fill();
+      for (let i = 0; i < RADIAL_COUNT; i++) {
+        const a = (i / RADIAL_COUNT) * Math.PI * 2;
+        mctx.beginPath();
+        mctx.moveTo(58, 58);
+        mctx.lineTo(58 + Math.sin(a) * (outerR / WORLD_LIMIT) * 48, 58 + Math.cos(a) * (outerR / WORLD_LIMIT) * 48);
+        mctx.stroke();
+      }
+      const [px, pz] = toM(focus.x, focus.z);
+      mctx.fillStyle = '#ef4444';
+      mctx.beginPath(); mctx.arc(px, pz, 4.5, 0, 7); mctx.fill();
     };
 
-    addEventListener('resize', () => {
-      camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
-    });
+    addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
     addEventListener('beforeunload', saveGame);
 
     let last = performance.now();
@@ -368,38 +325,52 @@
       dayTime = (dayTime + dt * 0.008) % 1;
       isNight = Math.cos((dayTime - 0.5) * Math.PI * 2) < -0.25;
       const skyHex = isNight ? 0x070d1f : 0x87ceeb;
-      scene.background = new THREE.Color(skyHex);
-      scene.fog.color.setHex(skyHex);
-      hemi.intensity = isNight ? 0.35 : 1.15;
-      sun.intensity = isNight ? 0.15 : 1.45;
+      scene.background = new THREE.Color(skyHex); scene.fog.color.setHex(skyHex);
+      hemi.intensity = isNight ? 0.35 : 1.15; sun.intensity = isNight ? 0.15 : 1.45;
       headSpot.intensity = isNight ? 7.5 : 0;
-      bulbs.material = isNight ? lampMatOn : lampMatOff;
-      warehouses.forEach(w => w.material = isNight ? winOn : winOff);
-
-      const dir = state.gear === 'R' ? -1 : (state.gear === 'N' ? 0 : 1);
-      if (keys['KeyW']) speed = Math.min(48000, speed + 36000 * dt);
-      else if (keys['KeyS']) speed = Math.max(-22000, speed - 36000 * dt);
-      else speed *= Math.pow(0.2, dt);
 
       const turn = (keys['KeyA'] ? 1 : 0) - (keys['KeyD'] ? 1 : 0);
-      if (Math.abs(speed) > 120) car.rotation.y += turn * 1.65 * dt * Math.sign(speed);
-      car.position.x = THREE.MathUtils.clamp(car.position.x + Math.sin(car.rotation.y) * speed * dir * dt, -WORLD_LIMIT, WORLD_LIMIT);
-      car.position.z = THREE.MathUtils.clamp(car.position.z + Math.cos(car.rotation.y) * speed * dir * dt, -WORLD_LIMIT, WORLD_LIMIT);
+      if (state.inCar) {
+        const dir = state.gear === 'R' ? -1 : (state.gear === 'N' ? 0 : 1);
+        if (keys['KeyW']) speed = Math.min(48000, speed + 36000 * dt);
+        else if (keys['KeyS']) speed = Math.max(-22000, speed - 36000 * dt);
+        else speed *= Math.pow(0.2, dt);
+        if (Math.abs(speed) > 120) car.rotation.y += turn * 1.65 * dt * Math.sign(speed);
+        car.position.x = THREE.MathUtils.clamp(car.position.x + Math.sin(car.rotation.y) * speed * dir * dt, -WORLD_LIMIT, WORLD_LIMIT);
+        car.position.z = THREE.MathUtils.clamp(car.position.z + Math.cos(car.rotation.y) * speed * dir * dt, -WORLD_LIMIT, WORLD_LIMIT);
+        character.position.copy(car.position);
+      } else {
+        yaw += turn * 2.1 * dt;
+        const move = (keys['KeyW'] ? 1 : 0) - (keys['KeyS'] ? 1 : 0);
+        const walkSpeed = 14500;
+        character.position.x = THREE.MathUtils.clamp(character.position.x + Math.sin(yaw) * move * walkSpeed * dt, -WORLD_LIMIT, WORLD_LIMIT);
+        character.position.z = THREE.MathUtils.clamp(character.position.z + Math.cos(yaw) * move * walkSpeed * dt, -WORLD_LIMIT, WORLD_LIMIT);
+        character.rotation.y = yaw;
+      }
 
-      // کامێرای نزیک لە کارەکتەر/ئۆتۆمبێل بەپێی ئاراستەی لێخوڕین
-      const camBack = 21000;
-      const camHeight = 11500;
-      const tx = car.position.x - Math.sin(car.rotation.y) * camBack;
-      const tz = car.position.z - Math.cos(car.rotation.y) * camBack;
-      camera.position.lerp(new THREE.Vector3(tx, camHeight, tz), Math.min(1, dt * 8));
-      camera.lookAt(car.position.x + Math.sin(car.rotation.y) * 6000, 2200, car.position.z + Math.cos(car.rotation.y) * 6000);
+      if (!state.inCar || camMode === 'character') {
+        const eyeY = state.inCar ? 2450 : 2050;
+        const lookDist = 18000;
+        camera.position.set(character.position.x, eyeY, character.position.z);
+        camera.lookAt(
+          character.position.x + Math.sin(yaw) * Math.cos(pitch) * lookDist,
+          eyeY + Math.sin(pitch) * lookDist,
+          character.position.z + Math.cos(yaw) * Math.cos(pitch) * lookDist
+        );
+      } else {
+        const camBack = 15500, camHeight = 6400;
+        const tx = car.position.x - Math.sin(car.rotation.y) * camBack;
+        const tz = car.position.z - Math.cos(car.rotation.y) * camBack;
+        camera.position.lerp(new THREE.Vector3(tx, camHeight, tz), Math.min(1, dt * 8));
+        camera.lookAt(car.position.x + Math.sin(car.rotation.y) * 6000, 1800, car.position.z + Math.cos(car.rotation.y) * 6000);
+      }
 
-      drawMap();
+      drawMap(state.inCar ? car.position : character.position);
       renderer.render(scene, camera);
       requestAnimationFrame(loop);
     }
 
-    loadGame(); updateHUD(); requestAnimationFrame(loop);
+    loadGame(); syncEnterButton(); updateHUD(); requestAnimationFrame(loop);
   </script>
 </body>
 </html>
