@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>ژیانی کوردستان 3D — شار، ترافیک، و شۆستەی بێ گلیچ</title>
+<title>ژیانی کوردستان 3D — قەڵای هەولێر و شەقامی دەوری قەڵا</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -12,7 +12,6 @@
     font-family: system-ui, -apple-system, sans-serif;
   }
   #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-
   #hud {
     position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20;
     display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
@@ -32,14 +31,13 @@
   .hp i { background: #ef4444; }
   .water i { background: #0ea5e9; }
   .food i { background: #f59e0b; }
-
   .btn {
     border: 0; border-radius: 9px; padding: 6px 9px; font-weight: 700; cursor: pointer;
     background: #facc15; color: #0f172a; font-size: 11px; white-space: nowrap;
   }
   .btn-sec { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
   .btn-green { background: #16a34a; color: #fff; }
-
+  .btn-blue { background: #0284c7; color: #fff; }
   #minimap {
     width: 136px; height: 136px; border-radius: 16px;
     background: rgba(15, 23, 42, 0.94); border: 2px solid rgba(250, 204, 21, 0.7);
@@ -51,7 +49,6 @@
     border-radius: 999px; padding: 7px 16px; font-size: 12px; font-weight: 800; display: none;
     white-space: nowrap;
   }
-
   #joyZone {
     position: fixed; left: 18px; bottom: 20px; width: 124px; height: 124px; z-index: 25;
     border-radius: 50%; background: rgba(15, 23, 42, 0.55); border: 1.5px solid rgba(255,255,255,0.28);
@@ -61,7 +58,6 @@
     position: absolute; left: 38px; top: 38px; width: 48px; height: 48px;
     border-radius: 50%; background: rgba(250, 204, 21, 0.95);
   }
-
   #actionPanel {
     position: fixed; right: 16px; bottom: 20px; z-index: 25;
     display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
@@ -75,7 +71,12 @@
     width: 48px; height: 48px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.28);
     background: rgba(15, 23, 42, 0.9); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer;
   }
-
+  .circle-btn.active { border-color: #facc15; background: rgba(250, 204, 21, 0.25); }
+  #driveControls {
+    position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 26;
+    display: none; gap: 8px; background: rgba(15, 23, 42, 0.85);
+    padding: 8px 12px; border-radius: 16px; border: 1px solid rgba(250, 204, 21, 0.45);
+  }
   .modal {
     position: fixed; inset: 0; z-index: 999; background: rgba(2, 6, 23, 0.85);
     display: none; justify-content: center; align-items: center; padding: 14px;
@@ -112,13 +113,20 @@
       <div class="bar-wrap"><span>🍖</span><div class="bar food"><i id="foodBar" style="width:75%"></i></div><b id="foodTxt">75</b></div>
       <span>💵 <b id="moneyTxt">12500</b></span>
       <span>🐟 <b id="fishTxt">0</b></span>
+      <span>🏎️ <b id="speedTxt">0 km/h</b></span>
       <span>🔍 <b id="zoomTxt">1.0x</b></span>
       <span>🚦 <b id="sigTxt">سەوز</b></span>
+    </div>
+    <div class="hud-pill">
+      <button class="btn btn-sec" id="charBtn">👤 کارەکتەر</button>
+      <button class="btn btn-sec" id="houseBtn">🏠 خانوو</button>
+      <button class="btn btn-blue" id="shopBtn">🛒 بازاڕ</button>
     </div>
   </div>
   <div class="hud-col end">
     <canvas id="minimap" width="136" height="136"></canvas>
     <div class="hud-pill">
+      <button class="btn btn-sec" id="muteBtn">🔊</button>
       <button class="btn btn-sec" id="zoomResetBtn">🔍</button>
       <button class="btn btn-sec" id="timeBtn">☀️</button>
       <button class="btn btn-sec" id="saveBtn">💾</button>
@@ -127,8 +135,14 @@
 </div>
 
 <div id="toast"></div>
-
 <div id="joyZone"><div id="joyStick"></div></div>
+
+<div id="driveControls">
+  <button class="btn btn-sec" id="lightBtn">💡 گڵۆپ</button>
+  <button class="btn" id="hornBtn" style="background:#38bdf8;color:#0f172a;">📢 هۆرن</button>
+  <button class="btn" id="brakeBtn" style="background:#ef4444;color:#fff;">🛑 برێک</button>
+</div>
+
 <div id="actionPanel">
   <button class="action-btn" id="fishBtn" style="background:#0284c7;color:#fff;">🎣 ماسیگرتن</button>
   <button class="action-btn" id="carBtn" style="background:#facc15;color:#0f172a;">🚗 ئۆتۆمبێل</button>
@@ -161,275 +175,318 @@
   </div>
 </div>
 
+<div class="modal" id="shopModal">
+  <div class="modal-card">
+    <div class="modal-head"><h3>🛒 بازاڕ و فرۆشتن</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
+    <div class="muted" id="shopSummary">ماسی: 0 | پارە: 12500 $</div>
+    <div class="row"><span>🐟 فرۆشتنی 1 ماسی</span><button class="btn btn-green" onclick="sellFish(1)">+350 $</button></div>
+    <div class="row"><span>🐟 فرۆشتنی هەموو ماسیەکان</span><button class="btn btn-green" onclick="sellAllFish()">فرۆشتن</button></div>
+    <div class="row"><span>💧 کڕینی ئاو (+35)</span><button class="btn btn-blue" onclick="buyNeed('water', 35, 120)">120 $</button></div>
+    <div class="row"><span>🍖 کڕینی خواردن (+35)</span><button class="btn btn-blue" onclick="buyNeed('food', 35, 150)">150 $</button></div>
+    <div class="row"><span>❤️ چارەسەر (+30)</span><button class="btn" onclick="buyNeed('hp', 30, 200)">200 $</button></div>
+  </div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
-  // پێوەری شاری گەورەی بێ گلیچ
   const ROAD_ROWS_Z = [-96000, -48000, 0, 48000, 96000];
   const ROAD_COLS_X = [-120000, -60000, 0, 60000, 120000];
-  const ROAD_W = 4600;
-  const SIDEWALK_W = 2400;
-  const RING_Z = 144000;
-  const RING_X = 168000;
-  const WORLD_LIMIT = RING_X - 2500;
+  const ROAD_W = 4600, SIDEWALK_W = 2400, RING_Z = 144000, RING_X = 168000, WORLD_LIMIT = RING_X - 2500;
+  const SAVE_KEY = 'kurd_city_clean_save_v4';
+
+  const CITADEL_RADIUS_BASE = 21500, CITADEL_RADIUS_TOP = 15200, CITADEL_MOUND_H = 3400, CITADEL_WALL_H = 3100;
+  const CITADEL_RING_R = CITADEL_RADIUS_BASE + 4600, CITADEL_RING_W = 4600;
 
   const state = {
     gender: 'male', money: 12500, hp: 100, water: 85, food: 75,
-    fish: 0, wanted: 0, inCar: false, night: false, sprint: false
+    fish: 0, wanted: 0, inCar: false, night: false, sprint: false,
+    headlights: false, braking: false, muted: false
   };
 
-  const houses = [];
-  const colliders = []; // { minX, maxX, minZ, maxZ }
-  let activeHouse = null;
-  let toastTimer = null;
+  let audioCtx = null, engOsc = null, engFilter = null, engGain = null, brakeGain = null, hornActive = false, hornNodes = null;
 
-  function toast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg; el.style.display = 'block';
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2200);
+  function initAudio() {
+    if (state.muted) return;
+    if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    audioCtx = new AC();
+    engOsc = audioCtx.createOscillator(); engOsc.type = 'sawtooth'; engOsc.frequency.value = 52;
+    engFilter = audioCtx.createBiquadFilter(); engFilter.type = 'lowpass'; engFilter.frequency.value = 180;
+    engGain = audioCtx.createGain(); engGain.gain.value = 0;
+    engOsc.connect(engFilter); engFilter.connect(engGain); engGain.connect(audioCtx.destination); engOsc.start();
+    const bufSize = audioCtx.sampleRate * 1.5, buf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+    const data = buf.getChannelData(0); for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    const noise = audioCtx.createBufferSource(); noise.buffer = buf; noise.loop = true;
+    const bFilter = audioCtx.createBiquadFilter(); bFilter.type = 'bandpass'; bFilter.frequency.value = 1650; bFilter.Q.value = 5;
+    brakeGain = audioCtx.createGain(); brakeGain.gain.value = 0;
+    noise.connect(bFilter); bFilter.connect(brakeGain); brakeGain.connect(audioCtx.destination); noise.start();
   }
+
+  function setHorn(on) {
+    if (state.muted) on = false;
+    if (on) {
+      initAudio(); if (!audioCtx || hornActive) return;
+      hornActive = true;
+      const g = audioCtx.createGain(); g.gain.value = 0.08; g.connect(audioCtx.destination);
+      const o1 = audioCtx.createOscillator(); o1.type = 'sawtooth'; o1.frequency.value = 415;
+      const o2 = audioCtx.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = 520;
+      const f = audioCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400;
+      o1.connect(f); o2.connect(f); f.connect(g); o1.start(); o2.start();
+      hornNodes = { o1, o2, g };
+    } else if (hornActive && hornNodes) {
+      hornNodes.o1.stop(); hornNodes.o2.stop(); hornNodes.g.disconnect(); hornNodes = null; hornActive = false;
+    }
+  }
+
+  function updateCarAudio(speed, brakingNow) {
+    if (!audioCtx || !engGain) return;
+    const now = audioCtx.currentTime;
+    if (state.muted || !state.inCar) { engGain.gain.setTargetAtTime(0, now, 0.06); brakeGain.gain.setTargetAtTime(0, now, 0.04); return; }
+    const ratio = Math.min(1, Math.abs(speed) / 24000);
+    engOsc.frequency.setTargetAtTime(48 + ratio * 135, now, 0.06);
+    engFilter.frequency.setTargetAtTime(160 + ratio * 520, now, 0.06);
+    engGain.gain.setTargetAtTime(0.045 + ratio * 0.08, now, 0.08);
+    brakeGain.gain.setTargetAtTime(brakingNow && Math.abs(speed) > 3500 ? Math.min(0.11, ratio * 0.14) : 0, now, 0.04);
+  }
+
+  const houses = [], colliders = [];
+  let activeHouse = null, toastTimer = null;
+  const toast = (msg) => { const el = document.getElementById('toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2200); };
   window.closeModals = () => document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
+  const addCollider = (x, z, w, d) => colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
 
-  function addCollider(x, z, w, d) {
-    colliders.push({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+  function collideWithCitadel(pos, radius) {
+    const dist = Math.hypot(pos.x, pos.z), wallR = CITADEL_RADIUS_BASE + radius;
+    if (dist < wallR && dist > 1 && !(Math.abs(pos.x) < 1750 && pos.z > 0 && pos.z < wallR + 1200)) {
+      pos.x = (pos.x / dist) * wallR; pos.z = (pos.z / dist) * wallR; return true;
+    }
+    return false;
   }
 
-  // پێکدادانی ڕێک بە شێوەی Axis-by-Axis (بێ گیربوون و بێ چوونە ناو دیوار)
   function moveWithCollisions(pos, dx, dz, radius) {
+    let hit = false;
     pos.x = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, pos.x + dx));
-    for (const c of colliders) {
-      if (pos.z + radius > c.minZ && pos.z - radius < c.maxZ) {
-        if (dx > 0 && pos.x + radius > c.minX && pos.x - radius < c.minX) pos.x = c.minX - radius;
-        else if (dx < 0 && pos.x - radius < c.maxX && pos.x + radius > c.maxX) pos.x = c.maxX + radius;
-      }
+    for (const c of colliders) if (pos.z + radius > c.minZ && pos.z - radius < c.maxZ) {
+      if (dx > 0 && pos.x + radius > c.minX && pos.x - radius < c.minX) { pos.x = c.minX - radius; hit = true; }
+      else if (dx < 0 && pos.x - radius < c.maxX && pos.x + radius > c.maxX) { pos.x = c.maxX + radius; hit = true; }
     }
     pos.z = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, pos.z + dz));
-    for (const c of colliders) {
-      if (pos.x + radius > c.minX && pos.x - radius < c.maxX) {
-        if (dz > 0 && pos.z + radius > c.minZ && pos.z - radius < c.minZ) pos.z = c.minZ - radius;
-        else if (dz < 0 && pos.z - radius < c.maxZ && pos.z + radius > c.maxZ) pos.z = c.maxZ + radius;
-      }
+    for (const c of colliders) if (pos.x + radius > c.minX && pos.x - radius < c.maxX) {
+      if (dz > 0 && pos.z + radius > c.minZ && pos.z - radius < c.minZ) { pos.z = c.minZ - radius; hit = true; }
+      else if (dz < 0 && pos.z - radius < c.maxZ && pos.z + radius > c.maxZ) { pos.z = c.maxZ + radius; hit = true; }
     }
+    return collideWithCitadel(pos, radius) || hit;
+  }
+
+  function getCitadelGroundY(x, z) {
+    const dist = Math.hypot(x, z);
+    if (dist >= CITADEL_RADIUS_BASE) return 110;
+    const t = Math.max(0, Math.min(1, 1 - dist / CITADEL_RADIUS_BASE));
+    return 110 + (t * t * (3 - 2 * t)) * CITADEL_MOUND_H;
   }
 
   const canvas = document.getElementById('gameCanvas');
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87ceeb);
   scene.fog = new THREE.FogExp2(0x87ceeb, 0.0000032);
-
   const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 50, 480000);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true });
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
 
   const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 1.25);
-  const dir = new THREE.DirectionalLight(0xffffff, 0.9);
-  dir.position.set(60000, 120000, 50000);
-  scene.add(hemi, dir);
+  const sunLight = new THREE.DirectionalLight(0xfff7ed, 0.95);
+  sunLight.position.set(60000, 120000, 50000);
+  scene.add(hemi, sunLight);
 
-  // زەوی بنەڕەتی (بە بەرزی 0، بۆ ڕێگری لە Z-fighting)
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(WORLD_LIMIT * 2 + 40000, WORLD_LIMIT * 2 + 40000),
-    new THREE.MeshLambertMaterial({ color: 0x6fa83b })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(WORLD_LIMIT * 2 + 40000, WORLD_LIMIT * 2 + 40000), new THREE.MeshLambertMaterial({ color: 0x6fa83b }));
+  ground.rotation.x = -Math.PI / 2; scene.add(ground);
 
   const roadMat = new THREE.MeshLambertMaterial({ color: 0x4b5563, polygonOffset: true, polygonOffsetFactor: 1 });
   const sidewalkMat = new THREE.MeshLambertMaterial({ color: 0xd6d3c9, polygonOffset: true, polygonOffsetFactor: 2 });
   const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc, polygonOffset: true, polygonOffsetFactor: -2 });
 
   function buildRoadH(z, len) {
-    const sw = new THREE.Mesh(new THREE.BoxGeometry(len, 110, ROAD_W + SIDEWALK_W * 2), sidewalkMat);
-    sw.position.set(0, 55, z);
-    const rd = new THREE.Mesh(new THREE.BoxGeometry(len, 140, ROAD_W), roadMat);
-    rd.position.set(0, 70, z);
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(len, 110, ROAD_W + SIDEWALK_W * 2), sidewalkMat); sw.position.set(0, 55, z);
+    const rd = new THREE.Mesh(new THREE.BoxGeometry(len, 140, ROAD_W), roadMat); rd.position.set(0, 70, z);
     scene.add(sw, rd);
     for (let x = -len / 2 + 2500; x < len / 2 - 2500; x += 5000) {
-      const dash = new THREE.Mesh(new THREE.BoxGeometry(2000, 15, 220), dashMat);
-      dash.position.set(x, 148, z);
-      scene.add(dash);
+      if (Math.abs(z) < 34000 && Math.abs(x) < 34000) continue;
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(2000, 15, 220), dashMat); dash.position.set(x, 148, z); scene.add(dash);
     }
   }
-
   function buildRoadV(x, len) {
-    const sw = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + SIDEWALK_W * 2, 110, len), sidewalkMat);
-    sw.position.set(x, 55, 0);
-    const rd = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W, 140, len), roadMat);
-    rd.position.set(x, 70, 0);
+    const sw = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W + SIDEWALK_W * 2, 110, len), sidewalkMat); sw.position.set(x, 55, 0);
+    const rd = new THREE.Mesh(new THREE.BoxGeometry(ROAD_W, 140, len), roadMat); rd.position.set(x, 70, 0);
     scene.add(sw, rd);
     for (let z = -len / 2 + 2500; z < len / 2 - 2500; z += 5000) {
-      const dash = new THREE.Mesh(new THREE.BoxGeometry(220, 15, 2000), dashMat);
-      dash.position.set(x, 148, z);
-      scene.add(dash);
+      if (Math.abs(x) < 34000 && Math.abs(z) < 34000) continue;
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(220, 15, 2000), dashMat); dash.position.set(x, 148, z); scene.add(dash);
     }
   }
-
   ROAD_ROWS_Z.forEach(z => buildRoadH(z, RING_X * 2 + ROAD_W));
   ROAD_COLS_X.forEach(x => buildRoadV(x, RING_Z * 2 + ROAD_W));
+  buildRoadH(-RING_Z, RING_X * 2 + ROAD_W); buildRoadH(RING_Z, RING_X * 2 + ROAD_W);
+  buildRoadV(-RING_X, RING_Z * 2 + ROAD_W); buildRoadV(RING_X, RING_Z * 2 + ROAD_W);
 
-  // جادەی دەوری شار (Ring Road)
-  buildRoadH(-RING_Z, RING_X * 2 + ROAD_W);
-  buildRoadH( RING_Z, RING_X * 2 + ROAD_W);
-  buildRoadV(-RING_X, RING_Z * 2 + ROAD_W);
-  buildRoadV( RING_X, RING_Z * 2 + ROAD_W);
-
-  // گۆڕەپانی خولانەوەی ناوەڕاست
-  const island = new THREE.Mesh(
-    new THREE.CylinderGeometry(3600, 3800, 220, 48),
-    new THREE.MeshLambertMaterial({ color: 0x4ade80 })
-  );
-  island.position.set(0, 110, 0);
-  scene.add(island);
-
-  // دیواری سنووری شار (بۆ ڕێگری لە دەرچوون)
-  function addWall(x, z, w, d) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1600, d), new THREE.MeshLambertMaterial({ color: 0x94a3b8 }));
-    m.position.set(x, 800, z);
-    scene.add(m);
-    addCollider(x, z, w, d);
-  }
-  addWall(0, -WORLD_LIMIT - 900, WORLD_LIMIT * 2 + 2400, 1200);
-  addWall(0,  WORLD_LIMIT + 900, WORLD_LIMIT * 2 + 2400, 1200);
-  addWall(-WORLD_LIMIT - 900, 0, 1200, WORLD_LIMIT * 2 + 2400);
-  addWall( WORLD_LIMIT + 900, 0, 1200, WORLD_LIMIT * 2 + 2400);
-
-  // دەریاچەی ماسیگرتن (لە ناو بلۆکی سەرەوە چەپ، دوور لە شەقام)
-  const pond = new THREE.Mesh(new THREE.CylinderGeometry(6200, 6200, 60, 32), new THREE.MeshLambertMaterial({ color: 0x0284c7 }));
-  pond.position.set(-90000, 30, -72000);
-  scene.add(pond);
-
-  // ترافیک لایت لە چوارڕێیانە سەرەکییەکان
-  const trafficLights = [];
-  const redMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-  const greenMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
-
-  for (const x of ROAD_COLS_X) {
-    for (const z of ROAD_ROWS_Z) {
-      if (x === 0 && z === 0) continue;
-      const pole = new THREE.Mesh(new THREE.BoxGeometry(240, 2600, 240), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
-      pole.position.set(x + ROAD_W / 2 + 650, 1300, z + ROAD_W / 2 + 650);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12), greenMat.clone());
-      lamp.position.set(x + ROAD_W / 2 + 650, 2650, z + ROAD_W / 2 + 650);
-      scene.add(pole, lamp);
-      trafficLights.push({ x, z, lamp });
+  function buildCitadelRingRoad() {
+    const ringGroup = new THREE.Group();
+    const outerWalk = new THREE.Mesh(new THREE.RingGeometry(CITADEL_RING_R + CITADEL_RING_W / 2 - 100, CITADEL_RING_R + CITADEL_RING_W / 2 + SIDEWALK_W, 96), new THREE.MeshLambertMaterial({ color: 0xd6d3c9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2 }));
+    outerWalk.rotation.x = -Math.PI / 2; outerWalk.position.y = 128; ringGroup.add(outerWalk);
+    const roadRing = new THREE.Mesh(new THREE.RingGeometry(CITADEL_RING_R - CITADEL_RING_W / 2, CITADEL_RING_R + CITADEL_RING_W / 2, 96), new THREE.MeshLambertMaterial({ color: 0x374151, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1 }));
+    roadRing.rotation.x = -Math.PI / 2; roadRing.position.y = 142; ringGroup.add(roadRing);
+    for (let i = 0; i < 72; i += 2) {
+      const a = (i / 72) * Math.PI * 2;
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(220, 14, 1550), dashMat);
+      dash.position.set(Math.sin(a) * CITADEL_RING_R, 153, Math.cos(a) * CITADEL_RING_R); dash.rotation.y = a; ringGroup.add(dash);
     }
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0x1e293b }), lampMat = new THREE.MeshBasicMaterial({ color: 0xfde68a });
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, rLamp = CITADEL_RING_R + CITADEL_RING_W / 2 + 900;
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(200, 2300, 200), poleMat); pole.position.set(Math.sin(a) * rLamp, 1150, Math.cos(a) * rLamp);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(280, 10, 10), lampMat); bulb.position.set(Math.sin(a) * rLamp, 2360, Math.cos(a) * rLamp);
+      ringGroup.add(pole, bulb);
+    }
+    scene.add(ringGroup);
   }
+  buildCitadelRingRoad();
 
-  let signalPhase = 0; // 0 = شەقامە ئاسۆییەکان سەوز، 1 = شەقامە ئەستوونییەکان سەوز
-  let signalTimer = 0;
+  function buildErbilCitadel() {
+    const citadel = new THREE.Group();
+    const mound = new THREE.Mesh(new THREE.CylinderGeometry(CITADEL_RADIUS_TOP, CITADEL_RADIUS_BASE, CITADEL_MOUND_H, 64, 1, false), new THREE.MeshLambertMaterial({ color: 0xb0895a }));
+    mound.position.y = CITADEL_MOUND_H / 2; citadel.add(mound);
+    const ringWalk = new THREE.Mesh(new THREE.RingGeometry(CITADEL_RADIUS_BASE - 200, CITADEL_RING_R - CITADEL_RING_W / 2 + 120, 64), new THREE.MeshLambertMaterial({ color: 0xc9b89c, side: THREE.DoubleSide }));
+    ringWalk.rotation.x = -Math.PI / 2; ringWalk.position.y = 135; citadel.add(ringWalk);
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0xc29563 }), darkBrickMat = new THREE.MeshLambertMaterial({ color: 0x9a6d43 });
+    for (let i = 0; i < 48; i++) {
+      const midA = ((i + 0.5) / 48) * Math.PI * 2;
+      if (Math.abs(Math.atan2(Math.sin(midA), Math.cos(midA))) < 0.12) continue;
+      const rWall = CITADEL_RADIUS_TOP - 450, h = CITADEL_WALL_H + (i % 3) * 320;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry((Math.PI * 2 * rWall) / 48 * 1.06, h, 1400), wallMat);
+      seg.position.set(Math.sin(midA) * rWall, CITADEL_MOUND_H + h / 2 - 200, Math.cos(midA) * rWall); seg.rotation.y = midA; citadel.add(seg);
+      if (i % 4 === 0) {
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(1900, h + 750, 1800), darkBrickMat);
+        tower.position.set(Math.sin(midA) * (rWall + 350), CITADEL_MOUND_H + (h + 750) / 2 - 250, Math.cos(midA) * (rWall + 350));
+        tower.rotation.y = midA; citadel.add(tower);
+      }
+    }
+    const pillarL = new THREE.Mesh(new THREE.BoxGeometry(1500, 4400, 2400), darkBrickMat); pillarL.position.set(-2200, CITADEL_MOUND_H + 1700, CITADEL_RADIUS_TOP - 1200);
+    const pillarR = pillarL.clone(); pillarR.position.x = 2200;
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(5900, 1300, 2500), wallMat); lintel.position.set(0, CITADEL_MOUND_H + 4250, CITADEL_RADIUS_TOP - 1200);
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(3400, 420, CITADEL_RADIUS_BASE - CITADEL_RADIUS_TOP + 3400), new THREE.MeshLambertMaterial({ color: 0xb89f7d }));
+    ramp.position.set(0, CITADEL_MOUND_H * 0.52, (CITADEL_RADIUS_BASE + CITADEL_RADIUS_TOP) / 2 + 200); ramp.rotation.x = 0.24;
+    citadel.add(pillarL, pillarR, lintel, ramp);
+    const houseMatA = new THREE.MeshLambertMaterial({ color: 0xd4a977 }), houseMatB = new THREE.MeshLambertMaterial({ color: 0xc49460 });
+    for (let ring = 1; ring <= 3; ring++) {
+      const r = ring * 3600, count = ring * 10;
+      for (let j = 0; j < count; j++) {
+        const ang = (j / count) * Math.PI * 2 + ring * 0.2, hx = Math.sin(ang) * r, hz = Math.cos(ang) * r;
+        if (Math.hypot(hx, hz) < 2500 || (Math.abs(hx) < 2200 && hz > 0)) continue;
+        const h = 1500 + ((j * 7 + ring * 11) % 4) * 520;
+        const hm = new THREE.Mesh(new THREE.BoxGeometry(1700 + (j % 3) * 450, h, 1600 + ((j + ring) % 2) * 500), (j + ring) % 2 === 0 ? houseMatA : houseMatB);
+        hm.position.set(hx, CITADEL_MOUND_H + h / 2 - 120, hz); hm.rotation.y = ang; citadel.add(hm);
+      }
+    }
+    const domeBase = new THREE.Mesh(new THREE.BoxGeometry(2800, 1400, 2800), wallMat); domeBase.position.set(-1400, CITADEL_MOUND_H + 650, -1200);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(1450, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0xd6c3a5 })); dome.position.set(-1400, CITADEL_MOUND_H + 1350, -1200);
+    const minaret = new THREE.Mesh(new THREE.CylinderGeometry(420, 560, 6200, 14), new THREE.MeshLambertMaterial({ color: 0xe2cfb2 })); minaret.position.set(1400, CITADEL_MOUND_H + 3100, -1400);
+    const minaretCap = new THREE.Mesh(new THREE.ConeGeometry(540, 1200, 14), new THREE.MeshLambertMaterial({ color: 0x0f766e })); minaretCap.position.set(1400, CITADEL_MOUND_H + 6750, -1400);
+    citadel.add(domeBase, dome, minaret, minaretCap);
+    const plaza = new THREE.Mesh(new THREE.CylinderGeometry(7200, 7400, 160, 36), new THREE.MeshLambertMaterial({ color: 0xc2b299 })); plaza.position.set(0, 80, CITADEL_RING_R + CITADEL_RING_W / 2 + 11500);
+    const fountain = new THREE.Mesh(new THREE.CylinderGeometry(2800, 3000, 240, 24), new THREE.MeshLambertMaterial({ color: 0x0284c7 })); fountain.position.set(0, 120, CITADEL_RING_R + CITADEL_RING_W / 2 + 11500);
+    citadel.add(plaza, fountain);
+    scene.add(citadel);
+  }
+  buildErbilCitadel();
+
+  function addWall(x, z, w, d) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1600, d), new THREE.MeshLambertMaterial({ color: 0x94a3b8 })); m.position.set(x, 800, z); scene.add(m); addCollider(x, z, w, d); }
+  addWall(0, -WORLD_LIMIT - 900, WORLD_LIMIT * 2 + 2400, 1200); addWall(0, WORLD_LIMIT + 900, WORLD_LIMIT * 2 + 2400, 1200);
+  addWall(-WORLD_LIMIT - 900, 0, 1200, WORLD_LIMIT * 2 + 2400); addWall(WORLD_LIMIT + 900, 0, 1200, WORLD_LIMIT * 2 + 2400);
+
+  const pond = new THREE.Mesh(new THREE.CylinderGeometry(6200, 6200, 60, 32), new THREE.MeshLambertMaterial({ color: 0x0284c7 })); pond.position.set(-90000, 30, -72000); scene.add(pond);
+
+  const trafficLights = [], redMat = new THREE.MeshBasicMaterial({ color: 0xef4444 }), greenMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+  for (const x of ROAD_COLS_X) for (const z of ROAD_ROWS_Z) {
+    if (Math.hypot(x, z) < 34000) continue;
+    const pole = new THREE.Mesh(new THREE.BoxGeometry(240, 2600, 240), new THREE.MeshLambertMaterial({ color: 0x1e293b })); pole.position.set(x + ROAD_W / 2 + 650, 1300, z + ROAD_W / 2 + 650);
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(420, 12, 12), greenMat.clone()); lamp.position.set(x + ROAD_W / 2 + 650, 2650, z + ROAD_W / 2 + 650);
+    scene.add(pole, lamp); trafficLights.push({ x, z, lamp });
+  }
+  let signalPhase = 0, signalTimer = 0;
 
   function isRoadOrSidewalk(x, z, margin) {
-    const clearH = ROAD_W / 2 + SIDEWALK_W + margin;
-    const clearV = ROAD_W / 2 + SIDEWALK_W + margin;
-    for (const rz of [...ROAD_ROWS_Z, -RING_Z, RING_Z]) {
-      if (Math.abs(z - rz) < clearH) return true;
-    }
-    for (const cx of [...ROAD_COLS_X, -RING_X, RING_X]) {
-      if (Math.abs(x - cx) < clearV) return true;
-    }
-    if (Math.hypot(x, z) < 7500) return true;
-    if (Math.hypot(x + 90000, z + 72000) < 9500) return true;
-    return false;
+    if (Math.hypot(x, z) < CITADEL_RING_R + CITADEL_RING_W / 2 + SIDEWALK_W + margin) return true;
+    const clearH = ROAD_W / 2 + SIDEWALK_W + margin, clearV = ROAD_W / 2 + SIDEWALK_W + margin;
+    for (const rz of [...ROAD_ROWS_Z, -RING_Z, RING_Z]) if (Math.abs(z - rz) < clearH) return true;
+    for (const cx of [...ROAD_COLS_X, -RING_X, RING_X]) if (Math.abs(x - cx) < clearV) return true;
+    return Math.hypot(x + 90000, z + 72000) < 9500;
   }
 
-  // بینا و خانووەکان تەنها لە ناوەڕاستی بلۆکەکان (بە تەواوی دوور لە شەقام و شۆستە)
   const bCols = [0x3b82f6, 0x64748b, 0x94a3b8, 0xf8fafc, 0xfdba74, 0x0284c7, 0x475569];
-  const allRows = [-RING_Z, ...ROAD_ROWS_Z, RING_Z];
-  const allCols = [-RING_X, ...ROAD_COLS_X, RING_X];
-
-  for (let r = 0; r < allRows.length - 1; r++) {
-    for (let c = 0; c < allCols.length - 1; c++) {
-      const bx = (allCols[c] + allCols[c + 1]) / 2;
-      const bz = (allRows[r] + allRows[r + 1]) / 2;
-      const bw = Math.abs(allCols[c + 1] - allCols[c]) - (ROAD_W + SIDEWALK_W * 2 + 5200);
-      const bd = Math.abs(allRows[r + 1] - allRows[r]) - (ROAD_W + SIDEWALK_W * 2 + 5200);
-      if (bw < 6000 || bd < 6000) continue;
-      if (isRoadOrSidewalk(bx, bz, 2500)) continue;
-
-      const w = Math.min(22000, bw * 0.72);
-      const d = Math.min(18000, bd * 0.72);
-      const h = 5500 + ((r * 13 + c * 17) % 6) * 3200;
-      const col = bCols[(r + c) % bCols.length];
-
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col }));
-      mesh.position.set(bx, h / 2, bz);
-      scene.add(mesh);
-      addCollider(bx, bz, w, d);
-    }
+  const allRows = [-RING_Z, ...ROAD_ROWS_Z, RING_Z], allCols = [-RING_X, ...ROAD_COLS_X, RING_X];
+  for (let r = 0; r < allRows.length - 1; r++) for (let c = 0; c < allCols.length - 1; c++) {
+    const bx = (allCols[c] + allCols[c + 1]) / 2, bz = (allRows[r] + allRows[r + 1]) / 2;
+    const bw = Math.abs(allCols[c + 1] - allCols[c]) - (ROAD_W + SIDEWALK_W * 2 + 5200), bd = Math.abs(allRows[r + 1] - allRows[r]) - (ROAD_W + SIDEWALK_W * 2 + 5200);
+    if (bw < 6000 || bd < 6000 || isRoadOrSidewalk(bx, bz, 2500)) continue;
+    const w = Math.min(22000, bw * 0.72), d = Math.min(18000, bd * 0.72), h = 5500 + ((r * 13 + c * 17) % 6) * 3200;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: bCols[(r + c) % bCols.length] }));
+    mesh.position.set(bx, h / 2, bz); scene.add(mesh); addCollider(bx, bz, w, d);
   }
 
-  // سەیارەکانی ترافیک (بە ڕێڕەوی ڕاست و وەستان لە کاتی نزیکبوونەوە لە کارەکتەر و ترافیک لایت)
-  const traffic = [];
-  const tCols = [0xef4444, 0x3b82f6, 0x22c55e, 0xf97316, 0xa855f7, 0x06b6d4, 0xf43f5e];
-
+  const traffic = [], tCols = [0xef4444, 0x3b82f6, 0x22c55e, 0xf97316, 0xa855f7, 0x06b6d4, 0xf43f5e];
   for (let i = 0; i < 44; i++) {
-    const horiz = i % 2 === 0;
-    const dir = i % 4 < 2 ? 1 : -1;
-    const laneCenter = horiz
-      ? ROAD_ROWS_Z[i % ROAD_ROWS_Z.length] + (dir > 0 ? 1150 : -1150)
-      : ROAD_COLS_X[i % ROAD_COLS_X.length] + (dir > 0 ? -1150 : 1150);
-
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(horiz ? 2300 : 1150, 740, horiz ? 1150 : 2300),
-      new THREE.MeshLambertMaterial({ color: tCols[i % tCols.length] })
-    );
-    mesh.position.set(
-      horiz ? (Math.random() - 0.5) * 210000 : laneCenter,
-      510,
-      horiz ? laneCenter : (Math.random() - 0.5) * 210000
-    );
-    scene.add(mesh);
-    traffic.push({ mesh, horiz, dir, laneCenter, speed: 6200 + Math.random() * 2600 });
+    const horiz = i % 2 === 0, moveDir = i % 4 < 2 ? 1 : -1;
+    const laneCenter = horiz ? ROAD_ROWS_Z[i % ROAD_ROWS_Z.length] + (moveDir > 0 ? 1150 : -1150) : ROAD_COLS_X[i % ROAD_COLS_X.length] + (moveDir > 0 ? -1150 : 1150);
+    let sx = horiz ? (Math.random() - 0.5) * 210000 : laneCenter, sz = horiz ? laneCenter : (Math.random() - 0.5) * 210000;
+    if (Math.hypot(sx, sz) < CITADEL_RING_R + 4000) sx = 95000;
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1250, 740, 2300), new THREE.MeshLambertMaterial({ color: tCols[i % tCols.length] }));
+    mesh.position.set(sx, 510, sz); mesh.rotation.y = horiz ? (moveDir > 0 ? Math.PI / 2 : -Math.PI / 2) : (moveDir > 0 ? 0 : Math.PI);
+    scene.add(mesh); traffic.push({ mesh, horiz, dir: moveDir, laneCenter, speed: 6200 + Math.random() * 2600, ring: false });
+  }
+  for (let i = 0; i < 14; i++) {
+    const angle = (i / 14) * Math.PI * 2, r = CITADEL_RING_R + (i % 2 === 0 ? 900 : -900);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1200, 720, 2200), new THREE.MeshLambertMaterial({ color: tCols[i % tCols.length] }));
+    mesh.position.set(Math.sin(angle) * r, 510, Math.cos(angle) * r); mesh.rotation.y = angle + Math.PI / 2;
+    scene.add(mesh); traffic.push({ mesh, ring: true, angle, radius: r, speed: 0.24 + (i % 3) * 0.05 });
   }
 
-  // خەڵک (NPC Pedestrians لەسەر شۆستەکان)
-  const people = [];
-  const shirtCols = [0xef4444, 0x22c55e, 0xf97316, 0x06b6d4, 0xa855f7, 0xeab308, 0xffffff];
+  const people = [], shirtCols = [0xef4444, 0x22c55e, 0xf97316, 0x06b6d4, 0xa855f7, 0xeab308, 0xffffff];
   for (let i = 0; i < 36; i++) {
     const grp = new THREE.Group();
-    const pBody = new THREE.Mesh(new THREE.BoxGeometry(420, 780, 260), new THREE.MeshLambertMaterial({ color: shirtCols[i % shirtCols.length] }));
-    pBody.position.y = 620;
-    const pHead = new THREE.Mesh(new THREE.SphereGeometry(210, 10, 10), new THREE.MeshLambertMaterial({ color: 0xf1c27d }));
-    pHead.position.y = 1180;
+    const pBody = new THREE.Mesh(new THREE.BoxGeometry(420, 780, 260), new THREE.MeshLambertMaterial({ color: shirtCols[i % shirtCols.length] })); pBody.position.y = 620;
+    const pHead = new THREE.Mesh(new THREE.SphereGeometry(210, 10, 10), new THREE.MeshLambertMaterial({ color: 0xf1c27d })); pHead.position.y = 1180;
     grp.add(pBody, pHead);
-
-    const horiz = i % 2 === 0;
-    const dir = i % 3 === 0 ? -1 : 1;
-    const swLane = horiz
-      ? ROAD_ROWS_Z[i % ROAD_ROWS_Z.length] + (ROAD_W / 2 + 900)
-      : ROAD_COLS_X[i % ROAD_COLS_X.length] + (ROAD_W / 2 + 900);
-    grp.position.set(
-      horiz ? (Math.random() - 0.5) * 180000 : swLane,
-      110,
-      horiz ? swLane : (Math.random() - 0.5) * 180000
-    );
-    scene.add(grp);
-    people.push({ grp, horiz, dir, speed: 1200 + Math.random() * 700 });
+    const horiz = i % 2 === 0, moveDir = i % 3 === 0 ? -1 : 1;
+    const swLane = horiz ? ROAD_ROWS_Z[i % ROAD_ROWS_Z.length] + (ROAD_W / 2 + 900) : ROAD_COLS_X[i % ROAD_COLS_X.length] + (ROAD_W / 2 + 900);
+    grp.position.set(horiz ? (Math.random() - 0.5) * 180000 : swLane, 110, horiz ? swLane : (Math.random() - 0.5) * 180000);
+    scene.add(grp); people.push({ grp, horiz, dir: moveDir, speed: 1200 + Math.random() * 700 });
   }
 
-  // ئۆتۆمبێلی یاریزان و پۆلیس
-  const car = new THREE.Mesh(new THREE.BoxGeometry(1250, 780, 2400), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
-  car.position.set(3600, 530, -48000);
-  scene.add(car);
+  const car = new THREE.Group(); car.position.set(0, 110, CITADEL_RING_R + 7200);
+  const carBody = new THREE.Mesh(new THREE.BoxGeometry(1250, 560, 2400), new THREE.MeshLambertMaterial({ color: 0xfacc15 })); carBody.position.y = 400;
+  const carCabin = new THREE.Mesh(new THREE.BoxGeometry(1060, 420, 1280), new THREE.MeshLambertMaterial({ color: 0x1e293b })); carCabin.position.set(0, 820, -140);
+  car.add(carBody, carCabin);
+  const headMatOff = new THREE.MeshBasicMaterial({ color: 0x475569 }), headMatOn = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  const hlL = new THREE.Mesh(new THREE.BoxGeometry(240, 140, 80), headMatOff); hlL.position.set(-410, 440, 1210);
+  const hlR = hlL.clone(); hlR.position.x = 410;
+  const tailMatIdle = new THREE.MeshBasicMaterial({ color: 0x7f1d1d }), tailMatBrake = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
+  const tlL = new THREE.Mesh(new THREE.BoxGeometry(240, 140, 80), tailMatIdle); tlL.position.set(-410, 440, -1210);
+  const tlR = tlL.clone(); tlR.position.x = 410;
+  const spotTarget = new THREE.Object3D(); spotTarget.position.set(0, 100, 14000);
+  const headSpot = new THREE.SpotLight(0xfffbeb, 0, 26000, Math.PI / 5, 0.55, 1); headSpot.position.set(0, 620, 1050); headSpot.target = spotTarget;
+  car.add(hlL, hlR, tlL, tlR, headSpot, spotTarget); scene.add(car);
+  let carSpeed = 0, steerAngle = 0;
 
   const policeCar = new THREE.Group();
   const pBody = new THREE.Mesh(new THREE.BoxGeometry(1300, 820, 2460), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
-  const siren = new THREE.Mesh(new THREE.BoxGeometry(580, 260, 380), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
-  siren.position.y = 540;
-  policeCar.add(pBody, siren);
-  policeCar.visible = false;
-  scene.add(policeCar);
+  const siren = new THREE.Mesh(new THREE.BoxGeometry(580, 260, 380), new THREE.MeshBasicMaterial({ color: 0x3b82f6 })); siren.position.y = 540;
+  policeCar.add(pBody, siren); policeCar.visible = false; scene.add(policeCar);
   let policeCooldown = 0;
 
-  // کارەکتەر
   const player = new THREE.Group();
-  const bodyMat = new THREE.MeshLambertMaterial({ color: 0x2563eb });
-  const hairMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-  const skinMat = new THREE.MeshLambertMaterial({ color: 0xf1c27d });
-  const pantsMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-
+  const bodyMat = new THREE.MeshLambertMaterial({ color: 0x2563eb }), hairMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+  const skinMat = new THREE.MeshLambertMaterial({ color: 0xf1c27d }), pantsMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
   const torso = new THREE.Mesh(new THREE.BoxGeometry(540, 760, 320), bodyMat); torso.position.y = 940;
   const head = new THREE.Mesh(new THREE.SphereGeometry(250, 14, 14), skinMat); head.position.y = 1540;
   const hair = new THREE.Mesh(new THREE.BoxGeometry(510, 190, 510), hairMat); hair.position.set(0, 1710, -20);
@@ -437,23 +494,19 @@
   const armR = armL.clone(); armR.position.set(370, 950, 0);
   const legL = new THREE.Mesh(new THREE.BoxGeometry(210, 580, 220), pantsMat); legL.position.set(-155, 290, 0);
   const legR = legL.clone(); legR.position.set(155, 290, 0);
-  player.add(torso, head, hair, armL, armR, legL, legR);
-  player.position.set(0, 110, 7200);
-  scene.add(player);
+  player.add(torso, head, hair, armL, armR, legL, legR); player.position.set(0, 110, CITADEL_RING_R); scene.add(player);
 
   window.setGender = (g) => {
     state.gender = g;
     if (g === 'female') { bodyMat.color.setHex(0xdb2777); hairMat.color.setHex(0x7c2d12); hair.scale.set(1.18, 1.45, 1.18); }
     else { bodyMat.color.setHex(0x2563eb); hairMat.color.setHex(0x1e293b); hair.scale.set(1, 1, 1); }
     pickMale.classList.toggle('active', g === 'male'); pickFemale.classList.toggle('active', g === 'female');
-    toast(g === 'female' ? '👩 کارەکتەری ژن' : '🧔 کارەکتەری پیاو');
   };
   setGender('male');
 
-  // خانووەکانی یاریزان + Collision
   function renderHouse(h) {
-    scene.remove(h.group);
-    const grp = new THREE.Group(); grp.position.set(h.x, 110, h.z);
+    if (h.group) scene.remove(h.group);
+    const grp = new THREE.Group(); grp.position.set(h.x, getCitadelGroundY(h.x, h.z), h.z);
     if (h.stages.foundation) { const f = new THREE.Mesh(new THREE.BoxGeometry(3600, 320, 3600), new THREE.MeshLambertMaterial({ color: 0x64748b })); f.position.y = 160; grp.add(f); }
     if (h.stages.walls) { const w = new THREE.Mesh(new THREE.BoxGeometry(3200, 1800, 3200), new THREE.MeshLambertMaterial({ color: 0xf8fafc })); w.position.y = 1220; grp.add(w); }
     if (h.stages.doorsWindows) { const d = new THREE.Mesh(new THREE.BoxGeometry(640, 960, 180), new THREE.MeshLambertMaterial({ color: 0x78350f })); d.position.set(0, 800, 1650); grp.add(d); }
@@ -462,104 +515,74 @@
     if (!h.colliderAdded) { addCollider(h.x, h.z, 3400, 3400); h.colliderAdded = true; }
   }
 
-  function refreshHouseUI() {
-    const near = houses.find(h => Math.hypot(player.position.x - h.x, player.position.z - h.z) < 7500);
-    activeHouse = near || null;
-    plotStatus.textContent = activeHouse ? `زەوی #${activeHouse.id}` : 'هیچ زەوییەکی کڕدراو لە نزیکتدا نییە.';
-  }
+  function refreshHouseUI() { const near = houses.find(h => Math.hypot(player.position.x - h.x, player.position.z - h.z) < 7500); activeHouse = near || null; plotStatus.textContent = activeHouse ? `زەوی #${activeHouse.id}` : 'هیچ زەوییەکی کڕدراو لە نزیکتدا نییە.'; }
   window.buyPlot = () => {
     if (state.money < 2000) return toast('❌ 2000 $ پێویستە');
-    if (isRoadOrSidewalk(player.position.x, player.position.z, 1800)) return toast('❌ لەسەر شەقام/شۆستە ناکرێت خانوو دروست بکرێت');
-    state.money -= 2000;
-    const obj = { id: houses.length + 1, x: player.position.x, z: player.position.z, stages: {}, group: new THREE.Group(), colliderAdded: false };
+    if (isRoadOrSidewalk(player.position.x, player.position.z, 1800)) return toast('❌ لە ناو قەڵا یان شەقام ناکرێت خانوو دروست بکرێت');
+    state.money -= 2000; const obj = { id: houses.length + 1, x: player.position.x, z: player.position.z, stages: {}, group: null, colliderAdded: false };
     houses.push(obj); activeHouse = obj; renderHouse(obj); updateHUD(); refreshHouseUI(); toast('🏡 زەوی کڕدرا!');
   };
-  window.buildStage = (k, c) => {
-    if (!activeHouse) return toast('❌ سەرەتا زەوی بکڕە');
-    if (state.money < c) return toast('❌ پارە کەمە');
-    state.money -= c; activeHouse.stages[k] = true; renderHouse(activeHouse); updateHUD(); refreshHouseUI();
-  };
+  window.buildStage = (k, c) => { if (!activeHouse) return toast('❌ سەرەتا زەوی بکڕە'); if (state.money < c) return toast('❌ پارە کەمە'); state.money -= c; activeHouse.stages[k] = true; renderHouse(activeHouse); updateHUD(); refreshHouseUI(); };
+
+  function refreshShopUI() { shopSummary.textContent = `ماسی: ${state.fish} | پارە: ${state.money} $`; }
+  window.sellFish = (count) => { if (state.fish < count) return toast('❌ ماسی بەس نییە'); state.fish -= count; state.money += count * 350; updateHUD(); refreshShopUI(); toast(`💵 +${count * 350} $`); };
+  window.sellAllFish = () => { if (state.fish <= 0) return toast('❌ هیچ ماسیەک نییە'); const total = state.fish * 350; state.fish = 0; state.money += total; updateHUD(); refreshShopUI(); toast(`💵 +${total} $`); };
+  window.buyNeed = (key, amt, cost) => { if (state.money < cost) return toast('❌ پارە کەمە'); state.money -= cost; state[key] = Math.min(100, state[key] + amt); updateHUD(); refreshShopUI(); toast('✅ کڕدرا'); };
+
+  charBtn.onclick = () => { closeModals(); charModal.classList.add('open'); };
+  houseBtn.onclick = () => { closeModals(); refreshHouseUI(); houseModal.classList.add('open'); };
+  shopBtn.onclick = () => { closeModals(); refreshShopUI(); shopModal.classList.add('open'); };
+  muteBtn.onclick = () => { state.muted = !state.muted; muteBtn.textContent = state.muted ? '🔇' : '🔊'; if (state.muted) setHorn(false); else initAudio(); toast(state.muted ? '🔇 دەنگ کوژایەوە' : '🔊 دەنگ چالاک بوو'); };
 
   let camZoom = 1.0;
-  function updateZoomUI() { zoomTxt.textContent = camZoom.toFixed(1) + 'x'; }
+  function applyLights() { const on = state.headlights || state.night; hlL.material = hlR.material = on ? headMatOn : headMatOff; headSpot.intensity = on ? 3.2 : 0; lightBtn.classList.toggle('active', state.headlights); }
   function updateHUD() {
     hpBar.style.width = state.hp + '%'; hpTxt.textContent = Math.round(state.hp);
     waterBar.style.width = state.water + '%'; waterTxt.textContent = Math.round(state.water);
     foodBar.style.width = state.food + '%'; foodTxt.textContent = Math.round(state.food);
     moneyTxt.textContent = state.money; fishTxt.textContent = state.fish;
+    speedTxt.textContent = Math.round(Math.abs(carSpeed) * 0.0042) + ' km/h';
+    zoomTxt.textContent = camZoom.toFixed(1) + 'x';
     sigTxt.textContent = signalPhase === 0 ? 'سەوز (↔)' : 'سەوز (↕)';
-    updateZoomUI();
   }
 
-  zoomResetBtn.onclick = () => { camZoom = camZoom < 1.4 ? 1.8 : 1.0; updateZoomUI(); toast(`🔍 زۆمی کامێرا: ${camZoom.toFixed(1)}x`); };
-  timeBtn.onclick = () => {
-    state.night = !state.night;
-    const col = state.night ? 0x0b132b : 0x87ceeb;
-    scene.background = new THREE.Color(col); scene.fog = new THREE.FogExp2(col, 0.0000032);
-    hemi.intensity = state.night ? 0.35 : 1.25;
-    timeBtn.textContent = state.night ? '🌙' : '☀️';
-  };
-  saveBtn.onclick = () => {
-    localStorage.setItem('kurd_city_clean_save', JSON.stringify({
-      gender: state.gender, money: state.money, hp: state.hp, water: state.water, food: state.food,
-      fish: state.fish, x: player.position.x, z: player.position.z
-    }));
-    toast('💾 پاشەکەوت کرا');
-  };
+  lightBtn.onclick = () => { state.headlights = !state.headlights; applyLights(); toast(state.headlights ? '💡 گڵۆپی پێشەوە هەڵکرا' : '💡 گڵۆپی پێشەوە کوژایەوە'); };
+  hornBtn.addEventListener('pointerdown', () => setHorn(true));
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => hornBtn.addEventListener(ev, () => setHorn(false)));
+  brakeBtn.addEventListener('pointerdown', () => { initAudio(); state.braking = true; });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => brakeBtn.addEventListener(ev, () => { state.braking = false; }));
+  zoomResetBtn.onclick = () => { camZoom = camZoom < 1.4 ? 1.8 : 1.0; updateHUD(); toast(`🔍 زۆمی کامێرا: ${camZoom.toFixed(1)}x`); };
+  timeBtn.onclick = () => { state.night = !state.night; const col = state.night ? 0x0b132b : 0x87ceeb; scene.background = new THREE.Color(col); scene.fog = new THREE.FogExp2(col, 0.0000032); hemi.intensity = state.night ? 0.35 : 1.25; timeBtn.textContent = state.night ? '🌙' : '☀️'; applyLights(); };
+  saveBtn.onclick = () => { localStorage.setItem(SAVE_KEY, JSON.stringify({ gender: state.gender, money: state.money, hp: state.hp, water: state.water, food: state.food, fish: state.fish, muted: state.muted, x: player.position.x, z: player.position.z, houses: houses.map(h => ({ id: h.id, x: h.x, z: h.z, stages: h.stages })) })); toast('💾 پاشەکەوت کرا'); };
 
-  let joy = { x: 0, y: 0 }, joyId = null, camYaw = 0, camId = null, lx = 0, ly = 0;
-  let pinchStartDist = 0, pinchStartZoom = 1.0, isPinching = false;
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY); if (!raw) return;
+      const d = JSON.parse(raw);
+      state.money = d.money ?? state.money; state.hp = d.hp ?? state.hp; state.water = d.water ?? state.water; state.food = d.food ?? state.food; state.fish = d.fish ?? state.fish; state.muted = !!d.muted; muteBtn.textContent = state.muted ? '🔇' : '🔊';
+      if (typeof d.x === 'number' && typeof d.z === 'number') player.position.set(d.x, getCitadelGroundY(d.x, d.z), d.z);
+      if (d.gender) setGender(d.gender);
+      if (Array.isArray(d.houses)) for (const h of d.houses) { const obj = { id: h.id, x: h.x, z: h.z, stages: h.stages || {}, group: null, colliderAdded: false }; houses.push(obj); renderHouse(obj); }
+    } catch (_) {}
+  }
 
+  let joy = { x: 0, y: 0 }, joyId = null, camYaw = 0, camId = null, lx = 0, ly = 0, pinchStartDist = 0, pinchStartZoom = 1.0, isPinching = false;
+  const keys = {};
+  addEventListener('keydown', e => { const k = e.key.toLowerCase(); keys[k] = true; if (e.code === 'Space') { initAudio(); state.braking = true; } if (k === 'h' && state.inCar) setHorn(true); });
+  addEventListener('keyup', e => { const k = e.key.toLowerCase(); keys[k] = false; if (e.code === 'Space') state.braking = false; if (k === 'h') setHorn(false); });
   joyZone.addEventListener('touchstart', e => { joyId = e.changedTouches[0].identifier; }, { passive: true });
-  joyZone.addEventListener('touchmove', e => {
-    for (const t of e.changedTouches) {
-      if (t.identifier !== joyId) continue;
-      const r = joyZone.getBoundingClientRect();
-      const dx = Math.max(-38, Math.min(38, t.clientX - (r.left + r.width / 2)));
-      const dy = Math.max(-38, Math.min(38, t.clientY - (r.top + r.height / 2)));
-      joyStick.style.transform = `translate(${dx}px,${dy}px)`; joy.x = dx / 38; joy.y = dy / 38;
-    }
-  }, { passive: true });
+  joyZone.addEventListener('touchmove', e => { for (const t of e.changedTouches) { if (t.identifier !== joyId) continue; const r = joyZone.getBoundingClientRect(); const dx = Math.max(-38, Math.min(38, t.clientX - (r.left + r.width / 2))), dy = Math.max(-38, Math.min(38, t.clientY - (r.top + r.height / 2))); joyStick.style.transform = `translate(${dx}px,${dy}px)`; joy.x = dx / 38; joy.y = dy / 38; } }, { passive: true });
   const resetJoy = () => { joyId = null; joy.x = 0; joy.y = 0; joyStick.style.transform = 'translate(0,0)'; };
   joyZone.addEventListener('touchend', resetJoy); joyZone.addEventListener('touchcancel', resetJoy);
+  const getCamTouches = (touches) => { const arr = []; for (const t of touches) if (t.identifier !== joyId) arr.push(t); return arr; };
+  canvas.addEventListener('touchstart', e => { const ct = getCamTouches(e.touches); if (ct.length >= 2) { isPinching = true; camId = null; pinchStartDist = Math.hypot(ct[0].clientX - ct[1].clientX, ct[0].clientY - ct[1].clientY); pinchStartZoom = camZoom; } else if (ct.length === 1 && camId === null) { isPinching = false; camId = ct[0].identifier; lx = ct[0].clientX; ly = ct[0].clientY; } }, { passive: true });
+  canvas.addEventListener('touchmove', e => { const ct = getCamTouches(e.touches); if (ct.length >= 2) { isPinching = true; camId = null; const d = Math.hypot(ct[0].clientX - ct[1].clientX, ct[0].clientY - ct[1].clientY); if (pinchStartDist > 10) { camZoom = Math.max(0.45, Math.min(2.6, pinchStartZoom * (d / pinchStartDist))); updateHUD(); } return; } if (!isPinching && ct.length === 1) { const t = ct[0]; if (camId === null) camId = t.identifier; camYaw -= (t.clientX - lx) * 0.008; lx = t.clientX; ly = t.clientY; } }, { passive: true });
+  canvas.addEventListener('touchend', e => { const ct = getCamTouches(e.touches); if (ct.length < 2) isPinching = false; if (ct.length === 1) { camId = ct[0].identifier; lx = ct[0].clientX; ly = ct[0].clientY; } else camId = null; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); camZoom = Math.max(0.45, Math.min(2.6, camZoom - e.deltaY * 0.0012)); updateHUD(); }, { passive: false });
 
-  function getCamTouches(touches) {
-    const arr = [];
-    for (const t of touches) if (t.identifier !== joyId) arr.push(t);
-    return arr;
-  }
-  canvas.addEventListener('touchstart', e => {
-    const ct = getCamTouches(e.touches);
-    if (ct.length >= 2) { isPinching = true; camId = null; pinchStartDist = Math.hypot(ct[0].clientX - ct[1].clientX, ct[0].clientY - ct[1].clientY); pinchStartZoom = camZoom; }
-    else if (ct.length === 1 && camId === null) { isPinching = false; camId = ct[0].identifier; lx = ct[0].clientX; ly = ct[0].clientY; }
-  }, { passive: true });
-  canvas.addEventListener('touchmove', e => {
-    const ct = getCamTouches(e.touches);
-    if (ct.length >= 2) {
-      isPinching = true; camId = null;
-      const d = Math.hypot(ct[0].clientX - ct[1].clientX, ct[0].clientY - ct[1].clientY);
-      if (pinchStartDist > 10) { camZoom = Math.max(0.45, Math.min(2.6, pinchStartZoom * (d / pinchStartDist))); updateZoomUI(); }
-      return;
-    }
-    if (!isPinching && ct.length === 1) { const t = ct[0]; if (camId === null) camId = t.identifier; camYaw -= (t.clientX - lx) * 0.008; lx = t.clientX; ly = t.clientY; }
-  }, { passive: true });
-  canvas.addEventListener('touchend', e => {
-    const ct = getCamTouches(e.touches);
-    if (ct.length < 2) isPinching = false;
-    if (ct.length === 1) { camId = ct[0].identifier; lx = ct[0].clientX; ly = ct[0].clientY; } else camId = null;
-  });
-  canvas.addEventListener('wheel', e => { e.preventDefault(); camZoom = Math.max(0.45, Math.min(2.6, camZoom - e.deltaY * 0.0012)); updateZoomUI(); }, { passive: false });
-
-  sprintBtn.onclick = () => { state.sprint = !state.sprint; };
-  punchBtn.onclick = () => {
-    state.wanted = Math.min(3, state.wanted + 1);
-    if (!policeCar.visible) { policeCar.visible = true; policeCar.position.set(player.position.x + 14000, 530, player.position.z + 14000); }
-    updateHUD(); toast(`👊 پۆلیس ئاگادار کرایەوە (${state.wanted} ⭐)`);
-  };
-  carBtn.onclick = () => {
-    state.inCar = !state.inCar; player.visible = !state.inCar;
-    if (!state.inCar) player.position.set(car.position.x + 1800, 110, car.position.z);
-  };
+  sprintBtn.onclick = () => { state.sprint = !state.sprint; toast(state.sprint ? '🏃 ڕاکردن چالاکە' : '🚶 ڕۆشتن'); };
+  punchBtn.onclick = () => { state.wanted = Math.min(3, state.wanted + 1); if (!policeCar.visible) { policeCar.visible = true; policeCar.position.set(player.position.x + 14000, 530, player.position.z + 14000); } updateHUD(); toast(`👊 پۆلیس ئاگادار کرایەوە (${state.wanted} ⭐)`); };
+  carBtn.onclick = () => { initAudio(); state.inCar = !state.inCar; player.visible = !state.inCar; driveControls.style.display = state.inCar ? 'flex' : 'none'; if (!state.inCar) { carSpeed = 0; state.braking = false; setHorn(false); player.position.set(car.position.x + 1800, getCitadelGroundY(car.position.x + 1800, car.position.z), car.position.z); } };
   fishBtn.onclick = () => { state.fish += 1; updateHUD(); toast('🎣 +1 ماسی'); };
 
   const mctx = minimap.getContext('2d');
@@ -568,137 +591,84 @@
   function loop(t) {
     requestAnimationFrame(loop);
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
-
-    // گۆڕینی ترافیک لایت
-    signalTimer += dt;
-    if (signalTimer > 8) { signalTimer = 0; signalPhase = signalPhase === 0 ? 1 : 0; updateHUD(); }
-    for (const tl of trafficLights) {
-      tl.lamp.material = signalPhase === 0 ? greenMat : redMat;
-    }
-
+    signalTimer += dt; if (signalTimer > 8) { signalTimer = 0; signalPhase = signalPhase === 0 ? 1 : 0; updateHUD(); }
+    for (const tl of trafficLights) tl.lamp.material = signalPhase === 0 ? greenMat : redMat;
     const focus = state.inCar ? car : player;
 
-    // جووڵەی سەیارەکانی ترافیک (وەستان لە کاتی نزیکبوونەوە لە کارەکتەر، سەیارەی یاریزان، سەیارەی پێشەوە، و ترافیک لایت)
     for (const tr of traffic) {
-      let blocked = false;
       const pos = tr.mesh.position;
-
-      // ڕێگری لە چوونە ناو کارەکتەر و سەیارەی یاریزان
+      if (tr.ring) {
+        let blocked = Math.hypot(pos.x - focus.position.x, pos.z - focus.position.z) < 3800;
+        if (!blocked) for (const other of traffic) if (other.ring && other !== tr) { const diff = (other.angle - tr.angle + Math.PI * 2) % (Math.PI * 2); if (diff > 0 && diff < 0.36 && Math.abs(other.radius - tr.radius) < 1200) blocked = true; }
+        if (!blocked) { tr.angle = (tr.angle + tr.speed * dt) % (Math.PI * 2); pos.set(Math.sin(tr.angle) * tr.radius, 510, Math.cos(tr.angle) * tr.radius); tr.mesh.rotation.y = tr.angle + Math.PI / 2; }
+        continue;
+      }
+      let blocked = Math.hypot(pos.x, pos.z) < CITADEL_RING_R + 3000;
       const dPlayer = Math.hypot(pos.x - focus.position.x, pos.z - focus.position.z);
-      if (dPlayer < 4800) {
-        const ahead = tr.horiz
-          ? (focus.position.x - pos.x) * tr.dir > 0 && Math.abs(focus.position.z - pos.z) < 2600
-          : (focus.position.z - pos.z) * tr.dir > 0 && Math.abs(focus.position.x - pos.x) < 2600;
-        if (ahead || dPlayer < 3100) blocked = true;
-      }
-
-      // ڕێگری لە ترافیک لایت
-      if (!blocked) {
-        const redForMe = tr.horiz ? signalPhase === 1 : signalPhase === 0;
-        if (redForMe) {
-          for (const ix of ROAD_COLS_X) {
-            for (const iz of ROAD_ROWS_Z) {
-              const distToStop = tr.horiz ? (ix - pos.x) * tr.dir : (iz - pos.z) * tr.dir;
-              const perp = tr.horiz ? Math.abs(pos.z - iz) : Math.abs(pos.x - ix);
-              if (perp < 2200 && distToStop > 1800 && distToStop < 5200) blocked = true;
-            }
-          }
-        }
-      }
-
-      // ڕێگری لە سەیارەی پێشەوە
-      if (!blocked) {
-        for (const other of traffic) {
-          if (other === tr || other.horiz !== tr.horiz) continue;
-          const sameLane = tr.horiz ? Math.abs(other.mesh.position.z - pos.z) < 900 : Math.abs(other.mesh.position.x - pos.x) < 900;
-          if (!sameLane) continue;
-          const gap = tr.horiz ? (other.mesh.position.x - pos.x) * tr.dir : (other.mesh.position.z - pos.z) * tr.dir;
-          if (gap > 0 && gap < 4400) blocked = true;
-        }
-      }
-
-      if (!blocked) {
-        if (tr.horiz) {
-          pos.x += tr.dir * tr.speed * dt;
-          if (Math.abs(pos.x) > RING_X) pos.x = -tr.dir * RING_X;
-        } else {
-          pos.z += tr.dir * tr.speed * dt;
-          if (Math.abs(pos.z) > RING_Z) pos.z = -tr.dir * RING_Z;
-        }
-      }
+      if (!blocked && dPlayer < 4800) { const ahead = tr.horiz ? (focus.position.x - pos.x) * tr.dir > 0 && Math.abs(focus.position.z - pos.z) < 2600 : (focus.position.z - pos.z) * tr.dir > 0 && Math.abs(focus.position.x - pos.x) < 2600; if (ahead || dPlayer < 3100) blocked = true; }
+      if (!blocked && (tr.horiz ? signalPhase === 1 : signalPhase === 0)) for (const ix of ROAD_COLS_X) for (const iz of ROAD_ROWS_Z) { const distToStop = tr.horiz ? (ix - pos.x) * tr.dir : (iz - pos.z) * tr.dir; const perp = tr.horiz ? Math.abs(pos.z - iz) : Math.abs(pos.x - ix); if (perp < 2200 && distToStop > 1800 && distToStop < 5200) blocked = true; }
+      if (!blocked) for (const other of traffic) { if (other.ring || other === tr || other.horiz !== tr.horiz) continue; if (tr.horiz ? Math.abs(other.mesh.position.z - pos.z) < 900 : Math.abs(other.mesh.position.x - pos.x) < 900) { const gap = tr.horiz ? (other.mesh.position.x - pos.x) * tr.dir : (other.mesh.position.z - pos.z) * tr.dir; if (gap > 0 && gap < 4400) blocked = true; } }
+      if (!blocked) { if (tr.horiz) { pos.x += tr.dir * tr.speed * dt; if (Math.abs(pos.x) > RING_X) pos.x = -tr.dir * RING_X; } else { pos.z += tr.dir * tr.speed * dt; if (Math.abs(pos.z) > RING_Z) pos.z = -tr.dir * RING_Z; } }
     }
 
-    // جووڵەی خەڵک لەسەر شۆستە
-    for (const p of people) {
-      if (p.horiz) {
-        p.grp.position.x += p.dir * p.speed * dt;
-        if (Math.abs(p.grp.position.x) > RING_X - 3000) p.dir *= -1;
-      } else {
-        p.grp.position.z += p.dir * p.speed * dt;
-        if (Math.abs(p.grp.position.z) > RING_Z - 3000) p.dir *= -1;
-      }
-    }
+    for (const p of people) { if (p.horiz) { p.grp.position.x += p.dir * p.speed * dt; if (Math.abs(p.grp.position.x) > RING_X - 3000) p.dir *= -1; } else { p.grp.position.z += p.dir * p.speed * dt; if (Math.abs(p.grp.position.z) > RING_Z - 3000) p.dir *= -1; } }
 
-    // جووڵەی یاریزان / سەیارەی یاریزان
-    const mag = Math.hypot(joy.x, joy.y);
-    if (mag > 0.08) {
-      const ang = Math.atan2(joy.x, joy.y) + camYaw;
-      const spd = state.inCar ? 20500 : (state.sprint ? 9800 : 5600);
-      moveWithCollisions(focus.position, Math.sin(ang) * spd * dt, Math.cos(ang) * spd * dt, state.inCar ? 1500 : 650);
-      focus.rotation.y = ang;
-      player.position.copy(focus.position);
+    let ix = joy.x, iy = joy.y;
+    if (keys['w'] || keys['arrowup']) iy -= 1; if (keys['s'] || keys['arrowdown']) iy += 1; if (keys['a'] || keys['arrowleft']) ix -= 1; if (keys['d'] || keys['arrowright']) ix += 1;
 
-      if (!state.inCar) {
-        walkPhase += dt * (state.sprint ? 16 : 10);
-        legL.rotation.x = Math.sin(walkPhase) * 0.65; legR.rotation.x = -Math.sin(walkPhase) * 0.65;
-        armL.rotation.x = -Math.sin(walkPhase) * 0.55; armR.rotation.x = Math.sin(walkPhase) * 0.55;
-      }
-      state.water = Math.max(0, state.water - dt * 0.14);
-      state.food = Math.max(0, state.food - dt * 0.11);
-      updateHUD();
+    if (state.inCar) {
+      const throttle = -iy;
+      if (state.braking) carSpeed -= Math.sign(carSpeed) * Math.min(Math.abs(carSpeed), 36000 * dt);
+      else if (Math.abs(throttle) > 0.08) carSpeed = Math.max(-9500, Math.min(24000, carSpeed + throttle * (throttle > 0 ? 18500 : 14000) * dt));
+      else carSpeed -= Math.sign(carSpeed) * Math.min(Math.abs(carSpeed), 6500 * dt);
+      steerAngle += ((Math.abs(ix) > 0.08 ? ix * 0.65 : 0) - steerAngle) * Math.min(1, dt * 10);
+      if (Math.abs(carSpeed) > 120) car.rotation.y -= steerAngle * dt * 3.1 * (carSpeed >= 0 ? 1 : -1);
+      if (moveWithCollisions(car.position, Math.sin(car.rotation.y) * carSpeed * dt, Math.cos(car.rotation.y) * carSpeed * dt, 1500)) carSpeed *= -0.15;
+      car.position.y = getCitadelGroundY(car.position.x, car.position.z);
+      const brakingNow = state.braking || (throttle < -0.08 && carSpeed > 400);
+      tlL.material = tlR.material = brakingNow ? tailMatBrake : tailMatIdle;
+      updateCarAudio(carSpeed, brakingNow); player.position.copy(car.position); updateHUD();
     } else {
-      legL.rotation.x = legR.rotation.x = armL.rotation.x = armR.rotation.x = 0;
+      updateCarAudio(0, false);
+      const mag = Math.hypot(ix, iy);
+      if (mag > 0.08) {
+        const ang = Math.atan2(ix / Math.max(1, mag), iy / Math.max(1, mag)) + camYaw;
+        moveWithCollisions(player.position, Math.sin(ang) * (state.sprint ? 9800 : 5600) * dt, Math.cos(ang) * (state.sprint ? 9800 : 5600) * dt, 650);
+        player.position.y = getCitadelGroundY(player.position.x, player.position.z); player.rotation.y = ang;
+        walkPhase += dt * (state.sprint ? 16 : 10);
+        legL.rotation.x = legR.rotation.x = Math.sin(walkPhase) * 0.65; legR.rotation.x *= -1;
+        armL.rotation.x = armR.rotation.x = -Math.sin(walkPhase) * 0.55; armR.rotation.x *= -1;
+        state.water = Math.max(0, state.water - dt * 0.14); state.food = Math.max(0, state.food - dt * 0.11); updateHUD();
+      } else legL.rotation.x = legR.rotation.x = armL.rotation.x = armR.rotation.x = 0;
+      tlL.material = tlR.material = tailMatIdle;
     }
 
-    // پۆلیس (دەوەستێت لە مەودای سەلامەت لە کارەکتەر)
     if (policeCooldown > 0) policeCooldown -= dt;
     if (state.wanted > 0 && policeCar.visible) {
       siren.material.color.setHex(Math.floor(t / 220) % 2 === 0 ? 0x3b82f6 : 0xef4444);
-      const dx = player.position.x - policeCar.position.x, dz = player.position.z - policeCar.position.z;
-      const d = Math.hypot(dx, dz);
-      if (d > 3400) {
-        const sp = 8600 + state.wanted * 2100;
-        moveWithCollisions(policeCar.position, (dx / d) * sp * dt, (dz / d) * sp * dt, 1500);
-        policeCar.rotation.y = Math.atan2(dx, dz);
-      } else if (policeCooldown <= 0) {
-        policeCooldown = 2.2;
-        state.hp = Math.max(0, state.hp - 12 * state.wanted);
-        if (state.hp === 0) { state.hp = 100; state.wanted = 0; policeCar.visible = false; player.position.set(0, 110, 7200); toast('🚔 دەستگیر کرایت'); }
-        updateHUD();
-      }
+      const dx = player.position.x - policeCar.position.x, dz = player.position.z - policeCar.position.z, d = Math.hypot(dx, dz);
+      if (d > 3400) { const sp = 8600 + state.wanted * 2100; moveWithCollisions(policeCar.position, (dx / d) * sp * dt, (dz / d) * sp * dt, 1500); policeCar.position.y = getCitadelGroundY(policeCar.position.x, policeCar.position.z) + 420; policeCar.rotation.y = Math.atan2(dx, dz); }
+      else if (policeCooldown <= 0) { policeCooldown = 2.2; state.hp = Math.max(0, state.hp - 12 * state.wanted); if (state.hp === 0) { state.hp = 100; state.wanted = 0; policeCar.visible = false; player.position.set(0, 110, CITADEL_RING_R); toast('🚔 دەستگیر کرایت'); } updateHUD(); }
     }
 
     const camDist = 13500 / camZoom;
-    const camHeight = 10500 / camZoom;
-    camera.position.set(focus.position.x + Math.sin(camYaw) * camDist, camHeight, focus.position.z + Math.cos(camYaw) * camDist);
-    camera.lookAt(focus.position.x, 700, focus.position.z);
-
+    camera.position.set(focus.position.x + Math.sin(camYaw) * camDist, focus.position.y + 10500 / camZoom, focus.position.z + Math.cos(camYaw) * camDist);
+    camera.lookAt(focus.position.x, focus.position.y + 700, focus.position.z);
     carBtn.style.display = (state.inCar || player.position.distanceTo(car.position) < 4800) ? 'block' : 'none';
     fishBtn.style.display = (Math.hypot(player.position.x + 90000, player.position.z + 72000) < 11000) ? 'block' : 'none';
 
-    // Minimap
     mctx.fillStyle = '#3f6212'; mctx.fillRect(0, 0, 136, 136);
-    mctx.strokeStyle = '#64748b'; mctx.lineWidth = 4;
-    mctx.strokeRect(10, 10, 116, 116);
-    traffic.forEach(tr => { mctx.fillStyle = '#38bdf8'; mctx.fillRect(68 + tr.mesh.position.x * 0.00034, 68 + tr.mesh.position.z * 0.00034, 2.5, 2.5); });
+    mctx.strokeStyle = '#64748b'; mctx.lineWidth = 4; mctx.strokeRect(10, 10, 116, 116);
+    mctx.strokeStyle = '#475569'; mctx.lineWidth = 3; mctx.beginPath(); mctx.arc(68, 68, CITADEL_RING_R * 0.00034, 0, Math.PI * 2); mctx.stroke();
+    mctx.fillStyle = '#c29563'; mctx.beginPath(); mctx.arc(68, 68, CITADEL_RADIUS_BASE * 0.00034, 0, Math.PI * 2); mctx.fill();
+    traffic.forEach(tr => { mctx.fillStyle = tr.ring ? '#facc15' : '#38bdf8'; mctx.fillRect(68 + tr.mesh.position.x * 0.00034, 68 + tr.mesh.position.z * 0.00034, 2.5, 2.5); });
     if (policeCar.visible) { mctx.fillStyle = '#ef4444'; mctx.fillRect(68 + policeCar.position.x * 0.00034, 68 + policeCar.position.z * 0.00034, 5, 5); }
     mctx.fillStyle = '#fff'; mctx.beginPath(); mctx.arc(68 + focus.position.x * 0.00034, 68 + focus.position.z * 0.00034, 4, 0, Math.PI * 2); mctx.fill();
-
     renderer.render(scene, camera);
   }
 
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-  updateHUD(); requestAnimationFrame(loop);
+  loadSave(); applyLights(); updateHUD(); requestAnimationFrame(loop);
 })();
 </script>
 </body>
