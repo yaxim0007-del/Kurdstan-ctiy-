@@ -2,16 +2,16 @@
 <html lang="ckb" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>Kurdistan City — All Erbil Districts & Streets</title>
+<title>Kurdistan City — Clean Erbil Map</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:Tahoma,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{display:block}
 .hud{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:0;right:0;display:flex;gap:6px;justify-content:center;padding:0 6px;flex-wrap:wrap;z-index:10}
-.p{background:rgba(30,32,40,.85);color:#fff;border-radius:20px;padding:6px 11px;font-weight:bold;font-size:13px;white-space:nowrap;border:0;font-family:inherit;cursor:pointer}
+.p{background:rgba(30,32,40,.86);color:#fff;border-radius:20px;padding:6px 11px;font-weight:bold;font-size:13px;white-space:nowrap;border:0;font-family:inherit;cursor:pointer}
 .gold{color:#ffd35a}
 #goal{position:fixed;top:calc(88px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:94%;text-align:center;z-index:10}
-#toast{position:fixed;top:40%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);color:#fff;padding:10px 18px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:30}
+#toast{position:fixed;top:40%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.86);color:#fff;padding:10px 18px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:30}
 #errBox{display:none;position:fixed;left:10px;right:10px;top:150px;background:rgba(160,20,20,.95);color:#fff;padding:12px;border-radius:12px;font-size:13px;direction:ltr;text-align:left;z-index:99;max-height:140px;overflow:auto;word-break:break-word}
 #act{position:fixed;right:16px;bottom:calc(40px + env(safe-area-inset-bottom,0px));background:#f7d070;color:#222;border:0;border-radius:28px;padding:14px 22px;font-size:18px;font-weight:bold;box-shadow:0 5px 0 #b99a3e;display:none;font-family:inherit;cursor:pointer;z-index:12}
 #joy{position:fixed;left:24px;bottom:calc(40px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(255,255,255,.12);z-index:12}
@@ -38,7 +38,7 @@ canvas{display:block}
   <button class="p" id="wt">☀️</button>
   <button class="p" id="hlp">📖</button>
 </div>
-<div class="p" id="goal">🎯 هەولێر — ١٠٨ گەڕەک و ١٦ شەقام + پردی ١٠٠/١٢٠/١٥٠</div>
+<div class="p" id="goal">🎯 هەولێری بێ گلیچ — گەڕەکەکان لە دەرەوەی شەقام</div>
 <canvas id="minimap" width="152" height="152"></canvas>
 <div style="position:fixed;right:12px;top:45%;display:flex;flex-direction:column;gap:8px;z-index:10">
   <button class="p" id="zi" style="font-size:22px">➕</button>
@@ -85,9 +85,9 @@ window.startGame = function(){
   var R = Math.random;
 
   var scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x87ceeb, 1550, 5800);
-  var cam = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 11500);
-  var ren = new THREE.WebGLRenderer({ antialias: true });
+  scene.fog = new THREE.Fog(0x87ceeb, 1600, 6200);
+  var cam = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.2, 12000);
+  var ren = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   ren.setSize(window.innerWidth, window.innerHeight);
   ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   document.body.appendChild(ren.domElement);
@@ -124,7 +124,9 @@ window.startGame = function(){
     x.fillStyle = fg; x.font = 'bold 36px Tahoma,sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText(t, 230, 60);
-    return new THREE.CanvasTexture(c);
+    var tObj = new THREE.CanvasTexture(c);
+    tObj.minFilter = THREE.LinearFilter;
+    return tObj;
   }
   function sign(t,bg,fg,x,y,z,w,p){
     var key = t+bg+fg;
@@ -135,7 +137,7 @@ window.startGame = function(){
     return m;
   }
   function addRingBand(rInner, rOuter, color, y){
-    var m = new THREE.Mesh(new THREE.RingGeometry(rInner, rOuter, 180), M(color));
+    var m = new THREE.Mesh(new THREE.RingGeometry(Math.max(1, rInner), rOuter, 192), M(color));
     m.rotation.x = -Math.PI/2;
     m.position.y = y;
     scene.add(m);
@@ -144,15 +146,15 @@ window.startGame = function(){
 
   var trafficLights = [];
   var places = [];
-  var MAX_RADIUS = 2250;
-  var ground = box(20000, 0.2, 20000, 0x9be564, 0, -0.2, 0);
+  var MAX_RADIUS = 2300;
+  var ground = box(21000, 0.2, 21000, 0x9be564, 0, -0.3, 0);
 
   var RING_SPECS = [
-    { r: 220,  name: 'شەقامی ٣٠ مەتری', lanes: 2, laneW: 8.5, medW: 1.5, service: false, overpass: false },
-    { r: 480,  name: 'شەقامی ٦٠ مەتری', lanes: 4, laneW: 8.0, medW: 7.0, service: false, overpass: false },
-    { r: 810,  name: 'شەقامی ١٠٠ مەتری', lanes: 4, laneW: 9.5, medW: 11.0, service: false, overpass: true },
-    { r: 1230, name: 'شەقامی ١٢٠ مەتری', lanes: 6, laneW: 8.8, medW: 12.0, service: true, srvW: 12.0, bufW: 10.5, overpass: true },
-    { r: 1760, name: 'شەقامی ١٥٠ مەتری', lanes: 6, laneW: 10.2, medW: 15.0, service: true, srvW: 14.5, bufW: 13.5, overpass: true }
+    { r: 240,  name: 'شەقامی ٣٠ مەتری',  lanes: 2, laneW: 8.5,  medW: 1.5,  service: false, overpass: false },
+    { r: 520,  name: 'شەقامی ٦٠ مەتری',  lanes: 4, laneW: 8.0,  medW: 7.0,  service: false, overpass: false },
+    { r: 870,  name: 'شەقامی ١٠٠ مەتری', lanes: 4, laneW: 9.5,  medW: 11.0, service: false, overpass: true  },
+    { r: 1320, name: 'شەقامی ١٢٠ مەتری', lanes: 6, laneW: 8.8,  medW: 12.0, service: true,  srvW: 12.0, bufW: 10.5, overpass: true },
+    { r: 1860, name: 'شەقامی ١٥٠ مەتری', lanes: 6, laneW: 10.2, medW: 15.0, service: true,  srvW: 14.5, bufW: 13.5, overpass: true }
   ];
 
   var RADIAL_NAMES = [
@@ -165,15 +167,10 @@ window.startGame = function(){
   for(var ra=0; ra<RADIAL_NAMES.length; ra++) RADIAL_ANGLES.push(ra * Math.PI * 2 / RADIAL_NAMES.length);
 
   var DISTRICT_NAMES = [
-    // ناوەند و قەڵا و ٣٠ مەتری (14)
     'بازاڕ و قەیسەری','تەیراوە','سێتاقان','خانەقا','تەعجیل','عەرەبان','شێخەڵا','مەیدان','تۆپزاوە','قەڵای نوێ','بەزازان','سەعدوڵا','حاجی ئۆمەران کۆن','عەجەم',
-    // ٦٠ مەتری (22)
     'ئیسکان','بەختیاری','ڕووناکی','وەزیران','منارە','ئیسلام','کوران','ڕزگاری','نەورۆز','باداوا','کارێزان','شادی','برایەتی','جیهان','ئەندازیاران','سەروەری','کاسبکاران','زانیاری','پێشەوا','ئاشتی','بەهار','بەهاری کۆن',
-    // ١٠٠ مەتری (28)
     'عەنکاوە','کوردستان','شۆڕش','نازناز','دارەتوو','ژیان','فەرمانبەران','هەڤاڵان','گڵکەند','زانکۆ','ئازادی','بەهاری نوێ','قەتەوی','سەربەستی','ژین','مامۆستایان','ڕاپەڕین','سەلام','کۆماری','ڕۆشنبیری','سەیداوە','گەلاوێژ','کرێکاران','پاک','ئۆپەراسیۆن','شەهیدانی ئیسکان','زەیتوون','سەفین',
-    // ١٢٠ مەتری (26)
     'بنەسڵاوە','کەسنەزان','بەحرکە','شاوێس','دەشتی بەهەشت','گۆپتەپە','کانی قرژاڵە','شەهیدان','نەسر','هەولێری نوێ','بێرکۆت','پیرزین','گردجووتیار','مەلا ئۆمەر','کانی گۆمە','سێبەردان','کۆری','شەمامک','بەحرکەی نوێ','قوشتەپە','شەقڵاوە ڕێگا','ئیمپریال سیتی','ئەڤرۆ سیتی','پارک ڤیو','زێڕین','کوردستان سیتی',
-    // ١٥٠ مەتری و دەرەوە (18)
     'باغرەمنارە','شاری خەونەکان','گردی عەلوە','کەرتی ٨ی حەسارۆک','حەسارۆک','ماستەرپلان','دۆڵەڕووت','ئارام','هەوارەبەرزە','کەرتی ٥ی ڕۆژئاوا','شاری زێڕین','باڵەخانەکانی مەلا','کەرتی ١٢ی باکوور','کانی سپیکە','گەرمیان','بەرزاییەکانی هەولێر','ڕۆژئاوای هەولێر','ڕۆژهەڵاتی هەولێر'
   ];
 
@@ -190,32 +187,32 @@ window.startGame = function(){
   }
 
   function addOverpass(angle, sp){
-    var deckLen = (sp.outerEdge - sp.rIn) + 120;
+    var deckLen = (sp.outerEdge - sp.rIn) + 110;
     var deckW = 20;
     var g = new THREE.Group();
     g.position.set(Math.cos(angle)*sp.r, 0, Math.sin(angle)*sp.r);
     g.rotation.y = -angle + Math.PI/2;
-    box(deckW, 1.4, deckLen, 0x626b78, 0, 11.5, 0, g);
-    box(0.9, 1.8, deckLen, 0xe8edf2, -deckW/2+0.45, 12.6, 0, g);
-    box(0.9, 1.8, deckLen, 0xe8edf2, deckW/2-0.45, 12.6, 0, g);
-    var rampLen = 48;
+    box(deckW, 1.4, deckLen, 0x626b78, 0, 12.0, 0, g);
+    box(0.9, 1.8, deckLen, 0xe8edf2, -deckW/2+0.45, 13.1, 0, g);
+    box(0.9, 1.8, deckLen, 0xe8edf2, deckW/2-0.45, 13.1, 0, g);
+    var rampLen = 46;
     [-1, 1].forEach(function(side){
-      var ramp = box(deckW-1, 1.2, rampLen, 0x565f6b, 0, 5.8, side*(deckLen/2 + rampLen/2 - 6), g);
-      ramp.rotation.x = side * -0.23;
-      box(2.8, 11.2, 2.8, 0x7c8694, -deckW*0.35, 5.6, side*(deckLen*0.32), g);
-      box(2.8, 11.2, 2.8, 0x7c8694, deckW*0.35, 5.6, side*(deckLen*0.32), g);
+      var ramp = box(deckW-1, 1.2, rampLen, 0x565f6b, 0, 6.0, side*(deckLen/2 + rampLen/2 - 6), g);
+      ramp.rotation.x = side * -0.24;
+      box(2.8, 11.8, 2.8, 0x7c8694, -deckW*0.35, 5.9, side*(deckLen*0.32), g);
+      box(2.8, 11.8, 2.8, 0x7c8694, deckW*0.35, 5.9, side*(deckLen*0.32), g);
     });
     scene.add(g);
   }
 
   function addServiceRamps(angle, sp){
-    [-0.065, 0.065].forEach(function(dAngle){
+    [-0.055, 0.055].forEach(function(dAngle){
       var a = angle + dAngle;
       var rMidOut = sp.rOut + sp.bufW*0.5;
-      var rampOut = box(sp.bufW + sp.srvW*0.8, 0.14, 34, 0x3e4550, Math.cos(a)*rMidOut, 0.07, Math.sin(a)*rMidOut);
+      var rampOut = box(sp.bufW + sp.srvW*0.75, 0.12, 32, 0x3e4550, Math.cos(a)*rMidOut, 0.14, Math.sin(a)*rMidOut);
       rampOut.rotation.y = -a + Math.PI/2;
       var rMidIn = sp.rIn - sp.bufW*0.5;
-      var rampIn = box(sp.bufW + sp.srvW*0.8, 0.14, 34, 0x3e4550, Math.cos(a)*rMidIn, 0.07, Math.sin(a)*rMidIn);
+      var rampIn = box(sp.bufW + sp.srvW*0.75, 0.12, 32, 0x3e4550, Math.cos(a)*rMidIn, 0.14, Math.sin(a)*rMidIn);
       rampIn.rotation.y = -a + Math.PI/2;
     });
   }
@@ -235,97 +232,114 @@ window.startGame = function(){
   }
   sign('قەڵای هەولێر','#7a4b24','#ffd35a',0,46,0,54);
 
-  // Ring roads
+  // Ring roads with distinct y layers to avoid z-fighting
   RING_SPECS.forEach(function(sp, ri){
     var halfCar = (sp.lanes * sp.laneW) / 2 + sp.medW / 2;
     var rIn = sp.r - halfCar, rOut = sp.r + halfCar;
     sp.rIn = rIn; sp.rOut = rOut;
-    addRingBand(rIn, rOut, 0x454b57, 0.06);
+    addRingBand(rIn, rOut, 0x454b57, 0.08 + ri*0.004);
     if(sp.lanes === 2){
-      addRingBand(sp.r - 0.6, sp.r + 0.6, 0xf2e394, 0.10);
+      addRingBand(sp.r - 0.65, sp.r + 0.65, 0xf2e394, 0.16 + ri*0.004);
     } else {
-      addRingBand(sp.r - sp.medW/2, sp.r + sp.medW/2, 0x579e54, 0.11);
-      addRingBand(sp.r - sp.medW/2 - 0.45, sp.r - sp.medW/2 + 0.45, 0xffffff, 0.12);
-      addRingBand(sp.r + sp.medW/2 - 0.45, sp.r + sp.medW/2 + 0.45, 0xffffff, 0.12);
+      addRingBand(sp.r - sp.medW/2, sp.r + sp.medW/2, 0x579e54, 0.17 + ri*0.004);
+      addRingBand(sp.r - sp.medW/2 - 0.45, sp.r - sp.medW/2 + 0.45, 0xffffff, 0.20 + ri*0.004);
+      addRingBand(sp.r + sp.medW/2 - 0.45, sp.r + sp.medW/2 + 0.45, 0xffffff, 0.20 + ri*0.004);
     }
     var sideLanes = sp.lanes / 2;
     for(var l = 1; l < sideLanes; l++){
       var off = sp.medW/2 + l * sp.laneW;
-      addRingBand(sp.r - off - 0.35, sp.r - off + 0.35, 0xdce3ec, 0.09);
-      addRingBand(sp.r + off - 0.35, sp.r + off + 0.35, 0xdce3ec, 0.09);
+      addRingBand(sp.r - off - 0.35, sp.r - off + 0.35, 0xdce3ec, 0.14 + ri*0.004);
+      addRingBand(sp.r + off - 0.35, sp.r + off + 0.35, 0xdce3ec, 0.14 + ri*0.004);
     }
     var outerEdge = rOut;
     if(sp.service){
       var innerBufIn = rIn - sp.bufW, outerBufOut = rOut + sp.bufW;
-      addRingBand(innerBufIn, rIn, 0x67ad5b, 0.08);
-      addRingBand(innerBufIn - sp.srvW, innerBufIn, 0x383e48, 0.07);
-      addRingBand(innerBufIn - sp.srvW - 0.6, innerBufIn - sp.srvW, 0xcfd6df, 0.09);
-      addRingBand(rOut, outerBufOut, 0x67ad5b, 0.08);
-      addRingBand(outerBufOut, outerBufOut + sp.srvW, 0x383e48, 0.07);
-      addRingBand(outerBufOut + sp.srvW, outerBufOut + sp.srvW + 0.6, 0xcfd6df, 0.09);
+      addRingBand(innerBufIn, rIn, 0x67ad5b, 0.11 + ri*0.004);
+      addRingBand(innerBufIn - sp.srvW, innerBufIn, 0x383e48, 0.09 + ri*0.004);
+      addRingBand(rOut, outerBufOut, 0x67ad5b, 0.11 + ri*0.004);
+      addRingBand(outerBufOut, outerBufOut + sp.srvW, 0x383e48, 0.09 + ri*0.004);
       outerEdge = outerBufOut + sp.srvW;
     }
     sp.outerEdge = outerEdge;
+    sp.innerEdge = sp.service ? (sp.rIn - sp.bufW - sp.srvW) : sp.rIn;
+
     var sa = ri * 0.55;
-    var s = sign(sp.name, '#1c2a4a', '#ffd35a', Math.cos(sa)*(outerEdge+18), 22, Math.sin(sa)*(outerEdge+18), 72);
+    var s = sign(sp.name, '#1c2a4a', '#ffd35a', Math.cos(sa)*(outerEdge+22), 22, Math.sin(sa)*(outerEdge+22), 72);
     s.rotation.y = -sa + Math.PI/2;
     places.push({ name: sp.name, type: 'street', x: Math.cos(sa)*sp.r, z: Math.sin(sa)*sp.r });
   });
 
   // Radial streets
   RADIAL_ANGLES.forEach(function(a, ai){
-    var len = 1940, mid = 135 + len/2;
-    var road = box(26,0.08,len,0x454b57,Math.cos(a)*mid,0.06,Math.sin(a)*mid);
+    var len = 2050, mid = 135 + len/2;
+    var road = box(26,0.12,len,0x454b57,Math.cos(a)*mid,0.06,Math.sin(a)*mid);
     road.rotation.y = -a + Math.PI/2;
-    var sx = Math.cos(a)*2090, sz = Math.sin(a)*2090;
+    var sx = Math.cos(a)*2185, sz = Math.sin(a)*2185;
     sign(RADIAL_NAMES[ai],'#223344','#fff',sx,22,sz,58);
-    places.push({ name: RADIAL_NAMES[ai], type: 'street', x: Math.cos(a)*1050, z: Math.sin(a)*1050 });
+    places.push({ name: RADIAL_NAMES[ai], type: 'street', x: Math.cos(a)*1080, z: Math.sin(a)*1080 });
     RING_SPECS.forEach(function(sp, ri){
       if(sp.overpass) addOverpass(a, sp);
       if(sp.service) addServiceRamps(a, sp);
-      addTrafficLight(Math.cos(a)*(sp.outerEdge+16), Math.sin(a)*(sp.outerEdge+16), (ai+ri)%3);
+      addTrafficLight(Math.cos(a)*(sp.outerEdge+18), Math.sin(a)*(sp.outerEdge+18), (ai+ri)%3);
     });
   });
 
-  // Distribute all 108 Erbil districts across 5 spacious ring bands
+  // Helper: check if a point (x,z) is completely outside all rings, service roads & radial streets
+  function isClearOfRoads(x, z, pad){
+    var r = Math.hypot(x, z);
+    if(r < 155) return false;
+    for(var i=0; i<RING_SPECS.length; i++){
+      var sp = RING_SPECS[i];
+      if(r >= sp.innerEdge - pad && r <= sp.outerEdge + pad) return false;
+    }
+    var ang = Math.atan2(z, x);
+    for(var j=0; j<RADIAL_ANGLES.length; j++){
+      var diff = Math.abs(Math.atan2(Math.sin(ang - RADIAL_ANGLES[j]), Math.cos(ang - RADIAL_ANGLES[j])));
+      if(diff * r < 24 + pad) return false;
+    }
+    return true;
+  }
+
+  // Place districts strictly inside the clear sectors between ring roads (never on roads)
   var bCols = [0xc9a882,0xd8ccb8,0xa6b5c4,0xc7826b,0x97b39b,0xd4c29a];
   var bands = [
-    { r: 345,  count: 14, offset: 0.10 },
-    { r: 640,  count: 22, offset: 0.22 },
-    { r: 1015, count: 28, offset: 0.34 },
-    { r: 1490, count: 26, offset: 0.16 },
-    { r: 2010, count: 18, offset: 0.48 }
+    { r: 375,  count: 14, offset: Math.PI/16 },
+    { r: 690,  count: 22, offset: Math.PI/16 },
+    { r: 1085, count: 28, offset: Math.PI/16 },
+    { r: 1580, count: 26, offset: Math.PI/16 },
+    { r: 2115, count: 18, offset: Math.PI/16 }
   ];
   var idx = 0;
   bands.forEach(function(band, bi){
     for(var k=0; k<band.count && idx<DISTRICT_NAMES.length; k++, idx++){
       var angle = band.offset + (k / band.count) * Math.PI * 2;
       var dx = Math.cos(angle) * band.r, dz = Math.sin(angle) * band.r;
+      if(!isClearOfRoads(dx, dz, 16)) continue;
       var name = DISTRICT_NAMES[idx];
       places.push({ name: name, type: 'district', x: dx, z: dz, ring: bi+1 });
-      box(98, 0.18, 76, 0xd9d2c5, dx, 0.05, dz);
-      sign(name, '#233142', '#ffd35a', dx, 34, dz, 44);
+      var grp = new THREE.Group();
+      grp.position.set(dx, 0, dz);
+      grp.rotation.y = -angle + Math.PI/2;
+      box(88, 0.2, 62, 0xd9d2c5, 0, 0.1, 0, grp);
+      sign(name, '#233142', '#ffd35a', 0, 32, 0, 42, grp);
       for(var b=0; b<6; b++){
-        var ox = ((b%3)-1) * 28, oz = (b<3 ? -18 : 18);
-        var bh = 14 + ((idx + b) % 5) * 6.5;
-        box(18, bh, 16, bCols[(idx+b)%bCols.length], dx+ox, bh/2, dz+oz);
+        var ox = ((b%3)-1) * 24, oz = (b<3 ? -16 : 16);
+        var bh = 12 + ((idx + b) % 4) * 5.5;
+        box(15, bh, 13, bCols[(idx+b)%bCols.length], ox, bh/2, oz, grp);
       }
+      scene.add(grp);
     }
   });
   var districtCount = places.filter(function(p){ return p.type==='district'; }).length;
   $('distTitle').textContent = '🏘️ ' + districtCount + ' گەڕەک و ١٦ شەقام';
 
-  // Trees
+  // Trees strictly outside roads & district pads
   var tg = new THREE.CylinderGeometry(0.45,0.75,6), cg = new THREE.SphereGeometry(4.8,8,6), tm = M(0x6b4a2b), gm = M(0x2fa84f);
-  for(var ti=0; ti<520; ti++){
-    var ta = R()*Math.PI*2, tr = 250 + R()*1750;
-    var onRoad = RING_SPECS.some(function(sp){
-      var low = sp.service ? (sp.rIn - sp.bufW - sp.srvW - 18) : (sp.rIn - 18);
-      return tr >= low && tr <= sp.outerEdge + 18;
-    });
-    if(onRoad) continue;
+  for(var ti=0; ti<480; ti++){
+    var ta = R()*Math.PI*2, tr = 270 + R()*1900;
     var tx = Math.cos(ta)*tr, tz = Math.sin(ta)*tr;
-    if(places.some(function(p){ return Math.hypot(p.x-tx, p.z-tz)<78; })) continue;
+    if(!isClearOfRoads(tx, tz, 18)) continue;
+    if(places.some(function(p){ return p.type==='district' && Math.hypot(p.x-tx, p.z-tz)<68; })) continue;
     var tt = new THREE.Mesh(tg, tm); tt.position.set(tx,3,tz);
     var tc = new THREE.Mesh(cg, gm); tc.position.set(tx,9.5,tz); tc.scale.setScalar(0.85+R()*0.95);
     scene.add(tt, tc);
@@ -344,10 +358,10 @@ window.startGame = function(){
   var RA = limb(1.3,4.2,0.52,1.8,SU,SK);
   box(1.9,2.3,1.0,SU,0,3.2,0,pl);
   ball(0.75,SK,0,5.2,0,pl);
-  pl.position.set(0,0,265);
+  pl.position.set(0,0,285);
   scene.add(pl);
 
-  // Cars
+  // Cars on exact lanes
   var cars = [];
   var carCols = [0xc8ccd0,0x1f3c88,0xf5c518,0xc0262c,0x2e7d32,0xeeeeee,0x455a64,0xd84315,0x6a1b9a,0x00838f,0x0277bd,0xad1457];
   RING_SPECS.forEach(function(sp, ri){
@@ -358,7 +372,7 @@ window.startGame = function(){
         box(10,2.0,4.8,carCols[(ci+li*3)%carCols.length],0,2.0,0,g);
         box(5.2,1.5,4.1,0x22303f,-0.4,3.6,0,g);
         scene.add(g);
-        cars.push({m:g, rad:sp.r + off, angle:(ci/8)*Math.PI*2 + li*0.25, dir:off<0?1:-1, sp:0.075+ri*0.01, v:0});
+        cars.push({m:g, rad:sp.r + off, y:0.25+ri*0.01, angle:(ci/8)*Math.PI*2 + li*0.25, dir:off<0?1:-1, sp:0.075+ri*0.01, v:0});
       }
     });
     if(sp.service){
@@ -369,13 +383,13 @@ window.startGame = function(){
           box(8.8,1.8,4.3,0xd9e1e8,0,1.8,0,sg);
           box(4.6,1.3,3.7,0x263238,-0.3,3.2,0,sg);
           scene.add(sg);
-          cars.push({m:sg, rad:sr, angle:(k/5)*Math.PI*2 + si*0.5, dir:si===0?1:-1, sp:0.05, v:0});
+          cars.push({m:sg, rad:sr, y:0.25+ri*0.01, angle:(k/5)*Math.PI*2 + si*0.5, dir:si===0?1:-1, sp:0.05, v:0});
         }
       });
     }
   });
 
-  // Modal with tabs (all / district / street)
+  // Modal with tabs
   var activeMode = 'all';
   function renderList(filter){
     var q = (filter || '').trim().toLowerCase();
@@ -389,7 +403,7 @@ window.startGame = function(){
       btn.style.cssText = 'text-align:right;padding:9px 11px;border-radius:12px';
       btn.textContent = (p.type === 'street' ? '🛣️ ' : '📍 ') + p.name;
       btn.onclick = function(){
-        pl.position.set(p.x, 0, p.z + 58);
+        pl.position.set(p.x, 0, p.z + 45);
         $('distModal').style.display = 'none';
         toast('گواسترایەوە بۆ ' + p.name);
       };
@@ -438,7 +452,7 @@ window.startGame = function(){
   $('zi').onclick = function(){ zm = Math.max(0.5, Math.min(52, zm - 1.2)); };
   $('zo').onclick = function(){ zm = Math.max(0.5, Math.min(52, zm + 1.2)); };
   $('drv').onclick = function(){ driving = !driving; $('drv').textContent = driving ? '🚶 دابەزین' : '🚗 سیارە'; };
-  $('hlp').onclick = function(){ toast(districtCount + ' گەڕەک + ' + RADIAL_NAMES.length + ' شەقامی هەولێر'); };
+  $('hlp').onclick = function(){ toast('بێ گلیچ · گەڕەکەکان لە دەرەوەی شەقام'); };
 
   var mm = $('minimap'), mmCtx = mm.getContext('2d');
   function drawMinimap(){
@@ -448,7 +462,7 @@ window.startGame = function(){
     mmCtx.beginPath(); mmCtx.arc(cx,cy,mm.width/2-2,0,Math.PI*2); mmCtx.fill();
     RADIAL_ANGLES.forEach(function(a){
       mmCtx.strokeStyle = 'rgba(255,255,255,0.28)'; mmCtx.lineWidth = 1;
-      mmCtx.beginPath(); mmCtx.moveTo(cx,cy); mmCtx.lineTo(cx+Math.cos(a)*2090*sc, cy+Math.sin(a)*2090*sc); mmCtx.stroke();
+      mmCtx.beginPath(); mmCtx.moveTo(cx,cy); mmCtx.lineTo(cx+Math.cos(a)*2185*sc, cy+Math.sin(a)*2185*sc); mmCtx.stroke();
     });
     RING_SPECS.forEach(function(sp, ri){
       mmCtx.strokeStyle = ri >= 3 ? '#ffd35a' : 'rgba(220,230,240,0.75)';
@@ -515,7 +529,7 @@ window.startGame = function(){
       var nearRed = trafficLights.some(function(tl){ return tl.state < 2 && Math.hypot(tl.x-cx, tl.z-cz) < 62; });
       c.v += ((nearRed ? 0 : c.sp) - c.v) * Math.min(1, dt*4);
       c.angle += c.dir * c.v * dt;
-      c.m.position.set(Math.cos(c.angle)*c.rad, 0, Math.sin(c.angle)*c.rad);
+      c.m.position.set(Math.cos(c.angle)*c.rad, c.y, Math.sin(c.angle)*c.rad);
       c.m.rotation.y = -c.angle + (c.dir > 0 ? 0 : Math.PI);
     });
 
