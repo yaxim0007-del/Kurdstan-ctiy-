@@ -2,7 +2,7 @@
 <html lang="ckb" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>Kurdistan City — Auto Headlights, Follow-Cam & Two-Finger Zoom</title>
+<title>Kurdistan City — Fountain, Qaysari & Citadel</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:Tahoma,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -11,13 +11,11 @@ canvas{display:block}
 .hud::-webkit-scrollbar{display:none}
 .p{background:rgba(20,25,34,.9);color:#fff;border-radius:18px;padding:6px 10px;font-weight:bold;font-size:12px;white-space:nowrap;border:0;font-family:inherit;cursor:pointer;flex:0 0 auto}
 .gold{color:#ffd35a}
-#goal{position:fixed;top:calc(52px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:95%;text-align:center;z-index:10;font-size:12px}
-#toast{position:fixed;top:40%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.86);color:#fff;padding:10px 18px;border-radius:14px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;z-index:30}
 #errBox{display:none;position:fixed;left:10px;right:10px;top:150px;background:rgba(160,20,20,.95);color:#fff;padding:12px;border-radius:12px;font-size:13px;direction:ltr;text-align:left;z-index:99;max-height:140px;overflow:auto;word-break:break-word}
 #act{position:fixed;right:16px;bottom:calc(40px + env(safe-area-inset-bottom,0px));background:#f7d070;color:#222;border:0;border-radius:28px;padding:14px 22px;font-size:17px;font-weight:bold;box-shadow:0 5px 0 #b99a3e;display:none;font-family:inherit;cursor:pointer;z-index:12}
 #joy{position:fixed;left:24px;bottom:calc(40px + env(safe-area-inset-bottom,0px));width:120px;height:120px;border-radius:50%;border:3px solid rgba(255,255,255,.65);background:rgba(255,255,255,.14);z-index:12}
 #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.9)}
-#minimap{position:fixed;left:14px;top:calc(94px + env(safe-area-inset-top,0px));width:142px;height:142px;border-radius:50%;background:rgba(20,26,34,.92);border:2px solid rgba(255,211,90,.85);z-index:8}
+#minimap{position:fixed;left:14px;top:calc(62px + env(safe-area-inset-top,0px));width:142px;height:142px;border-radius:50%;background:rgba(20,26,34,.92);border:2px solid rgba(255,211,90,.85);z-index:8}
 #distModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.68);z-index:40;align-items:center;justify-content:center;padding:16px}
 #distCard{background:#181f2a;color:#fff;border-radius:18px;padding:14px;width:100%;max-width:540px;max-height:85vh;display:flex;flex-direction:column;gap:10px;border:1px solid rgba(255,211,90,.42)}
 #distSearch{padding:10px 12px;border-radius:12px;border:0;font-family:inherit;font-size:14px;background:#273142;color:#fff;outline:none}
@@ -40,13 +38,11 @@ canvas{display:block}
   <button class="p" id="rstCam">📐</button>
   <button class="p" id="hlp">📖</button>
 </div>
-<div class="p" id="goal">🎯 هەولێری گەورە — Headlights + Follow-Cam + دوو پەنجە زۆم</div>
 <canvas id="minimap" width="142" height="142"></canvas>
 <div style="position:fixed;right:12px;top:45%;display:flex;flex-direction:column;gap:8px;z-index:10">
   <button class="p" id="zi" style="font-size:20px">➕</button>
   <button class="p" id="zo" style="font-size:20px">➖</button>
 </div>
-<div id="toast"></div>
 <div id="errBox"></div>
 <button id="drv" style="position:fixed;right:16px;bottom:calc(120px + env(safe-area-inset-bottom,0px));background:#2a7de1;color:#fff;border:0;border-radius:24px;padding:10px 16px;font-size:15px;font-weight:bold;font-family:inherit;z-index:12">🚗 سیارە</button>
 <button id="act"></button>
@@ -225,6 +221,7 @@ window.startGame = function(){
 
   var trafficLights = [];
   var places = [];
+  var fountainJets = [];
   var MAX_RADIUS = 4300;
   var ground = box(36000, 0.2, 36000, 0x8fd65c, 0, -0.4, 0);
 
@@ -310,7 +307,66 @@ window.startGame = function(){
     h.rotation.y = -a;
   }
   addPoleSign('قەڵای هەولێر','#7a4b24','#ffd35a',0,42,0,62);
-  places.push({ name: 'قەڵای هەولێر', type: 'landmark', x: 0, z: 150 });
+  places.push({ name: 'قەڵای هەولێر', type: 'landmark', x: 0, z: 100 });
+
+  // نافۆرەی هەولێر لە بەردەم قەڵا
+  function addErbilFountain(x, z){
+    var fg = new THREE.Group();
+    fg.position.set(x, 0, z);
+    var rim = new THREE.Mesh(new THREE.CylinderGeometry(36, 38, 2.2, 40), M(0xc9c2b5));
+    rim.position.y = 1.1; fg.add(rim);
+    var waterMat = new THREE.MeshLambertMaterial({ color: 0x2898d8, transparent: true, opacity: 0.86 });
+    var water = new THREE.Mesh(new THREE.CylinderGeometry(33, 33, 1.4, 40), waterMat);
+    water.position.y = 1.45; fg.add(water);
+    var midRim = new THREE.Mesh(new THREE.CylinderGeometry(12, 13.5, 5.2, 28), M(0xd8d0c2));
+    midRim.position.y = 2.6; fg.add(midRim);
+    var tip = new THREE.Mesh(new THREE.ConeGeometry(4.5, 9.5, 18), M(0xe6dfd3));
+    tip.position.y = 8.8; fg.add(tip);
+    var jetMat = new THREE.MeshBasicMaterial({ color: 0xdff6ff, transparent: true, opacity: 0.78 });
+    for(var j=0; j<16; j++){
+      var ja = (j/16)*Math.PI*2;
+      var jet = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.85, 9.5, 8), jetMat);
+      jet.position.set(Math.cos(ja)*14, 5.6, Math.sin(ja)*14);
+      jet.rotation.z = -Math.cos(ja)*0.42;
+      jet.rotation.x = Math.sin(ja)*0.42;
+      fg.add(jet);
+      fountainJets.push({ m: jet, baseY: 5.6, phase: j*0.45 });
+    }
+    var centerJet = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 1.5, 15, 10), jetMat);
+    centerJet.position.y = 14.5;
+    fg.add(centerJet);
+    fountainJets.push({ m: centerJet, baseY: 14.5, phase: 0 });
+    addPoleSign('نافۆرەی هەولێر','#0f4c81','#ffd35a',0,22,0,46,fg);
+    scene.add(fg);
+    places.push({ name: 'نافۆرەی هەولێر', type: 'landmark', x: x, z: z+42 });
+  }
+
+  // بازاڕی قەیسەری لە لای قەڵا
+  function addQaysariNearCitadel(x, z){
+    var qg = new THREE.Group();
+    qg.position.set(x, 0, z);
+    box(118, 0.45, 66, 0xcab99b, 0, 0.22, 0, qg);
+    box(92, 0.55, 16, 0x8f795d, 0, 0.3, 0, qg);
+    // دوو ڕیز دوکانی قەیسەری لە هەردوو لای ڕێڕەو
+    for(var s=-2; s<=2; s++){
+      var sx = s * 22;
+      box(17, 9.2, 13, 0xb88b5a, sx, 4.6, -18, qg);
+      box(18.5, 1.4, 14.5, 0x5c3c24, sx, 9.9, -18, qg);
+      box(17, 9.2, 13, 0xb88b5a, sx, 4.6,  18, qg);
+      box(18.5, 1.4, 14.5, 0x5c3c24, sx, 9.9,  18, qg);
+    }
+    // سەقفی کەوانەیی/تاقی ڕێڕەوی قەیسەری
+    box(114, 2.2, 24, 0x7c5534, 0, 12.2, 0, qg);
+    [-54, -18, 18, 54].forEach(function(px){
+      box(4.2, 12.2, 24, 0x6b472b, px, 6.1, 0, qg);
+    });
+    addPoleSign('بازاڕی قەیسەری','#6b3e1e','#ffd35a',0,18,0,58,qg);
+    scene.add(qg);
+    places.push({ name: 'بازاڕی قەیسەری', type: 'landmark', x: x, z: z+42 });
+  }
+
+  addErbilFountain(0, 148);
+  addQaysariNearCitadel(0, 228);
 
   RING_SPECS.forEach(function(sp, ri){
     var halfCar = (sp.lanes * sp.laneW) / 2 + sp.medW / 2;
@@ -363,7 +419,7 @@ window.startGame = function(){
 
   function isClearOfRoads(x, z, pad){
     var r = Math.hypot(x, z);
-    if(r < 190) return false;
+    if(r < 275) return false;
     for(var i=0; i<RING_SPECS.length; i++){
       var sp = RING_SPECS[i];
       if(r >= sp.innerEdge - pad && r <= sp.outerEdge + pad) return false;
@@ -484,7 +540,6 @@ window.startGame = function(){
   addMosque('مزگەوتی گەورەی سەیداوە', -940, 240, 0x2d6a4f);
   addMall('فامیلی مۆڵ', 1480, 280, 0x9cb3c9);
   addMall('ماجدی مۆڵ', -1480, 320, 0xc7b299);
-  addMall('بازاڕی قەیسەری', 340, 420, 0xb88b5a);
   addMall('ئیمپریال مۆڵ', 2160, -420, 0x8ea4b8);
   addStadium('یاریگای فرانسۆ هەریری', -2160, -440);
   addApartmentComplex('شوقەکانی ناز سیتی', 940, -620, 0xc8d4e0);
@@ -558,7 +613,7 @@ window.startGame = function(){
   var RA = limb(1.3,4.2,0.52,1.8,SU,SK);
   box(1.9,2.3,1.0,SU,0,3.2,0,pl);
   ball(0.75,SK,0,5.2,0,pl);
-  pl.position.set(0,0,360);
+  pl.position.set(0,0,260);
   scene.add(pl);
 
   var playerCar = addCleanCar(0x1f3c88, 1.35, true);
@@ -605,9 +660,8 @@ window.startGame = function(){
       var icon = p.type === 'street' ? '🛣️ ' : (p.type === 'landmark' ? '🏛️ ' : '📍 ');
       btn.textContent = icon + p.name;
       btn.onclick = function(){
-        pl.position.set(p.x, 0, p.z + 55);
+        pl.position.set(p.x, 0, p.z + 45);
         $('distModal').style.display = 'none';
-        toast('گواسترایەوە بۆ ' + p.name);
       };
       list.appendChild(btn);
     });
@@ -630,10 +684,6 @@ window.startGame = function(){
   var camPos = new THREE.Vector3(0, 120, 480);
   var headlightsOn = false;
 
-  function toast(t){
-    var e = $('toast'); e.textContent = t; e.style.opacity = 1;
-    clearTimeout(toast.t); toast.t = setTimeout(function(){ e.style.opacity = 0; }, 1900);
-  }
   function setZoom(val){ zm = Math.max(0.5, Math.min(72, val)); }
   function setPitch(val){ camPitch = Math.max(0.32, Math.min(1.85, val)); }
 
@@ -652,7 +702,7 @@ window.startGame = function(){
   joy.addEventListener('touchmove', function(e){ e.preventDefault(); e.stopPropagation(); jm(e); }, { passive: false });
   joy.addEventListener('touchend', function(e){ e.stopPropagation(); jx = jy = 0; kn.style.left = kn.style.top = '35px'; });
 
-  var pinchDist = null, pinchMidY = null, lastCamX = null, toastThrottle = 0;
+  var pinchDist = null, pinchMidY = null, lastCamX = null;
   function getTouchDist(touches){
     return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY);
   }
@@ -685,11 +735,6 @@ window.startGame = function(){
         setPitch(camPitch + (midY - pinchMidY) * 0.0055);
         pinchMidY = midY;
       }
-      var now = performance.now();
-      if(now - toastThrottle > 450){
-        toastThrottle = now;
-        toast('زۆم: ' + zm.toFixed(1) + 'x · گۆشە: ' + Math.round(camPitch*55) + '°');
-      }
     } else if(e.touches.length === 1 && lastCamX !== null && jid === null){
       camYaw -= (e.touches[0].clientX - lastCamX) * 0.006;
       lastCamX = e.touches[0].clientX;
@@ -712,9 +757,9 @@ window.startGame = function(){
 
   $('wt').onclick = function(){ wea = (wea + 1) % 3; };
   $('dn').onclick = function(){ time = (time + 0.5) % 1; };
-  $('zi').onclick = function(){ setZoom(zm - 1.4); toast('زۆم: ' + zm.toFixed(1) + 'x'); };
-  $('zo').onclick = function(){ setZoom(zm + 1.4); toast('زۆم: ' + zm.toFixed(1) + 'x'); };
-  $('rstCam').onclick = function(){ zm = driving ? 1.3 : 3.4; camPitch = driving ? 0.75 : 1.0; camYaw = 0; toast('کامێرا ڕێک خرایەوە'); };
+  $('zi').onclick = function(){ setZoom(zm - 1.4); };
+  $('zo').onclick = function(){ setZoom(zm + 1.4); };
+  $('rstCam').onclick = function(){ zm = driving ? 1.3 : 3.4; camPitch = driving ? 0.75 : 1.0; camYaw = 0; };
   $('drv').onclick = function(){
     driving = !driving;
     $('drv').textContent = driving ? '🚶 دابەزین' : '🚗 سیارە';
@@ -725,13 +770,12 @@ window.startGame = function(){
       playerCar.rotation.y = pl.rotation.y;
       zm = 1.3;
       camPitch = 0.75;
-      toast('دیمەنی شوێنکەوتنی سیارە چالاک بوو');
     } else {
       zm = 3.4;
       camPitch = 1.0;
     }
   };
-  $('hlp').onclick = function(){ toast('Auto Headlights + Follow-Cam + دوو پەنجە زۆم'); };
+  $('hlp').onclick = function(){ $('dBtn').click(); };
 
   var mm = $('minimap'), mmCtx = mm.getContext('2d');
   function drawMinimap(){
@@ -809,17 +853,20 @@ window.startGame = function(){
     $('wt').textContent = ['☀️','🌧️','❄️'][wea];
     $('dn').textContent = dl > 0.5 ? '🌞' : '🌙';
 
-    // Auto headlights at night / low light
     var shouldLight = dl < 0.45;
     if(shouldLight !== headlightsOn){
       headlightsOn = shouldLight;
-      if(driving) toast(headlightsOn ? '💡 گڵۆپی پێشەوەی سیارە بە خۆکار هەڵکرا' : '☀️ گڵۆپی پێشەوە کوژایەوە');
     }
     if(playerCar.userData.headSpot){
       playerCar.userData.headSpot.intensity = headlightsOn ? 4.5 : 0;
       playerCar.userData.hlMat.color.setHex(headlightsOn ? 0xfff7cc : 0xd9d2a3);
       playerCar.userData.tlMat.color.setHex(headlightsOn ? 0xff1e1e : 0x4a0808);
     }
+
+    var nowSec = performance.now() * 0.004;
+    fountainJets.forEach(function(fj){
+      fj.m.scale.y = 0.8 + Math.sin(nowSec + fj.phase) * 0.25;
+    });
 
     tlTimer += dt;
     var basePhase = Math.floor(tlTimer/6) % 3;
@@ -850,7 +897,7 @@ window.startGame = function(){
       var icon = nearPlace.type==='street' ? '🛣️ ' : (nearPlace.type==='landmark' ? '🏛️ ' : '📍 ');
       act.textContent = icon + nearPlace.name;
       act.style.display = 'block';
-      act.onclick = function(){ toast('بەخێربێیت بۆ ' + nearPlace.name); };
+      act.onclick = function(){ $('dBtn').click(); };
     } else {
       act.style.display = 'none';
     }
