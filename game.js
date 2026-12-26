@@ -50,7 +50,7 @@ window.startGame = function(){
   syncHud();
 
   var districtCount = ctx.places.filter(function(p){ return p.type === 'district'; }).length;
-  setText('distTitle', '🏘️ ' + districtCount + ' گەڕەک · فڕۆکەخانە و پاڵاوگە');
+  setText('distTitle', '🏘️ ' + districtCount + ' گەڕەک · تاوەر، مۆڵ و شار');
 
   var activeMode = 'all', carSpeed = 0, carYaw = 0, driving = false, wph = 0;
 
@@ -109,7 +109,7 @@ window.startGame = function(){
 
   var jx = 0, jy = 0, keys = {}, jid = null, joy = $('joy'), kn = $('knob');
   var time = 0.3, wea = 0, zm = 3.6, targetZoom = 3.6, camYaw = 0, camPitch = 0.88, targetPitch = 0.88, tlTimer = 0, headlightsOn = false;
-  var startPos = ctx.pl ? ctx.pl.position : new THREE.Vector3(0, 0, 225);
+  var startPos = ctx.pl ? ctx.pl.position : new THREE.Vector3(0, 0, 260);
   var camPos = new THREE.Vector3(startPos.x, 45, startPos.z + 140);
 
   function getVehicleMode(){
@@ -370,7 +370,7 @@ window.startGame = function(){
       if(ctx.playerPlane) ctx.playerPlane.visible = false;
       pl.position.y = 0;
       if(Math.hypot(pl.position.x, pl.position.z) > ctx.MAX_RADIUS){
-        pl.position.set(0, 0, 225);
+        pl.position.set(0, 0, 260);
       }
       if(typeof ctx.collideCitadelAndWalls === 'function'){
         var safeWalk = ctx.collideCitadelAndWalls(pl.position.x, pl.position.z, pl.position.x, pl.position.z, 2);
@@ -512,7 +512,7 @@ window.startGame = function(){
     }
 
     if(mm && mmCtx){
-      var cx = mm.width / 2, cy = mm.height / 2, sc = (mm.width / 2 - 6) / (ctx.MAX_RADIUS || 7200);
+      var cx = mm.width / 2, cy = mm.height / 2, sc = (mm.width / 2 - 6) / (ctx.MAX_RADIUS || 7800);
       mmCtx.clearRect(0, 0, mm.width, mm.height);
       mmCtx.fillStyle = 'rgba(36,76,48,0.88)';
       mmCtx.beginPath();
