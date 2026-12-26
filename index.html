@@ -2,7 +2,7 @@
 <html lang="ckb" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>Kurdistan City — Smooth Car Physics, Mega Airport & Refinery</title>
+<title>Kurdistan City — Erbil Districts, Towers, Airport & Refinery</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -51,10 +51,10 @@
     <div class="tabs">
       <button class="tab active" data-mode="all">هەمووی</button>
       <button class="tab" data-mode="district">گەڕەکەکان</button>
-      <button class="tab" data-mode="landmark">مۆڵ و خزمەتگوزاری</button>
+      <button class="tab" data-mode="landmark">مۆڵ و تاوەر و شار</button>
       <button class="tab" data-mode="street">شەقامەکان</button>
     </div>
-    <input id="distSearch" type="text" placeholder="گەڕان بۆ گەڕەک، فڕۆکەخانە، پاڵاوگە، قەیسەری، یاریگا...">
+    <input id="distSearch" type="text" placeholder="گەڕان بۆ گەڕەک، تاوەر، مۆڵ، فڕۆکەخانە، پاڵاوگە، شار...">
     <div id="distList"></div>
   </div>
 </div>
@@ -82,8 +82,8 @@ window.onerror = function(msg, src, line){
 };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=function(){if(window.startGame)window.startGame()};s.onerror=function(){window.showErr('Three.js بار نەبوو — پەیوەندیی ئینتەرنێت بپشکنە')};document.head.appendChild(s)"></script>
-<script src="world.js" defer></script>
-<script src="entities.js" defer></script>
-<script src="game.js" defer></script>
+<script src="world.js"></script>
+<script src="entities.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
