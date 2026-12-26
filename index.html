@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Kurdistan City — Smooth Car Physics, Mega Airport & Refinery</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="hud">
+  <div class="p gold" id="gd">🪙 0</div>
+  <div class="p gold" id="m">💰 50,000</div>
+  <div class="p" id="pop">👤 0 / 0</div>
+  <div class="p" id="hp">❤️ 100</div>
+  <div class="p" id="bl">🏢 0</div>
+  <button class="p" id="dBtn">🏘️ گەڕەک و شوێن</button>
+  <button class="p" id="dn">🌞</button>
+  <button class="p" id="wt">☀️</button>
+  <button class="p" id="rstCam">📐</button>
+  <button class="p" id="hlp">📖</button>
+</div>
+<canvas id="minimap" width="142" height="142"></canvas>
+<div style="position:fixed;right:12px;top:45%;display:flex;flex-direction:column;gap:8px;z-index:10">
+  <button class="p" id="zi" style="font-size:20px">➕</button>
+  <button class="p" id="zo" style="font-size:20px">➖</button>
+</div>
+<div id="errBox"></div>
+<button id="drv" style="position:fixed;right:16px;bottom:calc(120px + env(safe-area-inset-bottom,0px));background:#2a7de1;color:#fff;border:0;border-radius:24px;padding:10px 16px;font-size:15px;font-weight:bold;font-family:inherit;z-index:12">🚗 سیارە</button>
+<button id="act"></button>
+<div id="joy"><div id="knob"></div></div>
+
+<div id="distModal">
+  <div id="distCard">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong style="color:#ffd35a;font-size:16px" id="distTitle">🏘️ هەولێر</strong>
+      <button class="p" id="distClose" style="background:#a33">✖</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-mode="all">هەمووی</button>
+      <button class="tab" data-mode="district">گەڕەکەکان</button>
+      <button class="tab" data-mode="landmark">مۆڵ و خزمەتگوزاری</button>
+      <button class="tab" data-mode="street">شەقامەکان</button>
+    </div>
+    <input id="distSearch" type="text" placeholder="گەڕان بۆ گەڕەک، فڕۆکەخانە، پاڵاوگە، قەیسەری، یاریگا...">
+    <div id="distList"></div>
+  </div>
+</div>
+
+<div id="shopModal">
+  <div id="shopCard">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong style="color:#ffd35a;font-size:16px">🛍️ بازاڕی قەیسەری — کڕینی شت</strong>
+      <button class="p" id="shopClose" style="background:#a33">✖</button>
+    </div>
+    <div class="shopRow"><span>🧥 کڵاشی کوردی و عەبا</span><button class="p gold" onclick="buyItem(2500,5)">کڕین (2,500)</button></div>
+    <div class="shopRow"><span>🍯 هەنگوین و خواردنی خۆماڵی</span><button class="p gold" onclick="buyItem(1200,15)">کڕین (1,200)</button></div>
+    <div class="shopRow"><span>💍 زێڕ و خشڵی هەولێر</span><button class="p gold" onclick="buyItem(9000,25)">کڕین (9,000)</button></div>
+    <div class="shopRow"><span>🫖 چا و شیرینی قەیسەری</span><button class="p gold" onclick="buyItem(800,10)">کڕین (800)</button></div>
+  </div>
+</div>
+
+<script>
+window.showErr = function(msg){
+  var b = document.getElementById('errBox');
+  if(b){ b.style.display = 'block'; b.textContent = msg; }
+};
+window.onerror = function(msg, src, line){
+  window.showErr(msg + ' (line ' + line + ')');
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=function(){if(window.startGame)window.startGame()};s.onerror=function(){window.showErr('Three.js بار نەبوو — پەیوەندیی ئینتەرنێت بپشکنە')};document.head.appendChild(s)"></script>
+<script src="world.js"></script>
+<script src="entities.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
