@@ -25,6 +25,20 @@
     { name: 'پارکی منارە', type: 'park', x: 1180, z: -480, w: 340, d: 300 }
   ];
 
+  var MODERN_FACILITIES = [
+    { name: 'نەخۆشخانەی هەولێر', type: 'facility', x: -620, z: -960, w: 150, d: 110, h: 78, color: 0x38bdf8 },
+    { name: 'قوتابخانەی سەردەم', type: 'facility', x: 560, z: -920, w: 130, d: 95, h: 48, color: 0xfbbf24 },
+    { name: 'مەلەوانگەی ئۆڵۆمپی', type: 'facility', x: 1480, z: 320, w: 140, d: 90, h: 24, color: 0x06b6d4 },
+    { name: 'جیمی وەرزشی', type: 'facility', x: -1580, z: 180, w: 110, d: 95, h: 32, color: 0xf97316 },
+    { name: 'مارکێتی گەورە', type: 'facility', x: 420, z: 360, w: 145, d: 105, h: 30, color: 0x22c55e }
+  ];
+
+  var ERBIL_CONSULATES = [
+    { name: 'کونسوڵخانەی ئەمریکا', x: -510, z: -320 },
+    { name: 'کونسوڵخانەی بەریتانیا', x: -340, z: -320 },
+    { name: 'کونسوڵخانەی فەرەنسا', x: -425, z: -170 }
+  ];
+
   var ERBIL_AIRPORT = {
     name: 'فڕۆکەخانەی نێودەوڵەتیی هەولێر',
     type: 'airport',
@@ -136,6 +150,36 @@
     });
   }
 
+  function createCitadelAndDiplomacy(ctx, scene){
+    ctx.citadelBounds = { x: 0, z: 0, outerR: 410 };
+    ctx.diplomaticZoneBounds = { x: -420, z: -260, halfW: 220, halfD: 220 };
+
+    var citadel = new THREE.Mesh(
+      new THREE.CylinderGeometry(240, 390, 62, 24),
+      new THREE.MeshStandardMaterial({ color: 0x9a7b56, roughness: 0.92 })
+    );
+    citadel.position.y = 31;
+    citadel.userData = { kind: 'citadel', owned: true };
+    scene.add(citadel);
+    ctx.places.push({ name: 'قەڵای هەولێر', type: 'citadel', x: 0, z: 0 });
+
+    var dipGroup = new THREE.Group();
+    dipGroup.position.set(ctx.diplomaticZoneBounds.x, 0, ctx.diplomaticZoneBounds.z);
+    dipGroup.userData = { kind: 'diplomaticZone', owned: true };
+    ERBIL_CONSULATES.forEach(function(c){
+      var m = new THREE.Mesh(
+        new THREE.BoxGeometry(74, 34, 58),
+        new THREE.MeshStandardMaterial({ color: 0xdbeafe, emissive: 0x1d4ed8, emissiveIntensity: 0.08 })
+      );
+      m.position.set(c.x - ctx.diplomaticZoneBounds.x, 17, c.z - ctx.diplomaticZoneBounds.z);
+      m.userData = { kind: 'consulate', owned: true };
+      dipGroup.add(m);
+      ctx.places.push({ name: c.name, type: 'consulate', x: c.x, z: c.z });
+    });
+    scene.add(dipGroup);
+    ctx.diplomaticZone = dipGroup;
+  }
+
   function createRingHighway(ctx, scene, cfg){
     var g = new THREE.Group();
     g.userData = { kind: cfg.type, name: cfg.name, owned: true, noTrafficLights: true };
@@ -154,8 +198,25 @@
     median.userData = { kind: 'highwayMedian', owned: true };
     g.add(median);
 
-    var lampCount = 64;
+    var dashCount = cfg.segments;
+    var laneOffsets = [-22, -10.5, 10.5, 22];
     var dummy = new THREE.Object3D();
+    var dashes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.75, 0.18, 12), new THREE.MeshBasicMaterial({ color: 0xf1f5f9 }), dashCount * laneOffsets.length);
+    var di = 0;
+    for(var i = 0; i < dashCount; i++){
+      var ang = (i / dashCount) * Math.PI * 2;
+      for(var lo = 0; lo < laneOffsets.length; lo++){
+        var r = cfg.radius + laneOffsets[lo];
+        dummy.position.set(Math.cos(ang) * r, 0.48, Math.sin(ang) * r);
+        dummy.rotation.set(0, -ang + Math.PI * 0.5, 0);
+        dummy.updateMatrix();
+        dashes.setMatrixAt(di++, dummy.matrix);
+      }
+    }
+    dashes.userData = { kind: 'highwayDashes', owned: true };
+    g.add(dashes);
+
+    var lampCount = 64;
     var poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.45, 0.65, 16, 8), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6 }), lampCount);
     var bulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(4.2, 0.85, 1.4), new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfde68a, emissiveIntensity: 0.18 }), lampCount);
     for(var li = 0; li < lampCount; li++){
@@ -196,6 +257,24 @@
     ctx.places.push({ name: cfg.name, type: cfg.type, x: cfg.x, z: cfg.z });
   }
 
+  function createFacilities(ctx, scene, list){
+    var g = new THREE.Group();
+    g.userData = { kind: 'facilitiesGroup', owned: true };
+    list.forEach(function(f){
+      snapClearOfRoads(ctx, f, Math.max(f.w, f.d) * 0.6);
+      var b = new THREE.Mesh(
+        new THREE.BoxGeometry(f.w, f.h, f.d),
+        new THREE.MeshStandardMaterial({ color: f.color, emissive: f.color, emissiveIntensity: 0.08, roughness: 0.5 })
+      );
+      b.position.set(f.x, f.h * 0.5, f.z);
+      b.userData = { kind: 'facility', name: f.name, owned: true };
+      g.add(b);
+      ctx.places.push({ name: f.name, type: f.type, x: f.x, z: f.z });
+    });
+    scene.add(g);
+    ctx.facilitiesGroup = g;
+  }
+
   function createAutoMarket(ctx, scene, cfg){
     snapClearOfRoads(ctx, cfg, Math.max(cfg.yardW, cfg.yardD) * 0.55);
     var g = new THREE.Group();
@@ -232,9 +311,26 @@
       }
     }
 
+    // ٥٠٠ سەیارەی نمایش بە InstancedMesh
+    var carCount = cfg.capacity || 500;
+    var carsInst = new THREE.InstancedMesh(new THREE.BoxGeometry(4.6, 1.8, 9.8), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.55, roughness: 0.35 }), carCount);
+    var cDummy = new THREE.Object3D();
+    var cols = 25, rows = Math.ceil(carCount / cols);
+    var idx = 0;
+    for(var r = 0; r < rows && idx < carCount; r++){
+      for(var c = 0; c < cols && idx < carCount; c++){
+        cDummy.position.set(-220 + c * 18.2, 2.3, -12 + r * 14.5);
+        cDummy.rotation.set(0, 0, 0);
+        cDummy.updateMatrix();
+        carsInst.setMatrixAt(idx++, cDummy.matrix);
+      }
+    }
+    carsInst.userData = { kind: 'marketCars', owned: true };
+    g.add(carsInst);
+
     scene.add(g);
     ctx.autoMarket = g;
-    ctx.autoMarketBounds = { x: cfg.x, z: cfg.z, halfW: cfg.yardW * 0.5, halfD: cfg.yardD * 0.5, capacity: cfg.capacity };
+    ctx.autoMarketBounds = { x: cfg.x, z: cfg.z, halfW: cfg.yardW * 0.5, halfD: cfg.yardD * 0.5, capacity: carCount };
     ctx.places.push({ name: cfg.name, type: cfg.type, x: cfg.x, z: cfg.z });
   }
 
@@ -300,15 +396,20 @@
 
     var wallMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.75 });
     var segW = (cfg.yardW - gateHalfW * 2) * 0.5;
-    [
-      new THREE.Mesh(new THREE.BoxGeometry(segW, wallH, wallT), wallMat).translateX(-gateHalfW - segW * 0.5).translateY(wallH * 0.5).translateZ(gateZ),
-      new THREE.Mesh(new THREE.BoxGeometry(segW, wallH, wallT), wallMat).translateX(gateHalfW + segW * 0.5).translateY(wallH * 0.5).translateZ(gateZ),
-      new THREE.Mesh(new THREE.BoxGeometry(cfg.yardW, wallH, wallT), wallMat).translateY(wallH * 0.5).translateZ(-gateZ),
-      new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, cfg.yardD), wallMat).translateX(-cfg.yardW * 0.5).translateY(wallH * 0.5),
-      new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, cfg.yardD), wallMat).translateX(cfg.yardW * 0.5).translateY(wallH * 0.5)
-    ].forEach(function(w){ w.userData = { kind: 'airportFence', owned: true }; g.add(w); });
+    var w1 = new THREE.Mesh(new THREE.BoxGeometry(segW, wallH, wallT), wallMat); w1.position.set(-gateHalfW - segW * 0.5, wallH * 0.5, gateZ);
+    var w2 = new THREE.Mesh(new THREE.BoxGeometry(segW, wallH, wallT), wallMat); w2.position.set(gateHalfW + segW * 0.5, wallH * 0.5, gateZ);
+    var w3 = new THREE.Mesh(new THREE.BoxGeometry(cfg.yardW, wallH, wallT), wallMat); w3.position.set(0, wallH * 0.5, -gateZ);
+    var w4 = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, cfg.yardD), wallMat); w4.position.set(-cfg.yardW * 0.5, wallH * 0.5, 0);
+    var w5 = new THREE.Mesh(new THREE.BoxGeometry(wallT, wallH, cfg.yardD), wallMat); w5.position.set(cfg.yardW * 0.5, wallH * 0.5, 0);
+    [w1, w2, w3, w4, w5].forEach(function(w){ w.userData = { kind: 'airportFence', owned: true }; g.add(w); });
 
-    // پڕۆژەکتۆری سووڕاوەی تاوەر
+    // پڕۆژەکتۆری سووڕاوەی تاوەر + ڕووناکیی ڕێڕەو
+    var beaconMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.35 });
+    var beacon = new THREE.Mesh(new THREE.SphereGeometry(5, 10, 8), beaconMat);
+    beacon.position.set(170, 141, cfg.yardD * 0.18);
+    beacon.userData = { kind: 'airportLight', owned: true };
+    g.add(beacon);
+
     var beamGeo = new THREE.ConeGeometry(42, 260, 14, 1, true);
     beamGeo.translate(0, -130, 0);
     beamGeo.rotateX(Math.PI * 0.5);
@@ -321,7 +422,20 @@
     var searchCone = new THREE.Mesh(beamGeo, searchMat);
     searchCone.rotation.set(0.26, 0, 0);
     searchPivot.add(searchCone);
+    searchPivot.userData = { kind: 'airportSearchlight', owned: true };
     g.add(searchPivot);
+
+    // تەیارە و کۆپتەری وەستاو بە InstancedMesh
+    var staticPlanes = new THREE.InstancedMesh(new THREE.BoxGeometry(82, 10, 24), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }), 24);
+    var sDummy = new THREE.Object3D();
+    for(var si = 0; si < 24; si++){
+      sDummy.position.set(-1020 + si * 92, 6.2, cfg.yardD * 0.08 + (si % 2 === 0 ? 35 : -25));
+      sDummy.rotation.set(0, (si % 2 === 0 ? 0.18 : -0.18), 0);
+      sDummy.updateMatrix();
+      staticPlanes.setMatrixAt(si, sDummy.matrix);
+    }
+    staticPlanes.userData = { kind: 'airportStaticPlane', owned: true };
+    g.add(staticPlanes);
 
     // تەیارە و کۆپتەری چالاک
     function makeJet(hex){
@@ -350,8 +464,8 @@
       { mesh: makeCopter(0xf59e0b), phase: 0.15, speed: 0.25, padX: 520, padZ: cfg.yardD * 0.34 },
       { mesh: makeCopter(0x16a34a), phase: 0.65, speed: 0.23, padX: 840, padZ: cfg.yardD * 0.34 }
     ];
-    jets.forEach(function(j){ g.add(j.mesh); });
-    copters.forEach(function(c){ g.add(c.mesh); });
+    jets.forEach(function(j){ j.mesh.userData = { kind: 'airportActiveJet', owned: true }; g.add(j.mesh); });
+    copters.forEach(function(c){ c.mesh.userData = { kind: 'airportActiveCopter', owned: true }; g.add(c.mesh); });
 
     scene.add(g);
     ctx.airport = g;
@@ -364,9 +478,7 @@
 
   function buildErbilWorld(ctx, scene){
     ctx.places = [];
-    ctx.diplomaticZoneBounds = ctx.diplomaticZoneBounds || { x: -420, z: -260, halfW: 220, halfD: 220 };
 
-    // زەویی سەرەکیی شار
     var ground = new THREE.Mesh(
       new THREE.PlaneGeometry(16000, 16000),
       new THREE.MeshStandardMaterial({ color: 0x1b232d, roughness: 0.95 })
@@ -376,7 +488,9 @@
     scene.add(ground);
 
     createRingHighway(ctx, scene, RING_HIGHWAY);
+    createCitadelAndDiplomacy(ctx, scene);
     createMegaTower(ctx, scene, Object.assign({}, MEGA_TOWER));
+    createFacilities(ctx, scene, MODERN_FACILITIES.map(function(f){ return Object.assign({}, f); }));
     createAutoMarket(ctx, scene, Object.assign({}, AUTO_MARKET));
     createParks(ctx, scene, ERBIL_PARKS.map(function(p){ return Object.assign({}, p); }));
     createAirport(ctx, scene, Object.assign({}, ERBIL_AIRPORT));
