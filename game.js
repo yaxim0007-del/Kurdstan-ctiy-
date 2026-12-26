@@ -85,6 +85,10 @@
     dirLight.intensity = ctx.isNight ? 0.18 : 1.25;
   });
 
+  document.getElementById('btnAudit').addEventListener('click', function(){
+    if(typeof window.auditErbilMap === 'function') window.auditErbilMap();
+  });
+
   document.getElementById('btnReset').addEventListener('click', buildScene);
 
   function isOnRingHighway(x, z){
@@ -152,16 +156,22 @@
     if(Math.abs(camera.fov - fov) > 0.1){ camera.fov = fov; camera.updateProjectionMatrix(); }
   }
 
-  function stepWalk(dt){
+  function stepWalk(dt, nowSec){
     syncModeCameraReset('walk');
     var spd = (keys['ShiftLeft'] ? 42 : 22);
     var mx = ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
     var mz = ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0) - ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0);
-    if(mx || mz){
+    var moving = !!(mx || mz);
+    if(moving){
       var ang = Math.atan2(mx, mz);
       ctx.pl.rotation.y = ang;
       ctx.pl.position.x += Math.sin(ang) * spd * dt;
       ctx.pl.position.z += Math.cos(ang) * spd * dt;
+    }
+    if(ctx.limbs){
+      var swing = moving ? Math.sin(nowSec * 10) * 0.65 : 0;
+      ctx.limbs.LL.rotation.x = swing; ctx.limbs.RL.rotation.x = -swing;
+      ctx.limbs.LA.rotation.x = -swing * 0.7; ctx.limbs.RA.rotation.x = swing * 0.7;
     }
     var gy = getParkGroundY(ctx.pl.position.x, ctx.pl.position.z, 0);
     ctx.pl.position.y += (gy - ctx.pl.position.y) * Math.min(1, dt * 14);
@@ -239,21 +249,31 @@
     }
   }
 
+  function cacheGroupLights(group, key){
+    if(!group || ctx[key]) return;
+    var mats = [];
+    group.traverse(function(n){
+      if(n.isMesh && n.material && n.material.emissive && mats.indexOf(n.material) === -1) mats.push(n.material);
+    });
+    ctx[key] = { mats: mats, level: 0 };
+  }
+
   function updateNightLights(dt, nowSec){
     var target = ctx.isNight ? 1 : 0;
-    if(ctx.autoMarket && !ctx._autoMarketLights){
-      var mats = [];
-      ctx.autoMarket.traverse(function(n){
-        if(n.isMesh && n.material && n.material.emissive && mats.indexOf(n.material) === -1) mats.push(n.material);
-      });
-      ctx._autoMarketLights = { mats: mats, level: 0 };
-    }
-    if(ctx._autoMarketLights){
-      var amL = ctx._autoMarketLights;
-      amL.level += (target - amL.level) * Math.min(1, dt * 2.1);
-      var pulse = 0.88 + 0.12 * Math.sin(nowSec * 1.4);
-      amL.mats.forEach(function(m){ m.emissiveIntensity = amL.level * 0.7 * pulse; });
-    }
+    cacheGroupLights(ctx.megaTower, '_megaTowerLights');
+    cacheGroupLights(ctx.facilitiesGroup, '_facilityLights');
+    cacheGroupLights(ctx.autoMarket, '_autoMarketLights');
+    cacheGroupLights(ctx.ringHighway, '_ringHighwayLights');
+    cacheGroupLights(ctx.airport, '_airportLights');
+
+    var pulse = 0.88 + 0.12 * Math.sin(nowSec * 1.4);
+    ['_megaTowerLights', '_facilityLights', '_autoMarketLights', '_ringHighwayLights', '_airportLights'].forEach(function(k){
+      var entry = ctx[k];
+      if(!entry) return;
+      entry.level += (target - entry.level) * Math.min(1, dt * 2.1);
+      entry.mats.forEach(function(m){ m.emissiveIntensity = entry.level * 0.72 * pulse; });
+    });
+
     if(ctx.airportFloodlights){
       var fl = ctx.airportFloodlights;
       fl.level += (target - fl.level) * Math.min(1, dt * 2.2);
@@ -279,13 +299,26 @@
   }
 
   function worldToMm(x, z){
-    var scale = 190 / 9200;
-    return { x: 95 + x * scale, y: 95 + z * scale };
+    var scale = 200 / 9200;
+    return { x: 100 + x * scale, y: 100 + z * scale };
+  }
+
+  function drawBoxMm(b, stroke, label, isNight){
+    if(!b) return;
+    var p0 = worldToMm(b.x - b.halfW, b.z - b.halfD), p1 = worldToMm(b.x + b.halfW, b.z + b.halfD);
+    var x = Math.min(p0.x, p1.x), y = Math.min(p0.y, p1.y);
+    var w = Math.max(4, Math.abs(p1.x - p0.x)), h = Math.max(4, Math.abs(p1.y - p0.y));
+    mmCtx.strokeStyle = stroke; mmCtx.lineWidth = isNight ? 2.0 : 1.2;
+    mmCtx.strokeRect(x, y, w, h);
+    if(isNight && label){
+      mmCtx.fillStyle = stroke; mmCtx.font = 'bold 9px monospace'; mmCtx.textAlign = 'center';
+      mmCtx.fillText(label, x + w * 0.5, Math.max(10, y - 2));
+    }
   }
 
   function drawRadar(){
     if(!mmCtx) return;
-    mmCtx.clearRect(0, 0, 190, 190);
+    mmCtx.clearRect(0, 0, 200, 200);
     var rh = ctx.ringHighwayBounds;
     if(rh){
       var c0 = worldToMm(rh.cx, rh.cz), c1 = worldToMm(rh.cx + rh.radius, rh.cz);
@@ -293,17 +326,21 @@
       mmCtx.lineWidth = 1.6;
       mmCtx.beginPath(); mmCtx.arc(c0.x, c0.y, Math.hypot(c1.x - c0.x, c1.y - c0.y), 0, Math.PI * 2); mmCtx.stroke();
     }
-    var am = ctx.autoMarketBounds;
-    if(am){
-      var a0 = worldToMm(am.x - am.halfW, am.z - am.halfD), a1 = worldToMm(am.x + am.halfW, am.z + am.halfD);
-      mmCtx.strokeStyle = '#facc15'; mmCtx.lineWidth = ctx.isNight ? 2.0 : 1.2;
-      mmCtx.strokeRect(a0.x, a0.y, Math.max(4, a1.x - a0.x), Math.max(4, a1.y - a0.y));
-      if(ctx.isNight){ mmCtx.fillStyle = '#fde047'; mmCtx.font = 'bold 9px monospace'; mmCtx.fillText('AUTO', (a0.x + a1.x) * 0.5, Math.max(10, a0.y - 2)); }
+    drawBoxMm(ctx.diplomaticZoneBounds, '#60a5fa', 'DIP', ctx.isNight);
+    drawBoxMm(ctx.autoMarketBounds, '#facc15', 'AUTO', ctx.isNight);
+    drawBoxMm(ctx.airportBounds, '#38bdf8', 'APT', ctx.isNight);
+    (ctx.parkBounds || []).forEach(function(pb){ drawBoxMm(pb, '#4ade80', '', ctx.isNight); });
+
+    if(ctx.megaTowerBounds){
+      var mp = worldToMm(ctx.megaTowerBounds.x, ctx.megaTowerBounds.z);
+      mmCtx.fillStyle = '#f472b6'; mmCtx.beginPath(); mmCtx.arc(mp.x, mp.y, 3.2, 0, Math.PI * 2); mmCtx.fill();
+      if(ctx.isNight){ mmCtx.fillStyle = '#f472b6'; mmCtx.font = 'bold 9px monospace'; mmCtx.fillText('MEGA', mp.x, mp.y - 5); }
     }
+
     var active = ctx.mode === 'plane' ? ctx.plane : (ctx.mode === 'car' ? ctx.playerCar : ctx.pl);
     if(active){
       var pt = worldToMm(active.position.x, active.position.z);
-      mmCtx.fillStyle = '#38bdf8'; mmCtx.beginPath(); mmCtx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2); mmCtx.fill();
+      mmCtx.fillStyle = '#ffffff'; mmCtx.beginPath(); mmCtx.arc(pt.x, pt.y, 3.8, 0, Math.PI * 2); mmCtx.fill();
     }
   }
 
@@ -315,7 +352,7 @@
 
     if(ctx.mode === 'car') stepCar(dt);
     else if(ctx.mode === 'plane') stepPlane(dt);
-    else stepWalk(dt);
+    else stepWalk(dt, nowSec);
 
     updateNightLights(dt, nowSec);
     drawRadar();
