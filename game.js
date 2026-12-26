@@ -22,12 +22,13 @@ window.startGame = function(){
   ctx.scene.add(new THREE.HemisphereLight(0xf6fbff, 0x5d6e5a, 0.95));
   var sun = new THREE.DirectionalLight(0xfff9eb, 1.0); sun.position.set(780,1180,620); ctx.scene.add(sun);
 
+  function setText(id, val){ var el = $(id); if(el) el.textContent = val; }
   function syncHud(){
-    $('m').textContent = '💰 ' + money.toLocaleString();
-    $('gd').textContent = '🪙 ' + gold;
-    $('hp').textContent = '❤️ ' + Math.min(100, hp);
-    $('pop').textContent = '👤 ' + ctx.pop + ' / ' + ctx.popCap;
-    $('bl').textContent = '🏢 ' + ctx.buildingsCount;
+    setText('m', '💰 ' + money.toLocaleString());
+    setText('gd', '🪙 ' + gold);
+    setText('hp', '❤️ ' + Math.min(100, hp));
+    setText('pop', '👤 ' + ctx.pop + ' / ' + ctx.popCap);
+    setText('bl', '🏢 ' + ctx.buildingsCount);
   }
   window.buyItem = function(price, gReward){ if(money<price) return; money-=price; gold+=gReward; hp=Math.min(100,hp+8); syncHud(); };
 
@@ -36,23 +37,25 @@ window.startGame = function(){
   syncHud();
 
   var districtCount = ctx.places.filter(function(p){ return p.type==='district'; }).length;
-  $('distTitle').textContent = '🏘️ ' + districtCount + ' گەڕەک · فڕۆکەخانە و پاڵاوگە';
+  setText('distTitle', '🏘️ ' + districtCount + ' گەڕەک · فڕۆکەخانە و پاڵاوگە');
 
   var activeMode = 'all', carSpeed = 0, carYaw = 0, driving = false, wph = 0;
   function renderList(filter){
-    var q = (filter||'').trim().toLowerCase(), list = $('distList'); list.innerHTML = '';
+    var q = (filter||'').trim().toLowerCase(), list = $('distList');
+    if(!list) return;
+    list.innerHTML = '';
     ctx.places.filter(function(p){ return (activeMode==='all'||p.type===activeMode) && (!q||p.name.toLowerCase().indexOf(q)!==-1); }).forEach(function(p){
       var btn = document.createElement('button'); btn.className = 'p'; btn.style.cssText = 'text-align:right;padding:9px 11px;border-radius:12px';
       btn.textContent = (p.type==='street'?'🛣️ ':(p.type==='landmark'?'🏛️ ':'📍 ')) + p.name;
-      btn.onclick = function(){ ctx.pl.position.set(p.x,0,p.z+45); carSpeed=0; if(driving){ctx.playerCar.position.copy(ctx.pl.position);ctx.playerCar.rotation.y=carYaw;} $('distModal').style.display='none'; };
+      btn.onclick = function(){ ctx.pl.position.set(p.x,0,p.z+45); carSpeed=0; if(driving){ctx.playerCar.position.copy(ctx.pl.position);ctx.playerCar.rotation.y=carYaw;} var dm=$('distModal'); if(dm) dm.style.display='none'; };
       list.appendChild(btn);
     });
   }
-  document.querySelectorAll('.tab').forEach(function(t){ t.onclick = function(){ document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');}); t.classList.add('active'); activeMode=t.getAttribute('data-mode'); renderList($('distSearch').value); }; });
-  $('dBtn').onclick = function(){ $('distSearch').value=''; renderList(''); $('distModal').style.display='flex'; };
-  $('distClose').onclick = function(){ $('distModal').style.display='none'; };
-  $('shopClose').onclick = function(){ $('shopModal').style.display='none'; };
-  $('distSearch').oninput = function(e){ renderList(e.target.value); };
+  document.querySelectorAll('.tab').forEach(function(t){ t.onclick = function(){ document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('active');}); t.classList.add('active'); activeMode=t.getAttribute('data-mode'); var ds=$('distSearch'); renderList(ds?ds.value:''); }; });
+  if($('dBtn')) $('dBtn').onclick = function(){ var ds=$('distSearch'); if(ds) ds.value=''; renderList(''); var dm=$('distModal'); if(dm) dm.style.display='flex'; };
+  if($('distClose')) $('distClose').onclick = function(){ var dm=$('distModal'); if(dm) dm.style.display='none'; };
+  if($('shopClose')) $('shopClose').onclick = function(){ var sm=$('shopModal'); if(sm) sm.style.display='none'; };
+  if($('distSearch')) $('distSearch').oninput = function(e){ renderList(e.target.value); };
 
   var jx=0, jy=0, keys={}, jid=null, joy=$('joy'), kn=$('knob');
   var time=0.3, wea=0, zm=3.6, targetZoom=3.6, camYaw=0, camPitch=0.88, targetPitch=0.88, tlTimer=0, headlightsOn=false;
@@ -74,22 +77,26 @@ window.startGame = function(){
 
   function syncFlightUi(){
     var active = !!ctx.planeMode;
-    $('fltCtrl').style.display = active ? 'flex' : 'none';
-    $('fltHud').style.display = active ? 'block' : 'none';
+    var fltCtrl = $('fltCtrl'), fltHud = $('fltHud'), fltWarn = $('fltWarn');
+    if(fltCtrl) fltCtrl.style.display = active ? 'flex' : 'none';
+    if(fltHud) fltHud.style.display = active ? 'block' : 'none';
     if(!active){
       ctx.climbInput = 0;
       ctx.onRunway = false;
       ctx.isStalling = false;
       ctx.planePitch = 0;
       ctx.planeSpeed = 140;
-      $('fltWarn').style.display = 'none';
-      $('fltWarn').classList.remove('warn-active');
+      if(fltWarn){
+        fltWarn.style.display = 'none';
+        fltWarn.classList.remove('warn-active');
+      }
     }
   }
 
   var activeClimbId = null;
   function bindHold(id, dir){
     var el = $(id);
+    if(!el) return;
     var down = function(e){ e.preventDefault(); e.stopPropagation(); activeClimbId = id; ctx.climbInput = dir; };
     var up = function(e){ if(e){ e.preventDefault(); e.stopPropagation(); } if(activeClimbId === id){ activeClimbId = null; ctx.climbInput = 0; } };
     el.addEventListener('touchstart', down, { passive: false });
@@ -101,10 +108,20 @@ window.startGame = function(){
   bindHold('climbUp', 1);
   bindHold('climbDn', -1);
 
-  function jm(e){ var list=e.touches,t=list[0]; for(var k=0;k<list.length;k++){if(list[k].identifier===jid){t=list[k];break;}} if(!t)return; var r=joy.getBoundingClientRect(),dx=t.clientX-(r.left+60),dy=t.clientY-(r.top+60),d=Math.hypot(dx,dy); if(d>45){dx*=45/d;dy*=45/d;} kn.style.left=(35+dx)+'px'; kn.style.top=(35+dy)+'px'; jx=dx/45; jy=dy/45; }
-  joy.addEventListener('touchstart',function(e){e.preventDefault();e.stopPropagation();jid=e.changedTouches[0].identifier;jm(e);},{passive:false});
-  joy.addEventListener('touchmove',function(e){e.preventDefault();e.stopPropagation();jm(e);},{passive:false});
-  joy.addEventListener('touchend',function(e){e.stopPropagation();jid=null;jx=jy=0;kn.style.left=kn.style.top='35px';});
+  function jm(e){
+    if(!joy || !kn) return;
+    var list=e.touches,t=list[0];
+    for(var k=0;k<list.length;k++){if(list[k].identifier===jid){t=list[k];break;}}
+    if(!t)return;
+    var r=joy.getBoundingClientRect(),dx=t.clientX-(r.left+60),dy=t.clientY-(r.top+60),d=Math.hypot(dx,dy);
+    if(d>45){dx*=45/d;dy*=45/d;}
+    kn.style.left=(35+dx)+'px'; kn.style.top=(35+dy)+'px'; jx=dx/45; jy=dy/45;
+  }
+  if(joy){
+    joy.addEventListener('touchstart',function(e){e.preventDefault();e.stopPropagation();jid=e.changedTouches[0].identifier;jm(e);},{passive:false});
+    joy.addEventListener('touchmove',function(e){e.preventDefault();e.stopPropagation();jm(e);},{passive:false});
+    joy.addEventListener('touchend',function(e){e.stopPropagation();jid=null;jx=jy=0;if(kn)kn.style.left=kn.style.top='35px';});
+  }
 
   var pinchDist = null, pinchMidY = null, lastCamX = null, camTouchId = null;
   function getTouchDist(touches){ return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY); }
@@ -133,16 +150,19 @@ window.startGame = function(){
   window.addEventListener('keydown',function(e){ var k=e.key.toLowerCase(); keys[k]=1; if(k==='q')ctx.climbInput=1; if(k==='e')ctx.climbInput=-1; });
   window.addEventListener('keyup',function(e){ var k=e.key.toLowerCase(); keys[k]=0; if((k==='q'&&ctx.climbInput>0)||(k==='e'&&ctx.climbInput<0))ctx.climbInput=0; });
 
-  $('wt').onclick=function(){wea=(wea+1)%3;}; $('dn').onclick=function(){time=(time+0.5)%1;};
-  $('zi').onclick=function(){setZoom(targetZoom*0.78);}; $('zo').onclick=function(){setZoom(targetZoom*1.28);};
-  $('rstCam').onclick=function(){ var b=getZoomBounds(); targetZoom=b.def; targetPitch=getVehicleMode()==='plane'?0.72:(driving?0.78:0.88); camYaw=0; };
-  $('hlp').onclick=function(){$('dBtn').click();};
+  if($('wt')) $('wt').onclick=function(){wea=(wea+1)%3;};
+  if($('dn')) $('dn').onclick=function(){time=(time+0.5)%1;};
+  if($('zi')) $('zi').onclick=function(){setZoom(targetZoom*0.78);};
+  if($('zo')) $('zo').onclick=function(){setZoom(targetZoom*1.28);};
+  if($('rstCam')) $('rstCam').onclick=function(){ var b=getZoomBounds(); targetZoom=b.def; targetPitch=getVehicleMode()==='plane'?0.72:(driving?0.78:0.88); camYaw=0; };
+  if($('hlp')) $('hlp').onclick=function(){var dBtn=$('dBtn'); if(dBtn) dBtn.click();};
 
-  $('flyBtn').onclick=function(){
+  if($('flyBtn')) $('flyBtn').onclick=function(){
+    if(!ctx.playerPlane) return;
     ctx.planeMode=!ctx.planeMode;
-    $('flyBtn').textContent=ctx.planeMode?'🛬 دابەزین':'✈️ فڕۆکە';
+    setText('flyBtn', ctx.planeMode?'🛬 دابەزین':'✈️ فڕۆکە');
     if(ctx.planeMode){
-      driving=false; $('drv').textContent='🚗 سیارە';
+      driving=false; setText('drv', '🚗 سیارە');
       ctx.playerCar.visible=false; ctx.pl.visible=false; ctx.playerPlane.visible=true;
       ctx.planeYaw=-ctx.pl.rotation.y+Math.PI/2; ctx.planePitch=0.08; ctx.planeSpeed=240;
       ctx.playerPlane.position.set(ctx.pl.position.x,Math.max(45,ctx.pl.position.y+18),ctx.pl.position.z);
@@ -157,15 +177,15 @@ window.startGame = function(){
     syncFlightUi();
   };
 
-  $('drv').onclick=function(){
-    if(ctx.planeMode){ ctx.planeMode=false; $('flyBtn').textContent='✈️ فڕۆکە'; ctx.playerPlane.visible=false; ctx.pl.position.y=0; syncFlightUi(); }
-    driving=!driving; $('drv').textContent=driving?'🚶 دابەزین':'🚗 سیارە';
+  if($('drv')) $('drv').onclick=function(){
+    if(ctx.planeMode){ ctx.planeMode=false; setText('flyBtn', '✈️ فڕۆکە'); if(ctx.playerPlane) ctx.playerPlane.visible=false; ctx.pl.position.y=0; syncFlightUi(); }
+    driving=!driving; setText('drv', driving?'🚶 دابەزین':'🚗 سیارە');
     ctx.pl.visible=!driving; ctx.playerCar.visible=driving; carSpeed=0;
     if(driving){carYaw=-ctx.pl.rotation.y+Math.PI/2;ctx.playerCar.position.copy(ctx.pl.position);ctx.playerCar.rotation.set(0,carYaw,0);targetZoom=1.65;targetPitch=0.78;}
     else{ctx.pl.position.copy(ctx.playerCar.position);targetZoom=3.6;targetPitch=0.88;}
   };
 
-  var mm=$('minimap'), mmCtx=mm.getContext('2d');
+  var mm=$('minimap'), mmCtx=mm?mm.getContext('2d'):null;
   var day=new THREE.Color(0x87ceeb), night=new THREE.Color(0x0b1030), grey=new THREE.Color(0x777c88), gG=new THREE.Color(0x8fd65c), gW=new THREE.Color(0xf4f8ff), sky=new THREE.Color(), clk=new THREE.Clock();
 
   function loop(){
@@ -175,7 +195,7 @@ window.startGame = function(){
     var iz=jy+(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
     var pl=ctx.pl, playerCar=ctx.playerCar;
 
-    if(ctx.planeMode){
+    if(ctx.planeMode && typeof ctx.stepPlanePhysics === 'function'){
       ctx.stepPlanePhysics(dt, ix, iz, camYaw);
     } else if(!driving){
       var m=Math.hypot(ix,iz);
@@ -203,7 +223,7 @@ window.startGame = function(){
       var spd = ctx.planeSpeed || 0;
       var spdKmh = Math.round(spd * 1.15);
       var altM = Math.max(0, Math.round(pl.position.y || 0));
-      $('fltHud').textContent = '✈️ ' + spdKmh + ' km/h · ' + altM + 'm';
+      setText('fltHud', '✈️ ' + spdKmh + ' km/h · ' + altM + 'm');
 
       var onRunway = altM < 15 && (ctx.onRunway || (Math.abs(pl.position.x - 4560) < 960 && Math.abs(pl.position.z + 340) < 90));
       var takeoffSkip = onRunway || (altM < 15 && spd > 50);
@@ -211,10 +231,12 @@ window.startGame = function(){
       var stall = !takeoffSkip && !!ctx.isStalling;
       var warnEl = $('fltWarn');
 
-      if(lowAlt && stall){ warnEl.textContent='⚠️ STALL + LOW ALTITUDE — خێرایی زیاد بکە و ڕابگرە'; warnEl.style.display='block'; warnEl.classList.add('warn-active'); }
-      else if(stall){ warnEl.textContent='⚠️ STALL WARNING — لووت دابەزی و خێرایی کەمە'; warnEl.style.display='block'; warnEl.classList.add('warn-active'); }
-      else if(lowAlt){ warnEl.textContent='⚠️ LOW ALTITUDE — بەرزایی زۆر کەمە'; warnEl.style.display='block'; warnEl.classList.add('warn-active'); }
-      else { warnEl.style.display='none'; warnEl.classList.remove('warn-active'); }
+      if(warnEl){
+        if(lowAlt && stall){ warnEl.textContent='⚠️ STALL + LOW ALTITUDE — خێرایی زیاد بکە و ڕابگرە'; warnEl.style.display='block'; warnEl.classList.add('warn-active'); }
+        else if(stall){ warnEl.textContent='⚠️ STALL WARNING — لووت دابەزی و خێرایی کەمە'; warnEl.style.display='block'; warnEl.classList.add('warn-active'); }
+        else if(lowAlt){ warnEl.textContent='⚠️ LOW ALTITUDE — بەرزایی زۆر کەمە'; warnEl.style.display='block'; warnEl.classList.add('warn-active'); }
+        else { warnEl.style.display='none'; warnEl.classList.remove('warn-active'); }
+      }
     }
 
     var mode = getVehicleMode(), bounds = getZoomBounds();
@@ -228,7 +250,7 @@ window.startGame = function(){
     time=(time+dt/90)%1; var dl=Math.max(0,Math.sin(time*Math.PI*2)*0.5+0.5);
     sky.copy(day).lerp(night,1-dl); if(wea) sky.lerp(grey,0.5);
     ctx.scene.background=sky; ctx.scene.fog.color.copy(sky); ctx.ground.material.color.copy(gG).lerp(gW,wea===2?0.9:0);
-    $('wt').textContent=['☀️','🌧️','❄️'][wea]; $('dn').textContent=dl>0.5?'🌞':'🌙';
+    setText('wt', ['☀️','🌧️','❄️'][wea]); setText('dn', dl>0.5?'🌞':'🌙');
     var shouldLight=dl<0.45;
     if(shouldLight!==headlightsOn){headlightsOn=shouldLight;if(playerCar.userData.headSpot){playerCar.userData.headSpot.intensity=headlightsOn?4.5:0;playerCar.userData.hlMat.color.setHex(headlightsOn?0xfff7cc:0xd9d2a3);playerCar.userData.tlMat.color.setHex(headlightsOn?0xff1e1e:0x4a0808);}}
 
@@ -260,16 +282,20 @@ window.startGame = function(){
     var nearPlace=null;
     for(var di=0;di<ctx.places.length;di++){if(Math.hypot(pl.position.x-ctx.places[di].x,pl.position.z-ctx.places[di].z)<165){nearPlace=ctx.places[di];break;}}
     var act=$('act');
-    if(nearPlace){
-      if(nearPlace.isQaysari){act.textContent='🛍️ کڕین لە قەیسەری';act.onclick=function(){$('shopModal').style.display='flex';};}
-      else{act.textContent=(nearPlace.type==='street'?'🛣️ ':(nearPlace.type==='landmark'?'🏛️ ':'📍 '))+nearPlace.name;act.onclick=function(){$('dBtn').click();};}
-      act.style.display='block';
-    } else act.style.display='none';
+    if(act){
+      if(nearPlace){
+        if(nearPlace.isQaysari){act.textContent='🛍️ کڕین لە قەیسەری';act.onclick=function(){var sm=$('shopModal'); if(sm) sm.style.display='flex';};}
+        else{act.textContent=(nearPlace.type==='street'?'🛣️ ':(nearPlace.type==='landmark'?'🏛️ ':'📍 '))+nearPlace.name;act.onclick=function(){var dBtn=$('dBtn'); if(dBtn) dBtn.click();};}
+        act.style.display='block';
+      } else act.style.display='none';
+    }
 
-    var cx=mm.width/2,cy=mm.height/2,sc=(mm.width/2-6)/ctx.MAX_RADIUS;
-    mmCtx.clearRect(0,0,mm.width,mm.height); mmCtx.fillStyle='rgba(36,76,48,0.88)'; mmCtx.beginPath(); mmCtx.arc(cx,cy,mm.width/2-2,0,Math.PI*2); mmCtx.fill();
-    ctx.RING_SPECS.forEach(function(sp,ri){mmCtx.strokeStyle=ri>=3?'#ffd35a':'rgba(220,230,240,0.75)';mmCtx.lineWidth=ri>=5?2.4:(ri>=3?1.8:1.2);mmCtx.beginPath();mmCtx.arc(cx,cy,sp.r*sc,0,Math.PI*2);mmCtx.stroke();});
-    mmCtx.fillStyle='#ff3b30'; mmCtx.beginPath(); mmCtx.arc(cx+pl.position.x*sc,cy+pl.position.z*sc,4.5,0,Math.PI*2); mmCtx.fill();
+    if(mm && mmCtx){
+      var cx=mm.width/2,cy=mm.height/2,sc=(mm.width/2-6)/ctx.MAX_RADIUS;
+      mmCtx.clearRect(0,0,mm.width,mm.height); mmCtx.fillStyle='rgba(36,76,48,0.88)'; mmCtx.beginPath(); mmCtx.arc(cx,cy,mm.width/2-2,0,Math.PI*2); mmCtx.fill();
+      ctx.RING_SPECS.forEach(function(sp,ri){mmCtx.strokeStyle=ri>=3?'#ffd35a':'rgba(220,230,240,0.75)';mmCtx.lineWidth=ri>=5?2.4:(ri>=3?1.8:1.2);mmCtx.beginPath();mmCtx.arc(cx,cy,sp.r*sc,0,Math.PI*2);mmCtx.stroke();});
+      mmCtx.fillStyle='#ff3b30'; mmCtx.beginPath(); mmCtx.arc(cx+pl.position.x*sc,cy+pl.position.z*sc,4.5,0,Math.PI*2); mmCtx.fill();
+    }
 
     ren.render(ctx.scene, cam);
   }
