@@ -17,3 +17,6 @@ canvas{display:block}
 .tab.active{background:#f7d070;color:#222}
 #distList{overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .shopRow{display:flex;justify-content:space-between;align-items:center;background:#232c3b;padding:10px 12px;border-radius:12px;gap:8px}
+#fltCtrl .p{border-radius:20px;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+@keyframes fltBlink{0%,100%{opacity:1}50%{opacity:.45}}
+#fltWarn.warn-active{animation:fltBlink .65s infinite}
