@@ -13,18 +13,25 @@
   <div class="p" id="pop">👤 0 / 0</div>
   <div class="p" id="hp">❤️ 100</div>
   <div class="p" id="bl">🏢 0</div>
+  <div class="p" id="fltHud" style="display:none">✈️ 0 km/h · 0m</div>
   <button class="p" id="dBtn">🏘️ گەڕەک و شوێن</button>
   <button class="p" id="dn">🌞</button>
   <button class="p" id="wt">☀️</button>
   <button class="p" id="rstCam">📐</button>
   <button class="p" id="hlp">📖</button>
 </div>
+<div id="fltWarn" style="display:none;position:fixed;left:50%;top:calc(54px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(185,28,28,.94);color:#fff;border:1px solid #fecaca;border-radius:16px;padding:6px 14px;font-size:13px;font-weight:bold;z-index:20;pointer-events:none;white-space:nowrap"></div>
 <canvas id="minimap" width="142" height="142"></canvas>
 <div style="position:fixed;right:12px;top:45%;display:flex;flex-direction:column;gap:8px;z-index:10">
   <button class="p" id="zi" style="font-size:20px">➕</button>
   <button class="p" id="zo" style="font-size:20px">➖</button>
 </div>
 <div id="errBox"></div>
+<div id="fltCtrl" style="display:none;position:fixed;right:16px;bottom:calc(224px + env(safe-area-inset-bottom,0px));flex-direction:column;gap:8px;z-index:12">
+  <button class="p" id="climbUp" style="padding:10px 14px;font-size:15px;background:#0d9488">⬆️ بەرزبوونەوە</button>
+  <button class="p" id="climbDn" style="padding:10px 14px;font-size:15px;background:#115e59">⬇️ دابەزین</button>
+</div>
+<button id="flyBtn" style="position:fixed;right:16px;bottom:calc(172px + env(safe-area-inset-bottom,0px));background:#0f766e;color:#fff;border:0;border-radius:24px;padding:10px 16px;font-size:15px;font-weight:bold;font-family:inherit;z-index:12">✈️ فڕۆکە</button>
 <button id="drv" style="position:fixed;right:16px;bottom:calc(120px + env(safe-area-inset-bottom,0px));background:#2a7de1;color:#fff;border:0;border-radius:24px;padding:10px 16px;font-size:15px;font-weight:bold;font-family:inherit;z-index:12">🚗 سیارە</button>
 <button id="act"></button>
 <div id="joy"><div id="knob"></div></div>
