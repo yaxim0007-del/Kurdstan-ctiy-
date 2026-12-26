@@ -19,9 +19,9 @@
     var group = new THREE.Group();
     group.userData = { kind: 'player', owned: true };
 
-    var skinMat  = new THREE.MeshStandardMaterial({ color: 0xd9a07a, roughness: 0.7 });
-    var clothMat = new THREE.MeshStandardMaterial({ map: makeProceduralTexture('#1e293b', '#334155'), roughness: 0.8 });
-    var jamanaMat= new THREE.MeshStandardMaterial({ map: makeProceduralTexture('#f8fafc', '#dc2626'), roughness: 0.75 });
+    var skinMat   = new THREE.MeshStandardMaterial({ color: 0xd9a07a, roughness: 0.7 });
+    var clothMat  = new THREE.MeshStandardMaterial({ map: makeProceduralTexture('#1e293b', '#334155'), roughness: 0.8 });
+    var jamanaMat = new THREE.MeshStandardMaterial({ map: makeProceduralTexture('#f8fafc', '#dc2626'), roughness: 0.75 });
 
     var torso = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.2, 0.8), clothMat);
     torso.position.y = 2.6;
@@ -47,16 +47,16 @@
       return m;
     }
 
-    var LL = makeLimb(-0.42, 0.9);
-    var RL = makeLimb(0.42, 0.9);
-    var LA = makeLimb(-1.02, 2.65);
-    var RA = makeLimb(1.02, 2.65);
-
     ctx.pl = group;
     ctx.headGroup = headGroup;
     ctx.tailL = tailL;
     ctx.tailR = tailR;
-    ctx.limbs = { LL: LL, RL: RL, LA: LA, RA: RA };
+    ctx.limbs = {
+      LL: makeLimb(-0.42, 0.9),
+      RL: makeLimb(0.42, 0.9),
+      LA: makeLimb(-1.02, 2.65),
+      RA: makeLimb(1.02, 2.65)
+    };
     return group;
   }
 
@@ -64,15 +64,22 @@
     var car = new THREE.Group();
     car.userData = { kind: 'playerCar', owned: true };
 
-    var bodyMat  = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.65 });
+    var bodyMat  = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.28, metalness: 0.68 });
     var glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.85 });
     var tireMat  = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.9 });
+    var lightMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfef08a, emissiveIntensity: 0.6 });
 
     var chassis = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.0, 11.4), bodyMat);
     chassis.position.y = 2.1;
     var cabin = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.6, 5.4), glassMat);
     cabin.position.set(0, 3.7, -0.5);
     car.add(chassis, cabin);
+
+    [-1.75, 1.75].forEach(function(hx){
+      var hl = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.45, 0.25), lightMat);
+      hl.position.set(hx, 2.1, 5.75);
+      car.add(hl);
+    });
 
     ctx.wheels = [];
     var wheelGeo = new THREE.CylinderGeometry(1.15, 1.15, 0.85, 14);
