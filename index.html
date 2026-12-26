@@ -2,7 +2,7 @@
 <html lang="ckb" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>Kurdistan City — Mega Erbil Airport, Refinery, Stadium & Sky Boats</title>
+<title>Kurdistan City — Smooth Car Physics, Mega Airport & Refinery</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:Tahoma,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -260,12 +260,15 @@ window.startGame = function(){
     box(0.4*s, 0.55*s, 0.95*s, tlMat, -5.3*s, 2.1*s, -1.45*s, g);
     box(0.4*s, 0.55*s, 0.95*s, tlMat, -5.3*s, 2.1*s,  1.45*s, g);
     var wm = M(0x181a1f), wg = new THREE.CylinderGeometry(1.1*s, 1.1*s, 0.9*s, 12);
+    var wheels = [];
     [[-3.2,-2.4],[3.2,-2.4],[-3.2,2.4],[3.2,2.4]].forEach(function(p){
       var wh = new THREE.Mesh(wg, wm);
       wh.rotation.x = Math.PI/2;
       wh.position.set(p[0]*s, 1.1*s, p[1]*s);
       g.add(wh);
+      wheels.push(wh);
     });
+    g.userData.wheels = wheels;
     if(withLights){
       var spot = new THREE.SpotLight(0xfff3b0, 0, 280, Math.PI/5.2, 0.55, 1.2);
       spot.position.set(5.4*s, 2.3*s, 0);
@@ -322,7 +325,6 @@ window.startGame = function(){
     var bg = new THREE.Group();
     box(38*s, 7.5*s, 12*s, hullCol || 0x0f766e, 0, 0, 0, bg);
     box(16*s, 5.5*s, 8*s, 0xf8fafc, -2*s, 6.2*s, 0, bg);
-    // باڵۆنی بەرزکەرەوەی بەلەمی ئاسمانی
     var balloon = new THREE.Mesh(new THREE.SphereGeometry(14*s, 14, 12), M(0xf59e0b));
     balloon.scale.set(1.5, 0.85, 0.9);
     balloon.position.set(0, 18*s, 0);
@@ -417,7 +419,6 @@ window.startGame = function(){
     });
   }
 
-  // قەڵای هەولێر
   var basePlaza = new THREE.Mesh(new THREE.CylinderGeometry(150,162,0.4,64), M(0xd8ccb4));
   basePlaza.position.set(0,0.04,-95); scene.add(basePlaza);
   var mound = new THREE.Mesh(new THREE.CylinderGeometry(88,128,24,56), M(0xc49a6c));
@@ -433,7 +434,6 @@ window.startGame = function(){
   addPoleSign('قەڵای هەولێر','#7a4b24','#ffd35a',0,42,-95,62);
   places.push({ name: 'قەڵای هەولێر', type: 'landmark', x: 0, z: -20 });
 
-  // پارکی نافۆرەی گەورەی هەولێر
   function addErbilFountainPark(x, z){
     var pg = new THREE.Group();
     pg.position.set(x, 0, z);
@@ -484,7 +484,6 @@ window.startGame = function(){
     places.push({ name: 'پارکی نافۆرەی هەولێر', type: 'landmark', x: x, z: z+76 });
   }
 
-  // بازاڕی گەورەی قەیسەری
   function addQaysariBesideFountain(x, z){
     var qg = new THREE.Group();
     qg.position.set(x, 0, z);
@@ -512,7 +511,6 @@ window.startGame = function(){
   addErbilFountainPark(-130, 145);
   addQaysariBesideFountain(130, 145);
 
-  // فڕۆکەخانەی زۆر گەورەتری هەولێر + ٤ دەرگە + هەنگیار + فڕۆکە و کۆپتەری نیشتوو و فڕیو
   function addMegaAirport(x, z){
     var W = 1920, D = 1320, gateGap = 135;
     airportFenceBounds = { x: x, z: z, halfW: W/2, halfD: D/2, gateHalf: gateGap/2 };
@@ -527,7 +525,6 @@ window.startGame = function(){
     box(W - 220, 0.44, 72, 0x3b424d, 0, 0.24, -60, ag);
     box(660, 62, 145, 0xdce5f0, 0, 31, 370, ag);
     box(680, 7, 158, 0x1e3a5f, 0, 66, 370, ag);
-    // هەنگیاری فڕۆکە
     [-580, 580].forEach(function(hx){
       box(220, 44, 150, 0x64748b, hx, 22, 180, ag);
       box(232, 6, 160, 0x334155, hx, 46, 180, ag);
@@ -579,59 +576,39 @@ window.startGame = function(){
     scene.add(ag);
     places.push({ name: 'فڕۆکەخانەی نێودەوڵەتیی هەولێر', type: 'landmark', x: x, z: z + hD + 45 });
 
-    // فڕۆکە فڕیوەکان کە لەسەر ڕێڕەوی فڕۆکەخانە دەنیشنەوە و هەڵدەفڕنەوە
     for(var fp=0; fp<4; fp++){
       var fPlane = addAirplaneModel(1.65, parkedCols[fp]);
       scene.add(fPlane);
       flyingPlanes.push({
-        m: fPlane,
-        runwayX: x,
-        runwayZ: z - 340,
-        cx: x - 350,
-        cz: z - 340,
-        rx: 2500 + fp*420,
-        rz: 1750 + fp*310,
-        baseY: 320 + fp*155,
-        cycle: fp * 0.25,
-        spd: 0.055 + fp*0.008
+        m: fPlane, runwayX: x, runwayZ: z - 340, cx: x - 350, cz: z - 340,
+        rx: 2500 + fp*420, rz: 1750 + fp*310, baseY: 320 + fp*155,
+        cycle: fp * 0.25, spd: 0.055 + fp*0.008
       });
     }
 
-    // کۆپتەرەکانی گەڕان بە دەوری شار و ناو شار
     for(var fh=0; fh<4; fh++){
       var fHeli = addHelicopterModel(1.5, heliCols[fh]);
       scene.add(fHeli);
       flyingHelis.push({
-        m: fHeli,
-        cx: 400 + fh*220,
-        cz: -200 + fh*150,
-        rx: 1950 + fh*520,
-        rz: 1850 + fh*480,
-        y: 230 + fh*95,
-        ang: fh * 1.57,
-        spd: 0.16 + fh*0.03
+        m: fHeli, cx: 400 + fh*220, cz: -200 + fh*150,
+        rx: 1950 + fh*520, rz: 1850 + fh*480, y: 230 + fh*95,
+        ang: fh * 1.57, spd: 0.16 + fh*0.03
       });
     }
 
-    // بەلەمە ئاسمانییەکان بە بەرزیی زۆر بە دەوری شاردا
     var boatCols = [0x0f766e, 0x1d4ed8, 0xb45309, 0x7c3aed];
     for(var sb=0; sb<4; sb++){
       var boat = addSkyBoatModel(1.9, boatCols[sb]);
       scene.add(boat);
       skyBoats.push({
-        m: boat,
-        rx: 2400 + sb*580,
-        rz: 2300 + sb*520,
-        y: 1180 + sb*130,
-        ang: sb * 1.57,
-        spd: 0.075 + sb*0.015
+        m: boat, rx: 2400 + sb*580, rz: 2300 + sb*520,
+        y: 1180 + sb*130, ang: sb * 1.57, spd: 0.075 + sb*0.015
       });
     }
   }
 
   addMegaAirport(4560, 0);
 
-  // پاڵاوگەی گەورەی نەوتی هەولێر لە نزیک فڕۆکەخانە (دیواری چواردەور + تەنیا ١ دەرگە)
   function addOilRefinery(x, z){
     var W = 720, D = 540, gateGap = 95;
     refineryFenceBounds = { x: x, z: z, halfW: W/2, halfD: D/2, gateHalf: gateGap/2 };
@@ -639,23 +616,19 @@ window.startGame = function(){
     rg.position.set(x, 0, z);
 
     box(W, 0.35, D, 0x475569, 0, 0.18, 0, rg);
-    // تانکەرەکانی نەوت
     [[-210,-120],[-70,-120],[70,-120],[-210,80],[-70,80]].forEach(function(tp){
       var tank = new THREE.Mesh(new THREE.CylinderGeometry(48, 48, 66, 24), M(0xdbeafe));
       tank.position.set(tp[0], 33, tp[1]);
       rg.add(tank);
     });
-    // تاوەرەکانی پاڵاوتن و دووکەڵکێش
     [[185,-90,155,20],[255,-90,185,16],[185,95,120,22]].forEach(function(tw){
       var col = new THREE.Mesh(new THREE.CylinderGeometry(tw[3], tw[3]+3, tw[2], 18), M(0x94a3b8));
       col.position.set(tw[0], tw[2]/2, tw[1]);
       rg.add(col);
     });
-    // بۆڕییەکانی نەوت
     box(460, 9, 9, 0x334155, 0, 14, -10, rg);
     box(9, 9, 320, 0x334155, 95, 14, 0, rg);
 
-    // دیواری تەواوی چواردەور بە تەنیا ١ دەرگە لە لای خوارەوە (باشوور)
     var hW = W/2, hD = D/2, wh = 26;
     var segBottom = (W - gateGap) / 2;
     box(W, wh, 10, 0x64748b, 0, wh/2, -hD, rg);
@@ -749,19 +722,16 @@ window.startGame = function(){
     return true;
   }
 
-  // یاریگای گەورەی فرانسۆ هەریری (بێ کورسی هاندەر + یاریزانانی ناو یاریگا + دەروازە) لە نزیک فڕۆکەخانە
   function addStadium(name, x, z){
     var W = 560, D = 410, gateGap = 80;
     stadiumBounds = { x: x, z: z, halfW: W/2, halfD: D/2, gateHalf: gateGap/2 };
     var g = new THREE.Group(); g.position.set(x, 0, z);
     box(W, 0.4, D, 0x4b5563, 0, 0.2, 0, g);
     box(W - 76, 0.55, D - 76, 0x22a34b, 0, 0.32, 0, g);
-    // هێڵەکانی یاریگا
     box(W - 130, 0.2, 4, 0xffffff, 0, 0.65, -(D/2 - 68), g);
     box(W - 130, 0.2, 4, 0xffffff, 0, 0.65,  (D/2 - 68), g);
     box(4, 0.2, D - 136, 0xffffff, -(W/2 - 65), 0.65, 0, g);
     box(4, 0.2, D - 136, 0xffffff,  (W/2 - 65), 0.65, 0, g);
-    // دیواری دەوری یاریگا بە دەروازەی چوونەژوورەوە و دەرچوون لە لای خوارەوە
     var hW = W/2, hD = D/2, wh = 16;
     var segB = (W - gateGap) / 2;
     box(W, wh, 8, 0xdce3ec, 0, wh/2, -hD, g);
@@ -769,12 +739,10 @@ window.startGame = function(){
     box(8, wh, D, 0xdce3ec,  hW, wh/2, 0, g);
     box(segB, wh, 8, 0xdce3ec, -(gateGap/2 + segB/2), wh/2, hD, g);
     box(segB, wh, 8, 0xdce3ec,  (gateGap/2 + segB/2), wh/2, hD, g);
-    // ٤ ستوونی ڕووناکی
     [[-hW-4,-hD-4],[hW+4,-hD-4],[-hW-4,hD+4],[hW+4,hD+4]].forEach(function(p){
       box(9,112,9,0x454c56,p[0],56,p[1],g);
       box(28,14,28,0xfff8d6,p[0],113,p[1],g);
     });
-    // یاریزانانی ناو یاریگا
     for(var sp=0; sp<14; sp++){
       var ply = new THREE.Group();
       box(1.6, 4.2, 1.1, sp < 7 ? 0xdc2626 : 0x2563eb, 0, 2.5, 0, ply);
@@ -964,6 +932,9 @@ window.startGame = function(){
   playerCar.visible = false;
   scene.add(playerCar);
 
+  var carSpeed = 0;
+  var carYaw = 0;
+
   var cars = [];
   var carCols = [0xc8ccd0,0x1f3c88,0xf5c518,0xc0262c,0x2e7d32,0xeeeeee,0x455a64,0xd84315,0x6a1b9a,0x00838f,0x0277bd,0xad1457];
   RING_SPECS.forEach(function(sp, ri){
@@ -1008,10 +979,10 @@ window.startGame = function(){
     var dLeft = Math.abs(nx - left), dRight = Math.abs(right - nx);
     var dTop  = Math.abs(nz - top),  dBot   = Math.abs(bot - nz);
     var minD = Math.min(dLeft, dRight, dTop, dBot);
-    if(minD === dLeft)  return { x: left - 1.5,  z: nz };
-    if(minD === dRight) return { x: right + 1.5, z: nz };
-    if(minD === dTop)   return { x: nx, z: top - 1.5 };
-    return { x: nx, z: bot + 1.5 };
+    if(minD === dLeft)  return { x: left - 1.5,  z: nz, hit: true };
+    if(minD === dRight) return { x: right + 1.5, z: nz, hit: true };
+    if(minD === dTop)   return { x: nx, z: top - 1.5, hit: true };
+    return { x: nx, z: bot + 1.5, hit: true };
   }
 
   function collideCitadelAndWalls(oldX, oldZ, nx, nz, pad){
@@ -1023,10 +994,10 @@ window.startGame = function(){
 
     if(!inGate && dist < cb.outerR + pad && dist > cb.innerR - pad){
       var pushR = Math.hypot(oldX - cb.x, oldZ - cb.z) >= cb.outerR + pad ? cb.outerR + pad + 1 : cb.innerR - pad - 1;
-      return { x: cb.x + Math.cos(ang)*pushR, z: cb.z + Math.sin(ang)*pushR };
+      return { x: cb.x + Math.cos(ang)*pushR, z: cb.z + Math.sin(ang)*pushR, hit: true };
     }
     if(dist < cb.innerR - 4){
-      return { x: cb.x + Math.cos(ang)*(cb.innerR - 2), z: cb.z + Math.sin(ang)*(cb.innerR - 2) };
+      return { x: cb.x + Math.cos(ang)*(cb.innerR - 2), z: cb.z + Math.sin(ang)*(cb.innerR - 2), hit: true };
     }
 
     if(airportFenceBounds){
@@ -1041,7 +1012,7 @@ window.startGame = function(){
       var hitS = collideBoxWithGate(oldX, oldZ, nx, nz, stadiumBounds, 'southOnly');
       if(hitS) return hitS;
     }
-    return { x: nx, z: nz };
+    return { x: nx, z: nz, hit: false };
   }
 
   var activeMode = 'all';
@@ -1059,6 +1030,11 @@ window.startGame = function(){
       btn.textContent = icon + p.name;
       btn.onclick = function(){
         pl.position.set(p.x, 0, p.z + 45);
+        carSpeed = 0;
+        if(driving){
+          playerCar.position.copy(pl.position);
+          playerCar.rotation.y = carYaw;
+        }
         $('distModal').style.display = 'none';
       };
       list.appendChild(btn);
@@ -1085,7 +1061,7 @@ window.startGame = function(){
   var headlightsOn = false;
 
   function getZoomBounds(){
-    return driving ? { min: 0.85, max: 8.5, def: 1.45 } : { min: 1.1, max: 26.0, def: 3.6 };
+    return driving ? { min: 1.0, max: 8.5, def: 1.65 } : { min: 1.1, max: 26.0, def: 3.6 };
   }
   function setZoom(val){
     var b = getZoomBounds();
@@ -1174,7 +1150,7 @@ window.startGame = function(){
   $('rstCam').onclick = function(){
     var b = getZoomBounds();
     targetZoom = b.def;
-    targetPitch = driving ? 0.72 : 0.88;
+    targetPitch = driving ? 0.78 : 0.88;
     camYaw = 0;
   };
   $('drv').onclick = function(){
@@ -1182,12 +1158,15 @@ window.startGame = function(){
     $('drv').textContent = driving ? '🚶 دابەزین' : '🚗 سیارە';
     pl.visible = !driving;
     playerCar.visible = driving;
+    carSpeed = 0;
     if(driving){
-      playerCar.position.copy(pl.position);
-      playerCar.rotation.y = pl.rotation.y;
-      targetZoom = 1.45;
-      targetPitch = 0.72;
+      carYaw = -pl.rotation.y + Math.PI/2;
+      playerCar.position.set(pl.position.x, 0, pl.position.z);
+      playerCar.rotation.set(0, carYaw, 0);
+      targetZoom = 1.65;
+      targetPitch = 0.78;
     } else {
+      pl.position.set(playerCar.position.x, 0, playerCar.position.z);
       targetZoom = 3.6;
       targetPitch = 0.88;
     }
@@ -1241,41 +1220,81 @@ window.startGame = function(){
 
   function loop(){
     requestAnimationFrame(loop);
-    var dt = Math.min(clk.getDelta(), 0.1);
+    var dt = Math.min(clk.getDelta(), 0.05);
     var ix = jx + (keys.arrowright||keys.d ? 1 : 0) - (keys.arrowleft||keys.a ? 1 : 0);
     var iz = jy + (keys.arrowdown||keys.s ? 1 : 0) - (keys.arrowup||keys.w ? 1 : 0);
-    var m = Math.hypot(ix, iz);
-    if(m > 0.05){
-      var dx = ix*Math.cos(camYaw) + iz*Math.sin(camYaw);
-      var dz = -ix*Math.sin(camYaw) + iz*Math.cos(camYaw);
-      var k = Math.min(1,m)/m * (driving ? 440 : 115) * dt;
-      var nx = pl.position.x + dx*k, nz = pl.position.z + dz*k;
-      if(Math.hypot(nx, nz) < MAX_RADIUS){
-        var blocked = collideCitadelAndWalls(pl.position.x, pl.position.z, nx, nz, driving ? 12 : 4);
-        pl.position.x = blocked.x; pl.position.z = blocked.z;
-        var heading = Math.atan2(dx, dz);
-        pl.rotation.y = heading;
-        if(driving){
-          playerCar.position.copy(pl.position);
-          playerCar.rotation.y = -heading + Math.PI/2;
+
+    if(!driving){
+      var m = Math.hypot(ix, iz);
+      if(m > 0.05){
+        var dx = ix*Math.cos(camYaw) + iz*Math.sin(camYaw);
+        var dz = -ix*Math.sin(camYaw) + iz*Math.cos(camYaw);
+        var k = Math.min(1,m)/m * 115 * dt;
+        var nx = pl.position.x + dx*k, nz = pl.position.z + dz*k;
+        if(Math.hypot(nx, nz) < MAX_RADIUS){
+          var blocked = collideCitadelAndWalls(pl.position.x, pl.position.z, nx, nz, 4);
+          pl.position.x = blocked.x; pl.position.z = blocked.z;
+          pl.rotation.y = Math.atan2(dx, dz);
         }
       }
+      wph += dt * (m > 0.05 ? 11 : 0);
+      var sw = m > 0.05 ? Math.sin(wph) * 0.7 : 0;
+      LL.rotation.x = sw; RL.rotation.x = -sw; LA.rotation.x = -sw; RA.rotation.x = sw;
+    } else {
+      // فیزیکی نەرم و ئاسایی سیارە (بێ گلیچ و بازدان)
+      var throttle = -iz;
+      var steer = -ix;
+      var maxFwd = 520, maxRev = -180;
+      if(Math.abs(throttle) > 0.04){
+        carSpeed += throttle * (throttle > 0 ? 460 : 340) * dt;
+      } else {
+        carSpeed *= Math.pow(0.18, dt);
+        if(Math.abs(carSpeed) < 2) carSpeed = 0;
+      }
+      carSpeed = Math.max(maxRev, Math.min(maxFwd, carSpeed));
+
+      if(Math.abs(carSpeed) > 3 && Math.abs(steer) > 0.04){
+        var revSign = carSpeed >= 0 ? 1 : -1;
+        var turnRate = Math.min(1, Math.abs(carSpeed) / 95) * 2.15;
+        carYaw += steer * turnRate * revSign * dt;
+      }
+
+      var fwdX = Math.cos(carYaw);
+      var fwdZ = -Math.sin(carYaw);
+      var nx = playerCar.position.x + fwdX * carSpeed * dt;
+      var nz = playerCar.position.z + fwdZ * carSpeed * dt;
+
+      if(Math.hypot(nx, nz) >= MAX_RADIUS){
+        var angOut = Math.atan2(nz, nx);
+        nx = Math.cos(angOut) * (MAX_RADIUS - 12);
+        nz = Math.sin(angOut) * (MAX_RADIUS - 12);
+        carSpeed *= -0.25;
+      }
+
+      var blockedC = collideCitadelAndWalls(playerCar.position.x, playerCar.position.z, nx, nz, 10);
+      if(blockedC.hit) carSpeed *= -0.15;
+      playerCar.position.set(blockedC.x, 0, blockedC.z);
+      playerCar.rotation.set(0, carYaw, 0);
+      pl.position.set(blockedC.x, 0, blockedC.z);
+      pl.rotation.y = -carYaw + Math.PI/2;
+
+      if(playerCar.userData.wheels){
+        var wRot = carSpeed * dt * 0.25;
+        playerCar.userData.wheels.forEach(function(wh){ wh.rotation.x += wRot; });
+      }
     }
-    wph += dt * (m > 0.05 ? 11 : 0);
-    var sw = m > 0.05 ? Math.sin(wph) * 0.7 : 0;
-    LL.rotation.x = sw; RL.rotation.x = -sw; LA.rotation.x = -sw; RA.rotation.x = sw;
 
     var zoomSmooth = Math.min(1, dt * 10);
     zm += (targetZoom - zm) * zoomSmooth;
     camPitch += (targetPitch - camPitch) * zoomSmooth;
 
     var dist = 48 * zm;
-    var followYaw = driving ? (camYaw + pl.rotation.y - Math.PI/2) : camYaw;
+    var followYaw = camYaw;
     var horiz = dist * Math.cos(camPitch * 0.65);
     var desiredX = pl.position.x + Math.sin(followYaw) * horiz;
-    var desiredY = Math.max(driving ? 16 : 14, dist * Math.sin(camPitch * 0.85));
+    var desiredY = Math.max(driving ? 22 : 14, dist * Math.sin(camPitch * 0.85));
     var desiredZ = pl.position.z + Math.cos(followYaw) * horiz;
-    var smooth = Math.min(1, dt * (driving ? 8.0 : 12));
+    var smooth = Math.min(1, dt * (driving ? 10.0 : 12));
     camPos.x += (desiredX - camPos.x) * smooth;
     camPos.y += (desiredY - camPos.y) * smooth;
     camPos.z += (desiredZ - camPos.z) * smooth;
@@ -1292,9 +1311,7 @@ window.startGame = function(){
     $('dn').textContent = dl > 0.5 ? '🌞' : '🌙';
 
     var shouldLight = dl < 0.45;
-    if(shouldLight !== headlightsOn){
-      headlightsOn = shouldLight;
-    }
+    if(shouldLight !== headlightsOn) headlightsOn = shouldLight;
     if(playerCar.userData.headSpot){
       playerCar.userData.headSpot.intensity = headlightsOn ? 4.5 : 0;
       playerCar.userData.hlMat.color.setHex(headlightsOn ? 0xfff7cc : 0xd9d2a3);
@@ -1302,19 +1319,11 @@ window.startGame = function(){
     }
 
     var nowSec = performance.now() * 0.004;
-    fountainJets.forEach(function(fj){
-      fj.m.scale.y = 0.8 + Math.sin(nowSec + fj.phase) * 0.25;
-    });
-    waterfallSheets.forEach(function(ws){
-      ws.m.scale.x = 0.88 + Math.sin(nowSec * 1.4 + ws.phase) * 0.14;
-    });
+    fountainJets.forEach(function(fj){ fj.m.scale.y = 0.8 + Math.sin(nowSec + fj.phase) * 0.25; });
+    waterfallSheets.forEach(function(ws){ ws.m.scale.x = 0.88 + Math.sin(nowSec * 1.4 + ws.phase) * 0.14; });
     crowdPeds.forEach(function(cp){
       cp.ang += cp.spd * dt;
-      cp.m.position.set(
-        cp.cx + Math.cos(cp.ang) * cp.rx * 0.72,
-        0,
-        cp.cz + Math.sin(cp.ang * 1.3) * cp.rz * 0.72
-      );
+      cp.m.position.set(cp.cx + Math.cos(cp.ang) * cp.rx * 0.72, 0, cp.cz + Math.sin(cp.ang * 1.3) * cp.rz * 0.72);
     });
     stadiumPlayers.forEach(function(sp){
       sp.ang += sp.spd * dt;
@@ -1322,38 +1331,21 @@ window.startGame = function(){
       sp.m.rotation.y = -sp.ang;
     });
 
-    // نیشتنەوە و هەڵفڕینی فڕۆکەکان لەسەر ڕێڕەوی فڕۆکەخانە
     flyingPlanes.forEach(function(fp){
       fp.cycle = (fp.cycle + fp.spd * dt) % 1;
-      var t = fp.cycle;
-      var px, py, pz, yaw;
+      var t = fp.cycle, px, py, pz, yaw;
       if(t < 0.22){
-        // دابەزین و نیشتنەوە لەسەر ڕێڕەو
         var u = t / 0.22;
-        px = fp.runwayX - 820 + u * 820;
-        pz = fp.runwayZ;
-        py = fp.baseY * (1 - u) * (1 - u);
-        yaw = 0;
+        px = fp.runwayX - 820 + u * 820; pz = fp.runwayZ; py = fp.baseY * (1 - u) * (1 - u); yaw = 0;
       } else if(t < 0.34){
-        // ڕۆیشتن لەسەر ڕێڕەو و ئامادەکاری بۆ هەڵفڕین
         var u2 = (t - 0.22) / 0.12;
-        px = fp.runwayX + u2 * 820;
-        pz = fp.runwayZ;
-        py = 0;
-        yaw = 0;
+        px = fp.runwayX + u2 * 820; pz = fp.runwayZ; py = 0; yaw = 0;
       } else if(t < 0.56){
-        // هەڵفڕین بۆ ئاسمان
         var u3 = (t - 0.34) / 0.22;
-        px = fp.runwayX + 820 + u3 * 720;
-        pz = fp.runwayZ - u3 * 360;
-        py = fp.baseY * u3;
-        yaw = 0.45;
+        px = fp.runwayX + 820 + u3 * 720; pz = fp.runwayZ - u3 * 360; py = fp.baseY * u3; yaw = 0.45;
       } else {
-        // گەڕان بە دەوری شاردا
-        var u4 = (t - 0.56) / 0.44;
-        var ang = u4 * Math.PI * 2;
-        px = fp.cx + Math.cos(ang) * fp.rx;
-        pz = fp.cz + Math.sin(ang) * fp.rz;
+        var u4 = (t - 0.56) / 0.44, ang = u4 * Math.PI * 2;
+        px = fp.cx + Math.cos(ang) * fp.rx; pz = fp.cz + Math.sin(ang) * fp.rz;
         py = fp.baseY + Math.sin(ang * 2) * 70;
         var vx = -Math.sin(ang) * fp.rx, vz = Math.cos(ang) * fp.rz;
         yaw = Math.atan2(-vz, vx);
@@ -1362,22 +1354,18 @@ window.startGame = function(){
       fp.m.rotation.y = yaw;
     });
 
-    // گەڕانی کۆپتەرەکان بە دەوری شار و ناو شار
     flyingHelis.forEach(function(fh){
       fh.ang += fh.spd * dt;
-      var hx = fh.cx + Math.cos(fh.ang) * fh.rx;
-      var hz = fh.cz + Math.sin(fh.ang) * fh.rz;
+      var hx = fh.cx + Math.cos(fh.ang) * fh.rx, hz = fh.cz + Math.sin(fh.ang) * fh.rz;
       fh.m.position.set(hx, fh.y + Math.sin(fh.ang*2)*24, hz);
       var vx = -Math.sin(fh.ang) * fh.rx, vz = Math.cos(fh.ang) * fh.rz;
       fh.m.rotation.y = Math.atan2(-vz, vx);
       if(fh.m.userData.rotor) fh.m.userData.rotor.rotation.y += dt * 28;
     });
 
-    // بەلەم لە ئاسمان بە بەرزیی زۆر
     skyBoats.forEach(function(sb){
       sb.ang += sb.spd * dt;
-      var bx = Math.cos(sb.ang) * sb.rx;
-      var bz = Math.sin(sb.ang) * sb.rz;
+      var bx = Math.cos(sb.ang) * sb.rx, bz = Math.sin(sb.ang) * sb.rz;
       sb.m.position.set(bx, sb.y + Math.sin(sb.ang*1.5)*35, bz);
       var vx = -Math.sin(sb.ang) * sb.rx, vz = Math.cos(sb.ang) * sb.rz;
       sb.m.rotation.y = Math.atan2(-vz, vx);
