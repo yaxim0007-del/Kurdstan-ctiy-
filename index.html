@@ -2,7 +2,7 @@
 <html lang="ckb" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>Kurdistan City — Mega Erbil Airport, 4 Gates & Stadium</title>
+<title>Kurdistan City — Mega Erbil Airport, Refinery, Stadium & Sky Boats</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#87ceeb;font-family:Tahoma,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -61,7 +61,7 @@ canvas{display:block}
       <button class="tab" data-mode="landmark">مۆڵ و خزمەتگوزاری</button>
       <button class="tab" data-mode="street">شەقامەکان</button>
     </div>
-    <input id="distSearch" type="text" placeholder="گەڕان بۆ گەڕەک، فڕۆکەخانە، قەیسەری، نافۆرە، یاریگا...">
+    <input id="distSearch" type="text" placeholder="گەڕان بۆ گەڕەک، فڕۆکەخانە، پاڵاوگە، قەیسەری، یاریگا...">
     <div id="distList"></div>
   </div>
 </div>
@@ -114,8 +114,8 @@ window.startGame = function(){
   };
 
   var scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x87ceeb, 3400, 14500);
-  var cam = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.8, 28000);
+  scene.fog = new THREE.Fog(0x87ceeb, 4200, 19500);
+  var cam = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.8, 36000);
   var ren = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   ren.setSize(window.innerWidth, window.innerHeight);
   ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -306,11 +306,28 @@ window.startGame = function(){
     box(18*s, 6.5*s, 7.5*s, col || 0x2563eb, 0, 5.2*s, 0, hg);
     box(24*s, 2.4*s, 2.4*s, col || 0x2563eb, -18*s, 6.2*s, 0, hg);
     box(1.5*s, 8.5*s, 4.5*s, 0x1e293b, -28*s, 8.5*s, 0, hg);
-    box(1.2*s, 0.7*s, 36*s, 0x111827, 0, 9.6*s, 0, hg);
-    box(36*s, 0.7*s, 1.2*s, 0x111827, 0, 9.6*s, 0, hg);
+    var rotor = new THREE.Group();
+    rotor.position.set(0, 9.6*s, 0);
+    box(1.2*s, 0.7*s, 38*s, 0x111827, 0, 0, 0, rotor);
+    box(38*s, 0.7*s, 1.2*s, 0x111827, 0, 0, 0, rotor);
+    hg.add(rotor);
+    hg.userData.rotor = rotor;
     box(18*s, 0.8*s, 1.2*s, 0x334155, 0, 1.2*s, -4.2*s, hg);
     box(18*s, 0.8*s, 1.2*s, 0x334155, 0, 1.2*s,  4.2*s, hg);
     return hg;
+  }
+
+  function addSkyBoatModel(scale, hullCol){
+    var s = scale || 1;
+    var bg = new THREE.Group();
+    box(38*s, 7.5*s, 12*s, hullCol || 0x0f766e, 0, 0, 0, bg);
+    box(16*s, 5.5*s, 8*s, 0xf8fafc, -2*s, 6.2*s, 0, bg);
+    // باڵۆنی بەرزکەرەوەی بەلەمی ئاسمانی
+    var balloon = new THREE.Mesh(new THREE.SphereGeometry(14*s, 14, 12), M(0xf59e0b));
+    balloon.scale.set(1.5, 0.85, 0.9);
+    balloon.position.set(0, 18*s, 0);
+    bg.add(balloon);
+    return bg;
   }
 
   var trafficLights = [];
@@ -318,10 +335,16 @@ window.startGame = function(){
   var fountainJets = [];
   var waterfallSheets = [];
   var crowdPeds = [];
+  var stadiumPlayers = [];
   var flyingPlanes = [];
+  var flyingHelis = [];
+  var skyBoats = [];
   var airportFenceBounds = null;
-  var MAX_RADIUS = 5200;
-  var ground = box(44000, 0.2, 44000, 0x8fd65c, 0, -0.4, 0);
+  var refineryFenceBounds = null;
+  var stadiumBounds = null;
+  var citadelBounds = { x: 0, z: -95, outerR: 128, innerR: 72, gateHalfAng: 0.14 };
+  var MAX_RADIUS = 7200;
+  var ground = box(62000, 0.2, 62000, 0x8fd65c, 0, -0.4, 0);
 
   var RING_SPECS = [
     { r: 440,  name: 'شەقامی ٣٠ مەتری',           lanes: 2, laneW: 9.5,  medW: 2.0,  service: false, overpass: false },
@@ -329,7 +352,8 @@ window.startGame = function(){
     { r: 1320, name: 'شەقامی ١٠٠ مەتری',          lanes: 4, laneW: 10.5, medW: 13.0, service: false, overpass: true  },
     { r: 1920, name: 'شەقامی ١٢٠ مەتری',          lanes: 6, laneW: 10.0, medW: 14.0, service: true,  srvW: 13.5, bufW: 12.0, overpass: true },
     { r: 2620, name: 'شەقامی ١٥٠ مەتری',          lanes: 6, laneW: 11.2, medW: 17.0, service: true,  srvW: 16.0, bufW: 14.5, overpass: true },
-    { r: 3560, name: 'شەقامی دەوری شار (٦ سایدی)', lanes: 6, laneW: 11.8, medW: 18.0, service: true,  srvW: 15.0, bufW: 13.5, overpass: false }
+    { r: 3560, name: 'شەقامی دەوری شار (٦ سایدی)', lanes: 6, laneW: 11.8, medW: 18.0, service: true,  srvW: 15.0, bufW: 13.5, overpass: false },
+    { r: 4850, name: 'شەقامی هەولێری گەورە',      lanes: 6, laneW: 12.0, medW: 18.0, service: true,  srvW: 15.0, bufW: 14.0, overpass: false }
   ];
 
   var RADIAL_NAMES = [
@@ -346,7 +370,8 @@ window.startGame = function(){
     'ئیسکان','بەختیاری','ڕووناکی','وەزیران','منارە','ئیسلام','کوران','ڕزگاری','نەورۆز','باداوا','کارێزان','شادی','برایەتی','جیهان','ئەندازیاران','سەروەری','کاسبکاران','زانیاری','پێشەوا','ئاشتی','بەهار','بەهاری کۆن','شەهیدانی ئیسکان','زەیتوون',
     'عەنکاوە','کوردستان','شۆڕش','نازناز','دارەتوو','ژیان','فەرمانبەران','هەڤاڵان','گڵکەند','زانکۆ','ئازادی','بەهاری نوێ','قەتەوی','سەربەستی','ژین','مامۆستایان','ڕاپەڕین','سەلام','کۆماری','ڕۆشنبیری','سەیداوە','گەلاوێژ','کرێکاران','پاک','ئۆپەراسیۆن','سەفین','بێستوون','تەلار',
     'بنەسڵاوە','کەسنەزان','بەحرکە','شاوێس','دەشتی بەهەشت','گۆپتەپە','کانی قرژاڵە','شەهیدان','نەسر','هەولێری نوێ','بێرکۆت','پیرزین','گردجووتیار','مەلا ئۆمەر','کانی گۆمە','سێبەردان','کۆری','شەمامک','بەحرکەی نوێ','قوشتەپە','شەقڵاوە ڕێگا','ئیمپریال سیتی','ئەڤرۆ سیتی','پارک ڤیو','زێڕین','کوردستان سیتی','باڵەکایەتی','کۆسار',
-    'باغرەمنارە','شاری خەونەکان','گردی عەلوە','کەرتی ٨ی حەسارۆک','حەسارۆک','ماستەرپلان','دۆڵەڕووت','ئارام','هەوارەبەرزە','کەرتی ٥ی ڕۆژئاوا','شاری زێڕین','باڵەخانەکانی مەلا','کەرتی ١٢ی باکوور','کانی سپیکە','گەرمیان','بەرزاییەکانی هەولێر','ڕۆژئاوای هەولێر','ڕۆژهەڵاتی هەولێر','مەنتک','دێگەڵە','شاری ڕۆشنبیری','شاری پزیشکی','گەڕەکی ڕۆژ','شاری گەنجان','شاری ئاسوودە','کەرتی ٩٩','شاری هەولێر','پێشەنگی نوێ'
+    'باغرەمنارە','شاری خەونەکان','گردی عەلوە','کەرتی ٨ی حەسارۆک','حەسارۆک','ماستەرپلان','دۆڵەڕووت','ئارام','هەوارەبەرزە','کەرتی ٥ی ڕۆژئاوا','شاری زێڕین','باڵەخانەکانی مەلا','کەرتی ١٢ی باکوور','کانی سپیکە','گەرمیان','بەرزاییەکانی هەولێر','ڕۆژئاوای هەولێر','ڕۆژهەڵاتی هەولێر','مەنتک','دێگەڵە','شاری ڕۆشنبیری','شاری پزیشکی','گەڕەکی ڕۆژ','شاری گەنجان','شاری ئاسوودە','کەرتی ٩٩','شاری هەولێر','پێشەنگی نوێ',
+    'ڕۆژئاوای عەنکاوە','تۆبزاوەی نوێ','بەحرکەی کۆن','کانی گۆمەی نوێ','دۆڵی باڵەییان','گۆمەسپان','سۆرانە گەڕەک','کەرتی ١٠١','کەرتی ١٠٢','کەرتی ١٠٣','کەرتی ١٠٤','کەرتی ١٠٥','کەرتی ١٠٦','کەرتی ١٠٧','کەرتی ١٠٨','کەرتی ١٠٩','شاری سپی','شاری زەیتوون','شاری گوڵان','شاری کوردستان','شاری ئاشتی','شاری بەهار'
   ];
 
   function addTrafficLight(x,z,phase){
@@ -459,7 +484,7 @@ window.startGame = function(){
     places.push({ name: 'پارکی نافۆرەی هەولێر', type: 'landmark', x: x, z: z+76 });
   }
 
-  // بازاڕی گەورەی قەیسەری لە تەنیشت نافۆرە
+  // بازاڕی گەورەی قەیسەری
   function addQaysariBesideFountain(x, z){
     var qg = new THREE.Group();
     qg.position.set(x, 0, z);
@@ -487,97 +512,166 @@ window.startGame = function(){
   addErbilFountainPark(-130, 145);
   addQaysariBesideFountain(130, 145);
 
-  // فڕۆکەخانەی زۆر گەورەی هەولێر + سیم/پەرژینی داپۆشراو + ٤ دەرگە + فڕۆکە و کۆپتەر
+  // فڕۆکەخانەی زۆر گەورەتری هەولێر + ٤ دەرگە + هەنگیار + فڕۆکە و کۆپتەری نیشتوو و فڕیو
   function addMegaAirport(x, z){
-    var W = 1480, D = 1060, gateGap = 110;
+    var W = 1920, D = 1320, gateGap = 135;
     airportFenceBounds = { x: x, z: z, halfW: W/2, halfD: D/2, gateHalf: gateGap/2 };
     var ag = new THREE.Group();
     ag.position.set(x, 0, z);
 
-    // گۆڕەپانی فڕۆکەخانە و ڕێڕەوی فڕین
     box(W, 0.35, D, 0x565c66, 0, 0.18, 0, ag);
-    box(W - 140, 0.5, 110, 0x2a303a, 0, 0.28, -260, ag);
-    for(var s=-560; s<=560; s+=64){
-      box(34, 0.18, 6.5, 0xffffff, s, 0.58, -260, ag);
+    box(W - 160, 0.5, 128, 0x2a303a, 0, 0.28, -340, ag);
+    for(var s=-760; s<=760; s+=68){
+      box(38, 0.18, 7, 0xffffff, s, 0.58, -340, ag);
     }
-    // ڕێڕەوی گواستنەوەی فڕۆکە و تێرمیناڵ
-    box(W - 220, 0.44, 62, 0x3b424d, 0, 0.24, -40, ag);
-    box(520, 56, 130, 0xdce5f0, 0, 28, 280, ag);
-    box(540, 6, 142, 0x1e3a5f, 0, 59, 280, ag);
-    // تاوەری چاودێری
-    box(24, 150, 24, 0xcbd5e1, 310, 75, 220, ag);
-    box(52, 22, 52, 0x1e3a5f, 310, 158, 220, ag);
+    box(W - 220, 0.44, 72, 0x3b424d, 0, 0.24, -60, ag);
+    box(660, 62, 145, 0xdce5f0, 0, 31, 370, ag);
+    box(680, 7, 158, 0x1e3a5f, 0, 66, 370, ag);
+    // هەنگیاری فڕۆکە
+    [-580, 580].forEach(function(hx){
+      box(220, 44, 150, 0x64748b, hx, 22, 180, ag);
+      box(232, 6, 160, 0x334155, hx, 46, 180, ag);
+    });
+    box(28, 165, 28, 0xcbd5e1, 410, 82.5, 290, ag);
+    box(58, 24, 58, 0x1e3a5f, 410, 176, 290, ag);
 
-    // پەرژین/سیمی تۆڕی چوار دەور بە ٤ دەرگەی چوونەژوورەوە (چەپ، ڕاست، سەرەوە، خوارەوە)
     var fenceMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
-    var hW = W/2, hD = D/2, fh = 18;
+    var hW = W/2, hD = D/2, fh = 20;
     var segX = (W - gateGap) / 2, segZ = (D - gateGap) / 2;
 
-    // سەرەوە (باکوور) و خوارەوە (باشوور)
     [-1, 1].forEach(function(dir){
       var zEdge = dir * hD;
-      var f1 = new THREE.Mesh(new THREE.BoxGeometry(segX, fh, 1.4), fenceMat); f1.position.set(-(gateGap/2 + segX/2), fh/2, zEdge); ag.add(f1);
-      var f2 = new THREE.Mesh(new THREE.BoxGeometry(segX, fh, 1.4), fenceMat); f2.position.set( (gateGap/2 + segX/2), fh/2, zEdge); ag.add(f2);
-      // ستوونی دەرگە
-      box(7, fh+6, 7, 0xf59e0b, -gateGap/2, (fh+6)/2, zEdge, ag);
-      box(7, fh+6, 7, 0xf59e0b,  gateGap/2, (fh+6)/2, zEdge, ag);
+      var f1 = new THREE.Mesh(new THREE.BoxGeometry(segX, fh, 1.5), fenceMat); f1.position.set(-(gateGap/2 + segX/2), fh/2, zEdge); ag.add(f1);
+      var f2 = new THREE.Mesh(new THREE.BoxGeometry(segX, fh, 1.5), fenceMat); f2.position.set( (gateGap/2 + segX/2), fh/2, zEdge); ag.add(f2);
+      box(8, fh+7, 8, 0xf59e0b, -gateGap/2, (fh+7)/2, zEdge, ag);
+      box(8, fh+7, 8, 0xf59e0b,  gateGap/2, (fh+7)/2, zEdge, ag);
     });
-    // چەپ و ڕاست
     [-1, 1].forEach(function(dir){
       var xEdge = dir * hW;
-      var f1 = new THREE.Mesh(new THREE.BoxGeometry(1.4, fh, segZ), fenceMat); f1.position.set(xEdge, fh/2, -(gateGap/2 + segZ/2)); ag.add(f1);
-      var f2 = new THREE.Mesh(new THREE.BoxGeometry(1.4, fh, segZ), fenceMat); f2.position.set(xEdge, fh/2,  (gateGap/2 + segZ/2)); ag.add(f2);
-      box(7, fh+6, 7, 0xf59e0b, xEdge, (fh+6)/2, -gateGap/2, ag);
-      box(7, fh+6, 7, 0xf59e0b, xEdge, (fh+6)/2,  gateGap/2, ag);
+      var f1 = new THREE.Mesh(new THREE.BoxGeometry(1.5, fh, segZ), fenceMat); f1.position.set(xEdge, fh/2, -(gateGap/2 + segZ/2)); ag.add(f1);
+      var f2 = new THREE.Mesh(new THREE.BoxGeometry(1.5, fh, segZ), fenceMat); f2.position.set(xEdge, fh/2,  (gateGap/2 + segZ/2)); ag.add(f2);
+      box(8, fh+7, 8, 0xf59e0b, xEdge, (fh+7)/2, -gateGap/2, ag);
+      box(8, fh+7, 8, 0xf59e0b, xEdge, (fh+7)/2,  gateGap/2, ag);
     });
 
-    // تابلۆی ٤ دەرگە
-    sign('دەرگای سەرەوەی فڕۆکەخانە','#0f2942','#ffd35a',0,26,-hD,92,ag);
-    sign('دەرگای خوارەوەی فڕۆکەخانە','#0f2942','#ffd35a',0,26, hD,92,ag);
-    sign('دەرگای چەپی فڕۆکەخانە','#0f2942','#ffd35a',-hW,26,0,92,ag);
-    sign('دەرگای ڕاستی فڕۆکەخانە','#0f2942','#ffd35a', hW,26,0,92,ag);
+    sign('دەرگای سەرەوەی فڕۆکەخانە','#0f2942','#ffd35a',0,28,-hD,98,ag);
+    sign('دەرگای خوارەوەی فڕۆکەخانە','#0f2942','#ffd35a',0,28, hD,98,ag);
+    sign('دەرگای چەپی فڕۆکەخانە','#0f2942','#ffd35a',-hW,28,0,98,ag);
+    sign('دەرگای ڕاستی فڕۆکەخانە','#0f2942','#ffd35a', hW,28,0,98,ag);
 
-    // فڕۆکەکانی وەستاو لە ناو فڕۆکەخانە
-    var parkedCols = [0x1d4ed8, 0x0f766e, 0xb91c1c, 0xd97706];
-    for(var p=0; p<4; p++){
-      var plane = addAirplaneModel(1.45, parkedCols[p]);
-      plane.position.set(-360 + p*240, 0, 125);
+    var parkedCols = [0x1d4ed8, 0x0f766e, 0xb91c1c, 0xd97706, 0x4f46e5, 0x0284c7];
+    for(var p=0; p<6; p++){
+      var plane = addAirplaneModel(1.5, parkedCols[p]);
+      plane.position.set(-640 + p*255, 0, 140);
       plane.rotation.y = Math.PI/2;
       ag.add(plane);
     }
 
-    // کۆپتەرەکانی وەستاو لە هیلیپادی فڕۆکەخانە
-    var heliCols = [0x2563eb, 0x16a34a, 0xeab308];
-    for(var h=0; h<3; h++){
-      box(88, 0.7, 88, 0x334155, -460 + h*130, 0.4, 340, ag);
-      var heli = addHelicopterModel(1.35, heliCols[h]);
-      heli.position.set(-460 + h*130, 0, 340);
+    var heliCols = [0x2563eb, 0x16a34a, 0xeab308, 0xdc2626, 0x0891b2];
+    for(var h=0; h<5; h++){
+      box(92, 0.7, 92, 0x334155, -560 + h*135, 0.4, 470, ag);
+      var heli = addHelicopterModel(1.4, heliCols[h]);
+      heli.position.set(-560 + h*135, 0, 470);
       ag.add(heli);
     }
 
-    addPoleSign('فڕۆکەخانەی نێودەوڵەتیی هەولێر','#102a43','#ffd35a',0,115,280,145,ag);
+    addPoleSign('فڕۆکەخانەی نێودەوڵەتیی هەولێر','#102a43','#ffd35a',0,122,370,165,ag);
     scene.add(ag);
-    places.push({ name: 'فڕۆکەخانەی نێودەوڵەتیی هەولێر', type: 'landmark', x: x, z: z + hD + 35 });
+    places.push({ name: 'فڕۆکەخانەی نێودەوڵەتیی هەولێر', type: 'landmark', x: x, z: z + hD + 45 });
 
-    // فڕۆکە فڕیوەکان کە دەفڕن و دەنیشتنەوە
-    for(var fp=0; fp<3; fp++){
+    // فڕۆکە فڕیوەکان کە لەسەر ڕێڕەوی فڕۆکەخانە دەنیشنەوە و هەڵدەفڕنەوە
+    for(var fp=0; fp<4; fp++){
       var fPlane = addAirplaneModel(1.65, parkedCols[fp]);
       scene.add(fPlane);
       flyingPlanes.push({
         m: fPlane,
-        cx: x,
-        cz: z - 80,
-        rx: 1350 + fp*320,
-        rz: 980 + fp*240,
-        baseY: 260 + fp*135,
-        ang: fp * 2.1,
-        spd: 0.14 + fp*0.03,
-        phase: fp * 1.7
+        runwayX: x,
+        runwayZ: z - 340,
+        cx: x - 350,
+        cz: z - 340,
+        rx: 2500 + fp*420,
+        rz: 1750 + fp*310,
+        baseY: 320 + fp*155,
+        cycle: fp * 0.25,
+        spd: 0.055 + fp*0.008
+      });
+    }
+
+    // کۆپتەرەکانی گەڕان بە دەوری شار و ناو شار
+    for(var fh=0; fh<4; fh++){
+      var fHeli = addHelicopterModel(1.5, heliCols[fh]);
+      scene.add(fHeli);
+      flyingHelis.push({
+        m: fHeli,
+        cx: 400 + fh*220,
+        cz: -200 + fh*150,
+        rx: 1950 + fh*520,
+        rz: 1850 + fh*480,
+        y: 230 + fh*95,
+        ang: fh * 1.57,
+        spd: 0.16 + fh*0.03
+      });
+    }
+
+    // بەلەمە ئاسمانییەکان بە بەرزیی زۆر بە دەوری شاردا
+    var boatCols = [0x0f766e, 0x1d4ed8, 0xb45309, 0x7c3aed];
+    for(var sb=0; sb<4; sb++){
+      var boat = addSkyBoatModel(1.9, boatCols[sb]);
+      scene.add(boat);
+      skyBoats.push({
+        m: boat,
+        rx: 2400 + sb*580,
+        rz: 2300 + sb*520,
+        y: 1180 + sb*130,
+        ang: sb * 1.57,
+        spd: 0.075 + sb*0.015
       });
     }
   }
 
-  addMegaAirport(4420, 0);
+  addMegaAirport(4560, 0);
+
+  // پاڵاوگەی گەورەی نەوتی هەولێر لە نزیک فڕۆکەخانە (دیواری چواردەور + تەنیا ١ دەرگە)
+  function addOilRefinery(x, z){
+    var W = 720, D = 540, gateGap = 95;
+    refineryFenceBounds = { x: x, z: z, halfW: W/2, halfD: D/2, gateHalf: gateGap/2 };
+    var rg = new THREE.Group();
+    rg.position.set(x, 0, z);
+
+    box(W, 0.35, D, 0x475569, 0, 0.18, 0, rg);
+    // تانکەرەکانی نەوت
+    [[-210,-120],[-70,-120],[70,-120],[-210,80],[-70,80]].forEach(function(tp){
+      var tank = new THREE.Mesh(new THREE.CylinderGeometry(48, 48, 66, 24), M(0xdbeafe));
+      tank.position.set(tp[0], 33, tp[1]);
+      rg.add(tank);
+    });
+    // تاوەرەکانی پاڵاوتن و دووکەڵکێش
+    [[185,-90,155,20],[255,-90,185,16],[185,95,120,22]].forEach(function(tw){
+      var col = new THREE.Mesh(new THREE.CylinderGeometry(tw[3], tw[3]+3, tw[2], 18), M(0x94a3b8));
+      col.position.set(tw[0], tw[2]/2, tw[1]);
+      rg.add(col);
+    });
+    // بۆڕییەکانی نەوت
+    box(460, 9, 9, 0x334155, 0, 14, -10, rg);
+    box(9, 9, 320, 0x334155, 95, 14, 0, rg);
+
+    // دیواری تەواوی چواردەور بە تەنیا ١ دەرگە لە لای خوارەوە (باشوور)
+    var hW = W/2, hD = D/2, wh = 26;
+    var segBottom = (W - gateGap) / 2;
+    box(W, wh, 10, 0x64748b, 0, wh/2, -hD, rg);
+    box(10, wh, D, 0x64748b, -hW, wh/2, 0, rg);
+    box(10, wh, D, 0x64748b,  hW, wh/2, 0, rg);
+    box(segBottom, wh, 10, 0x64748b, -(gateGap/2 + segBottom/2), wh/2, hD, rg);
+    box(segBottom, wh, 10, 0x64748b,  (gateGap/2 + segBottom/2), wh/2, hD, rg);
+    box(12, wh+10, 12, 0xf59e0b, -gateGap/2, (wh+10)/2, hD, rg);
+    box(12, wh+10, 12, 0xf59e0b,  gateGap/2, (wh+10)/2, hD, rg);
+
+    addPoleSign('پاڵاوگەی نەوتی هەولێر','#1e293b','#ffd35a',0,195,0,120,rg);
+    scene.add(rg);
+    places.push({ name: 'پاڵاوگەی نەوتی هەولێر', type: 'landmark', x: x, z: z + hD + 45 });
+  }
+
+  addOilRefinery(5980, -1160);
 
   RING_SPECS.forEach(function(sp, ri){
     var halfCar = (sp.lanes * sp.laneW) / 2 + sp.medW / 2;
@@ -615,7 +709,7 @@ window.startGame = function(){
   });
 
   RADIAL_ANGLES.forEach(function(a, ai){
-    var len = 3420, mid = 220 + len/2;
+    var len = 4650, mid = 220 + len/2;
     var road = box(30,0.08,len,0x454b57,Math.cos(a)*mid,0.03,Math.sin(a)*mid);
     road.rotation.y = -a + Math.PI/2;
     var sx = Math.cos(a)*3780, sz = Math.sin(a)*3780;
@@ -633,7 +727,15 @@ window.startGame = function(){
     if(r < 340) return false;
     if(airportFenceBounds){
       var fb = airportFenceBounds;
-      if(Math.abs(x - fb.x) < fb.halfW + 130 && Math.abs(z - fb.z) < fb.halfD + 130) return false;
+      if(Math.abs(x - fb.x) < fb.halfW + 150 && Math.abs(z - fb.z) < fb.halfD + 150) return false;
+    }
+    if(refineryFenceBounds){
+      var rb = refineryFenceBounds;
+      if(Math.abs(x - rb.x) < rb.halfW + 120 && Math.abs(z - rb.z) < rb.halfD + 120) return false;
+    }
+    if(stadiumBounds){
+      var sb = stadiumBounds;
+      if(Math.abs(x - sb.x) < sb.halfW + 120 && Math.abs(z - sb.z) < sb.halfD + 120) return false;
     }
     for(var i=0; i<RING_SPECS.length; i++){
       var sp = RING_SPECS[i];
@@ -647,21 +749,44 @@ window.startGame = function(){
     return true;
   }
 
-  // یاریگای گەورەی فرانسۆ هەریری
+  // یاریگای گەورەی فرانسۆ هەریری (بێ کورسی هاندەر + یاریزانانی ناو یاریگا + دەروازە) لە نزیک فڕۆکەخانە
   function addStadium(name, x, z){
+    var W = 560, D = 410, gateGap = 80;
+    stadiumBounds = { x: x, z: z, halfW: W/2, halfD: D/2, gateHalf: gateGap/2 };
     var g = new THREE.Group(); g.position.set(x, 0, z);
-    box(440, 0.4, 320, 0x3b8f48, 0, 0.2, 0, g);
-    box(300, 0.5, 195, 0x2ca047, 0, 0.3, 0, g);
-    [[440,56,28,0,28,-160],[440,56,28,0,28,160],[28,56,320,-220,28,0],[28,56,320,220,28,0]].forEach(function(w){
-      box(w[0],w[1],w[2],0xdce3ec,w[3],w[4],w[5],g);
+    box(W, 0.4, D, 0x4b5563, 0, 0.2, 0, g);
+    box(W - 76, 0.55, D - 76, 0x22a34b, 0, 0.32, 0, g);
+    // هێڵەکانی یاریگا
+    box(W - 130, 0.2, 4, 0xffffff, 0, 0.65, -(D/2 - 68), g);
+    box(W - 130, 0.2, 4, 0xffffff, 0, 0.65,  (D/2 - 68), g);
+    box(4, 0.2, D - 136, 0xffffff, -(W/2 - 65), 0.65, 0, g);
+    box(4, 0.2, D - 136, 0xffffff,  (W/2 - 65), 0.65, 0, g);
+    // دیواری دەوری یاریگا بە دەروازەی چوونەژوورەوە و دەرچوون لە لای خوارەوە
+    var hW = W/2, hD = D/2, wh = 16;
+    var segB = (W - gateGap) / 2;
+    box(W, wh, 8, 0xdce3ec, 0, wh/2, -hD, g);
+    box(8, wh, D, 0xdce3ec, -hW, wh/2, 0, g);
+    box(8, wh, D, 0xdce3ec,  hW, wh/2, 0, g);
+    box(segB, wh, 8, 0xdce3ec, -(gateGap/2 + segB/2), wh/2, hD, g);
+    box(segB, wh, 8, 0xdce3ec,  (gateGap/2 + segB/2), wh/2, hD, g);
+    // ٤ ستوونی ڕووناکی
+    [[-hW-4,-hD-4],[hW+4,-hD-4],[-hW-4,hD+4],[hW+4,hD+4]].forEach(function(p){
+      box(9,112,9,0x454c56,p[0],56,p[1],g);
+      box(28,14,28,0xfff8d6,p[0],113,p[1],g);
     });
-    [[-224,-164],[224,-164],[-224,164],[224,164]].forEach(function(p){
-      box(8,105,8,0x454c56,p[0],52.5,p[1],g);
-      box(26,13,26,0xfff8d6,p[0],106,p[1],g);
-    });
-    addPoleSign(name,'#163a63','#ffd35a',0,72,0,108,g);
+    // یاریزانانی ناو یاریگا
+    for(var sp=0; sp<14; sp++){
+      var ply = new THREE.Group();
+      box(1.6, 4.2, 1.1, sp < 7 ? 0xdc2626 : 0x2563eb, 0, 2.5, 0, ply);
+      ball(0.75, 0xf0c8a0, 0, 5.2, 0, ply);
+      var px = (R()-0.5)*340, pz = (R()-0.5)*210;
+      ply.position.set(px, 0, pz);
+      g.add(ply);
+      stadiumPlayers.push({ m: ply, bx: px, bz: pz, ang: R()*Math.PI*2, spd: 1.4 + R()*1.1 });
+    }
+    addPoleSign(name,'#163a63','#ffd35a',0,78,0,126,g);
     scene.add(g);
-    places.push({ name: name, type: 'landmark', x: x, z: z+215 });
+    places.push({ name: name, type: 'landmark', x: x, z: z + hD + 40 });
   }
 
   function addMall(name, x, z, col){
@@ -690,15 +815,15 @@ window.startGame = function(){
 
   function addApartmentComplex(name, x, z, col){
     var g = new THREE.Group(); g.position.set(x, 0, z);
-    box(160, 0.4, 130, 0x569e54, 0, 0.2, 0, g);
-    [[-45,-28],[0,-28],[45,-28],[-45,28],[45,28]].forEach(function(p, i){
-      var h = 58 + (i%3)*18;
+    box(168, 0.4, 138, 0x569e54, 0, 0.2, 0, g);
+    [[-48,-30],[0,-30],[48,-30],[-48,30],[0,30],[48,30]].forEach(function(p, i){
+      var h = 62 + (i%3)*20;
       box(30, h, 26, col, p[0], h/2, p[1], g);
       box(32, 3, 28, 0x2c3645, p[0], h+1.5, p[1], g);
     });
-    addPoleSign(name,'#243b53','#ffd35a',0,86,0,64,g);
+    addPoleSign(name,'#243b53','#ffd35a',0,92,0,66,g);
     scene.add(g);
-    places.push({ name: name, type: 'landmark', x: x, z: z+88 });
+    places.push({ name: name, type: 'landmark', x: x, z: z+92 });
   }
 
   function addHotel(name, x, z){
@@ -737,9 +862,11 @@ window.startGame = function(){
   addMall('فامیلی مۆڵ', 1620, 280, 0x9cb3c9);
   addMall('ماجدی مۆڵ', -1620, 320, 0xc7b299);
   addMall('ئیمپریال مۆڵ', 2270, -420, 0x8ea4b8);
-  addStadium('یاریگای گەورەی فرانسۆ هەریری', -2850, -780);
-  addApartmentComplex('شوقەکانی ناز سیتی', 1080, -640, 0xc8d4e0);
-  addApartmentComplex('شوقەکانی ئیمپریال', -2270, 560, 0xd8c8b4);
+  addStadium('یاریگای گەورەی فرانسۆ هەریری', 3120, 1220);
+  addApartmentComplex('پڕۆژەی ناز سیتی', 1080, -640, 0xc8d4e0);
+  addApartmentComplex('پڕۆژەی ئیمپریال سیتی', -2270, 560, 0xd8c8b4);
+  addApartmentComplex('پڕۆژەی کوردستان سیتی', 2270, 920, 0xb8cde0);
+  addApartmentComplex('پڕۆژەی ئەڤرۆ سیتی', -1620, -1180, 0xd8d0c0);
   addHotel('هۆتێل ڕۆتانا هەولێر', 1620, -520);
   addHotel('هۆتێل دیڤان هەولێر', -1080, -640);
   addGasStation('بەنزینخانەی ئیسکان', -640, 340, 0xf4c430);
@@ -753,16 +880,18 @@ window.startGame = function(){
   var wallCols = [0xe8dcc8,0xd9c8b4,0xc5d1de,0xd8b8a8,0xc7d9c4,0xe6d7a8];
   var roofCols = [0xa84b32,0x5c6670,0x7d4c32,0x3c5266];
   var bands = [
-    { r: 640,  count: 18, offset: Math.PI/18, apt: false },
-    { r: 1080, count: 22, offset: Math.PI/22, apt: false },
-    { r: 1620, count: 26, offset: Math.PI/26, apt: true  },
-    { r: 2270, count: 28, offset: Math.PI/28, apt: true  },
-    { r: 3080, count: 24, offset: Math.PI/24, apt: false },
-    { r: 4120, count: 22, offset: Math.PI/22, apt: false }
+    { r: 640,  count: 20, offset: Math.PI/20, apt: false },
+    { r: 1080, count: 24, offset: Math.PI/24, apt: false },
+    { r: 1620, count: 28, offset: Math.PI/28, apt: true  },
+    { r: 2270, count: 32, offset: Math.PI/32, apt: true  },
+    { r: 3080, count: 32, offset: Math.PI/32, apt: false },
+    { r: 4120, count: 30, offset: Math.PI/30, apt: false },
+    { r: 5450, count: 30, offset: Math.PI/30, apt: true  },
+    { r: 6350, count: 28, offset: Math.PI/28, apt: true  }
   ];
   var idx = 0;
   bands.forEach(function(band, bi){
-    for(var k=0; k<band.count && idx<140; k++, idx++){
+    for(var k=0; k<band.count && idx<210; k++, idx++){
       var angle = band.offset + (k / band.count) * Math.PI * 2;
       var dx = Math.cos(angle) * band.r, dz = Math.sin(angle) * band.r;
       if(!isClearOfRoads(dx, dz, 24)) continue;
@@ -774,27 +903,27 @@ window.startGame = function(){
       grp.rotation.y = -angle + Math.PI/2;
       box(164, 0.3, 126, 0xd9d2c5, 0, 0.15, 0, grp);
       addPoleSign(name, '#233142', '#ffd35a', 0, band.apt ? 52 : 28, -48, 56, grp);
-      for(var b=0; b<12; b++){
-        var ox = ((b%6)-2.5) * 26, oz = (b<6 ? -32 : 32);
+      for(var b=0; b<14; b++){
+        var ox = ((b%7)-3) * 23, oz = (b<7 ? -34 : 34);
         var h = band.apt ? (24 + ((idx+b)%4)*12) : (9 + ((idx+b)%3)*4.5);
         addCleanHouse(grp, ox, oz, 16, h, 14, wallCols[(idx+b)%wallCols.length], roofCols[(idx+b)%roofCols.length], band.apt || (b%4===0));
         buildingsCount++;
       }
-      addMiniMarket(grp, -56, 0);
-      addMiniGasStation(grp, 56, 0);
+      addMiniMarket(grp, -58, 0);
+      addMiniGasStation(grp, 58, 0);
       buildingsCount += 2;
-      popCap += 45;
-      pop += 32;
+      popCap += 50;
+      pop += 36;
       scene.add(grp);
     }
   });
   syncHud();
   var districtCount = places.filter(function(p){ return p.type==='district'; }).length;
-  $('distTitle').textContent = '🏘️ ' + districtCount + ' گەڕەک · فڕۆکەخانە و قەیسەری';
+  $('distTitle').textContent = '🏘️ ' + districtCount + ' گەڕەک · فڕۆکەخانە و پاڵاوگە';
 
   var tg = new THREE.CylinderGeometry(0.5,0.85,7), cg = new THREE.SphereGeometry(5.4,8,6), tm = M(0x6b4a2b), gm = M(0x2fa84f);
-  for(var ti=0; ti<640; ti++){
-    var ta = R()*Math.PI*2, tr = 520 + R()*3600;
+  for(var ti=0; ti<720; ti++){
+    var ta = R()*Math.PI*2, tr = 520 + R()*5600;
     var tx = Math.cos(ta)*tr, tz = Math.sin(ta)*tr;
     if(!isClearOfRoads(tx, tz, 24)) continue;
     if(places.some(function(p){ return Math.hypot(p.x-tx, p.z-tz)<150; })) continue;
@@ -846,7 +975,7 @@ window.startGame = function(){
       for(var ci=0; ci<count; ci++){
         var car = addCleanCar(carCols[(ci+li*3)%carCols.length], ri >= 4 ? 1.15 : 1, false);
         scene.add(car);
-        cars.push({m:car, rad:sp.r + off, y:0.12, angle:(ci/count)*Math.PI*2 + li*0.22, dir:off<0?1:-1, sp:0.06+ri*0.007, v:0});
+        cars.push({m:car, rad:sp.r + off, y:0.12, angle:(ci/count)*Math.PI*2 + li*0.22, dir:off<0?1:-1, sp:0.065+ri*0.007, v:0});
       }
     });
     if(sp.service){
@@ -855,38 +984,64 @@ window.startGame = function(){
         for(var k=0; k<6; k++){
           var sc = addCleanCar(0xd9e1e8, 0.94, false);
           scene.add(sc);
-          cars.push({m:sc, rad:sr, y:0.12, angle:(k/6)*Math.PI*2 + si*0.5, dir:si===0?1:-1, sp:0.042, v:0});
+          cars.push({m:sc, rad:sr, y:0.12, angle:(k/6)*Math.PI*2 + si*0.5, dir:si===0?1:-1, sp:0.045, v:0});
         }
       });
     }
   });
 
-  // ڕێگری لە تێپەڕینی بە ناو سیمی فڕۆکەخانە (تەنیا لە ٤ دەرگەکەوە ڕێگەپێدراوە)
-  function collideAirportFence(oldX, oldZ, nx, nz, pad){
-    if(!airportFenceBounds) return { x: nx, z: nz };
-    var fb = airportFenceBounds;
-    var left = fb.x - fb.halfW - pad, right = fb.x + fb.halfW + pad;
-    var top  = fb.z - fb.halfD - pad, bot   = fb.z + fb.halfD + pad;
+  function collideBoxWithGate(oldX, oldZ, nx, nz, b, allowGateSides){
+    var left = b.x - b.halfW - 4, right = b.x + b.halfW + 4;
+    var top  = b.z - b.halfD - 4, bot   = b.z + b.halfD + 4;
     var inX = nx > left && nx < right;
     var inZ = nz > top  && nz < bot;
-    if(!inX || !inZ) return { x: nx, z: nz };
+    if(!inX || !inZ) return null;
 
     var wasInX = oldX > left && oldX < right;
     var wasInZ = oldZ > top  && oldZ < bot;
-    var nearGateX = Math.abs(nx - fb.x) < fb.gateHalf;
-    var nearGateZ = Math.abs(nz - fb.z) < fb.gateHalf;
+    var nearGateX = Math.abs(nx - b.x) < b.gateHalf;
+    var nearGateZ = Math.abs(nz - b.z) < b.gateHalf;
 
-    // ڕێگەدان بە چوونەناوەوە لە ٤ دەرگەکە
-    if((!wasInZ && nearGateX) || (!wasInX && nearGateZ)) return { x: nx, z: nz };
+    if(allowGateSides === 'all4' && ((!wasInZ && nearGateX) || (!wasInX && nearGateZ))) return null;
+    if(allowGateSides === 'southOnly' && (!wasInZ && nearGateX && nz > b.z)) return null;
 
-    // گەڕانەوە بۆ دەرەوەی سیمەکە
     var dLeft = Math.abs(nx - left), dRight = Math.abs(right - nx);
     var dTop  = Math.abs(nz - top),  dBot   = Math.abs(bot - nz);
     var minD = Math.min(dLeft, dRight, dTop, dBot);
-    if(minD === dLeft)  return { x: left - 1,  z: nz };
-    if(minD === dRight) return { x: right + 1, z: nz };
-    if(minD === dTop)   return { x: nx, z: top - 1 };
-    return { x: nx, z: bot + 1 };
+    if(minD === dLeft)  return { x: left - 1.5,  z: nz };
+    if(minD === dRight) return { x: right + 1.5, z: nz };
+    if(minD === dTop)   return { x: nx, z: top - 1.5 };
+    return { x: nx, z: bot + 1.5 };
+  }
+
+  function collideCitadelAndWalls(oldX, oldZ, nx, nz, pad){
+    var cb = citadelBounds;
+    var dx = nx - cb.x, dz = nz - cb.z;
+    var dist = Math.hypot(dx, dz);
+    var ang = Math.atan2(dz, dx);
+    var inGate = Math.abs(ang) < cb.gateHalfAng;
+
+    if(!inGate && dist < cb.outerR + pad && dist > cb.innerR - pad){
+      var pushR = Math.hypot(oldX - cb.x, oldZ - cb.z) >= cb.outerR + pad ? cb.outerR + pad + 1 : cb.innerR - pad - 1;
+      return { x: cb.x + Math.cos(ang)*pushR, z: cb.z + Math.sin(ang)*pushR };
+    }
+    if(dist < cb.innerR - 4){
+      return { x: cb.x + Math.cos(ang)*(cb.innerR - 2), z: cb.z + Math.sin(ang)*(cb.innerR - 2) };
+    }
+
+    if(airportFenceBounds){
+      var hitA = collideBoxWithGate(oldX, oldZ, nx, nz, airportFenceBounds, 'all4');
+      if(hitA) return hitA;
+    }
+    if(refineryFenceBounds){
+      var hitR = collideBoxWithGate(oldX, oldZ, nx, nz, refineryFenceBounds, 'southOnly');
+      if(hitR) return hitR;
+    }
+    if(stadiumBounds){
+      var hitS = collideBoxWithGate(oldX, oldZ, nx, nz, stadiumBounds, 'southOnly');
+      if(hitS) return hitS;
+    }
+    return { x: nx, z: nz };
   }
 
   var activeMode = 'all';
@@ -930,7 +1085,7 @@ window.startGame = function(){
   var headlightsOn = false;
 
   function getZoomBounds(){
-    return driving ? { min: 0.85, max: 8.5, def: 1.45 } : { min: 1.1, max: 24.0, def: 3.6 };
+    return driving ? { min: 0.85, max: 8.5, def: 1.45 } : { min: 1.1, max: 26.0, def: 3.6 };
   }
   function setZoom(val){
     var b = getZoomBounds();
@@ -1047,23 +1202,32 @@ window.startGame = function(){
     mmCtx.beginPath(); mmCtx.arc(cx,cy,mm.width/2-2,0,Math.PI*2); mmCtx.fill();
     RADIAL_ANGLES.forEach(function(a){
       mmCtx.strokeStyle = 'rgba(255,255,255,0.28)'; mmCtx.lineWidth = 1;
-      mmCtx.beginPath(); mmCtx.moveTo(cx,cy); mmCtx.lineTo(cx+Math.cos(a)*3780*sc, cy+Math.sin(a)*3780*sc); mmCtx.stroke();
+      mmCtx.beginPath(); mmCtx.moveTo(cx,cy); mmCtx.lineTo(cx+Math.cos(a)*4850*sc, cy+Math.sin(a)*4850*sc); mmCtx.stroke();
     });
     RING_SPECS.forEach(function(sp, ri){
       mmCtx.strokeStyle = ri >= 3 ? '#ffd35a' : 'rgba(220,230,240,0.75)';
-      mmCtx.lineWidth = ri === 5 ? 2.6 : (ri >= 3 ? 2.0 : 1.3);
+      mmCtx.lineWidth = ri >= 5 ? 2.4 : (ri >= 3 ? 1.8 : 1.2);
       mmCtx.beginPath(); mmCtx.arc(cx,cy,sp.r*sc,0,Math.PI*2); mmCtx.stroke();
     });
     if(airportFenceBounds){
       var fb = airportFenceBounds;
-      mmCtx.strokeStyle = '#38bdf8';
-      mmCtx.lineWidth = 2;
+      mmCtx.strokeStyle = '#38bdf8'; mmCtx.lineWidth = 2;
       mmCtx.strokeRect(cx+(fb.x-fb.halfW)*sc, cy+(fb.z-fb.halfD)*sc, fb.halfW*2*sc, fb.halfD*2*sc);
+    }
+    if(refineryFenceBounds){
+      var rb = refineryFenceBounds;
+      mmCtx.strokeStyle = '#f97316'; mmCtx.lineWidth = 2;
+      mmCtx.strokeRect(cx+(rb.x-rb.halfW)*sc, cy+(rb.z-rb.halfD)*sc, rb.halfW*2*sc, rb.halfD*2*sc);
+    }
+    if(stadiumBounds){
+      var sb = stadiumBounds;
+      mmCtx.strokeStyle = '#4ade80'; mmCtx.lineWidth = 1.8;
+      mmCtx.strokeRect(cx+(sb.x-sb.halfW)*sc, cy+(sb.z-sb.halfD)*sc, sb.halfW*2*sc, sb.halfD*2*sc);
     }
     places.forEach(function(p){
       if(p.type === 'street') return;
       mmCtx.fillStyle = p.type === 'landmark' ? '#4cc9f0' : '#ffd35a';
-      mmCtx.beginPath(); mmCtx.arc(cx+p.x*sc, cy+p.z*sc, p.type==='landmark'?3.2:1.7, 0, Math.PI*2); mmCtx.fill();
+      mmCtx.beginPath(); mmCtx.arc(cx+p.x*sc, cy+p.z*sc, p.type==='landmark'?3.0:1.5, 0, Math.PI*2); mmCtx.fill();
     });
     mmCtx.fillStyle = '#c49a6c';
     mmCtx.beginPath(); mmCtx.arc(cx,cy-95*sc,88*sc,0,Math.PI*2); mmCtx.fill();
@@ -1087,7 +1251,7 @@ window.startGame = function(){
       var k = Math.min(1,m)/m * (driving ? 440 : 115) * dt;
       var nx = pl.position.x + dx*k, nz = pl.position.z + dz*k;
       if(Math.hypot(nx, nz) < MAX_RADIUS){
-        var blocked = collideAirportFence(pl.position.x, pl.position.z, nx, nz, driving ? 12 : 4);
+        var blocked = collideCitadelAndWalls(pl.position.x, pl.position.z, nx, nz, driving ? 12 : 4);
         pl.position.x = blocked.x; pl.position.z = blocked.z;
         var heading = Math.atan2(dx, dz);
         pl.rotation.y = heading;
@@ -1152,19 +1316,71 @@ window.startGame = function(){
         cp.cz + Math.sin(cp.ang * 1.3) * cp.rz * 0.72
       );
     });
+    stadiumPlayers.forEach(function(sp){
+      sp.ang += sp.spd * dt;
+      sp.m.position.set(sp.bx + Math.cos(sp.ang)*22, 0, sp.bz + Math.sin(sp.ang*1.2)*16);
+      sp.m.rotation.y = -sp.ang;
+    });
 
-    // فڕین و نیشتنەوەی فڕۆکەکان
+    // نیشتنەوە و هەڵفڕینی فڕۆکەکان لەسەر ڕێڕەوی فڕۆکەخانە
     flyingPlanes.forEach(function(fp){
-      fp.ang += fp.spd * dt;
-      var px = fp.cx + Math.cos(fp.ang) * fp.rx;
-      var pz = fp.cz + Math.sin(fp.ang) * fp.rz;
-      var cycle = (Math.sin(fp.ang * 0.5 + fp.phase) + 1) * 0.5;
-      var py = 12 + cycle * fp.baseY;
+      fp.cycle = (fp.cycle + fp.spd * dt) % 1;
+      var t = fp.cycle;
+      var px, py, pz, yaw;
+      if(t < 0.22){
+        // دابەزین و نیشتنەوە لەسەر ڕێڕەو
+        var u = t / 0.22;
+        px = fp.runwayX - 820 + u * 820;
+        pz = fp.runwayZ;
+        py = fp.baseY * (1 - u) * (1 - u);
+        yaw = 0;
+      } else if(t < 0.34){
+        // ڕۆیشتن لەسەر ڕێڕەو و ئامادەکاری بۆ هەڵفڕین
+        var u2 = (t - 0.22) / 0.12;
+        px = fp.runwayX + u2 * 820;
+        pz = fp.runwayZ;
+        py = 0;
+        yaw = 0;
+      } else if(t < 0.56){
+        // هەڵفڕین بۆ ئاسمان
+        var u3 = (t - 0.34) / 0.22;
+        px = fp.runwayX + 820 + u3 * 720;
+        pz = fp.runwayZ - u3 * 360;
+        py = fp.baseY * u3;
+        yaw = 0.45;
+      } else {
+        // گەڕان بە دەوری شاردا
+        var u4 = (t - 0.56) / 0.44;
+        var ang = u4 * Math.PI * 2;
+        px = fp.cx + Math.cos(ang) * fp.rx;
+        pz = fp.cz + Math.sin(ang) * fp.rz;
+        py = fp.baseY + Math.sin(ang * 2) * 70;
+        var vx = -Math.sin(ang) * fp.rx, vz = Math.cos(ang) * fp.rz;
+        yaw = Math.atan2(-vz, vx);
+      }
       fp.m.position.set(px, py, pz);
-      var vx = -Math.sin(fp.ang) * fp.rx;
-      var vz =  Math.cos(fp.ang) * fp.rz;
-      fp.m.rotation.y = Math.atan2(-vz, vx);
-      fp.m.rotation.z = Math.cos(fp.ang * 0.5 + fp.phase) * 0.14;
+      fp.m.rotation.y = yaw;
+    });
+
+    // گەڕانی کۆپتەرەکان بە دەوری شار و ناو شار
+    flyingHelis.forEach(function(fh){
+      fh.ang += fh.spd * dt;
+      var hx = fh.cx + Math.cos(fh.ang) * fh.rx;
+      var hz = fh.cz + Math.sin(fh.ang) * fh.rz;
+      fh.m.position.set(hx, fh.y + Math.sin(fh.ang*2)*24, hz);
+      var vx = -Math.sin(fh.ang) * fh.rx, vz = Math.cos(fh.ang) * fh.rz;
+      fh.m.rotation.y = Math.atan2(-vz, vx);
+      if(fh.m.userData.rotor) fh.m.userData.rotor.rotation.y += dt * 28;
+    });
+
+    // بەلەم لە ئاسمان بە بەرزیی زۆر
+    skyBoats.forEach(function(sb){
+      sb.ang += sb.spd * dt;
+      var bx = Math.cos(sb.ang) * sb.rx;
+      var bz = Math.sin(sb.ang) * sb.rz;
+      sb.m.position.set(bx, sb.y + Math.sin(sb.ang*1.5)*35, bz);
+      var vx = -Math.sin(sb.ang) * sb.rx, vz = Math.cos(sb.ang) * sb.rz;
+      sb.m.rotation.y = Math.atan2(-vz, vx);
     });
 
     tlTimer += dt;
@@ -1187,7 +1403,7 @@ window.startGame = function(){
 
     var nearPlace = null;
     for(var di=0; di<places.length; di++){
-      if(Math.hypot(pl.position.x - places[di].x, pl.position.z - places[di].z) < 155){
+      if(Math.hypot(pl.position.x - places[di].x, pl.position.z - places[di].z) < 165){
         nearPlace = places[di]; break;
       }
     }
