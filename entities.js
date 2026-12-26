@@ -44,16 +44,85 @@ window.buildEntities = function(ctx){
     LL: limb(-0.45,2.2,0.7,2.0,0x2a2f3d,0x181818), RL: limb(0.45,2.2,0.7,2.0,0x2a2f3d,0x181818),
     LA: limb(-1.3,4.2,0.52,1.8,SU,SK), RA: limb(1.3,4.2,0.52,1.8,SU,SK)
   };
-  box(1.9,2.3,1.0,SU,0,3.2,0,pl); ball(0.75,SK,0,5.2,0,pl); pl.position.set(0,0,225); scene.add(pl);
+  box(1.9,2.3,1.0,SU,0,3.2,0,pl); ball(0.75,SK,0,5.2,0,pl); pl.position.set(0,0,260); scene.add(pl);
   ctx.pl = pl;
 
   var playerCar = addCleanCar(0x1f3c88, 1.35, true); playerCar.visible = false; scene.add(playerCar);
   ctx.playerCar = playerCar;
 
+  var playerPlane = addAirplaneModel(1.25, 0x0f766e); playerPlane.visible = false; scene.add(playerPlane);
+  ctx.playerPlane = playerPlane;
+  ctx.planeMode = false;
+  ctx.planeSpeed = 140;
+  ctx.planeYaw = 0;
+  ctx.planePitch = 0;
+  ctx.climbInput = 0;
+  ctx.onRunway = false;
+  ctx.isStalling = false;
+
+  ctx.stepPlanePhysics = function(dt, ix, iz, camYaw){
+    var throttle = -iz;
+    var steer = -ix;
+    var targetSpd = 240 + throttle * 260;
+    ctx.planeSpeed += (Math.max(90, Math.min(680, targetSpd)) - ctx.planeSpeed) * Math.min(1, dt * 2.2);
+
+    var bankInput = steer + Math.sin(camYaw) * 0.15;
+    ctx.planeYaw += bankInput * 1.15 * dt;
+
+    var alt = playerPlane.position.y;
+    var fb = ctx.airportFenceBounds;
+    var runwayX = fb ? fb.x : 4560;
+    var runwayZ = fb ? (fb.z - 340) : -340;
+    var overRunway = Math.abs(playerPlane.position.x - runwayX) < 960 && Math.abs(playerPlane.position.z - runwayZ) < 90;
+    var onRunway = alt < 15 && (overRunway || ctx.planeSpeed < 120);
+    ctx.onRunway = onRunway;
+
+    var isStalling = !onRunway && ctx.planeSpeed < 145 && (ctx.climbInput < 0 || ctx.planePitch < -0.14 || alt < 60);
+    var effectiveClimb = ctx.climbInput || 0;
+
+    if(isStalling){
+      effectiveClimb = Math.min(effectiveClimb, -0.35);
+      ctx.planePitch += (-0.28 - ctx.planePitch) * Math.min(1, dt * 1.8);
+      ctx.planeSpeed += (185 - ctx.planeSpeed) * Math.min(1, dt * 0.9);
+    }
+
+    var desiredPitch = Math.max(-0.35, Math.min(0.35, throttle * 0.24 + effectiveClimb * 0.22));
+    var pitchRate = isStalling ? 1.8 : 3.0;
+    ctx.planePitch += (desiredPitch - ctx.planePitch) * Math.min(1, dt * pitchRate);
+
+    var fwdX = Math.cos(ctx.planeYaw);
+    var fwdZ = -Math.sin(ctx.planeYaw);
+    var nx = playerPlane.position.x + fwdX * ctx.planeSpeed * dt;
+    var nz = playerPlane.position.z + fwdZ * ctx.planeSpeed * dt;
+    var ny = playerPlane.position.y + Math.sin(ctx.planePitch) * ctx.planeSpeed * dt + effectiveClimb * 140 * dt;
+
+    var maxR = (ctx.MAX_RADIUS || 7800) * 1.45;
+    if(Math.hypot(nx, nz) > maxR){
+      var angBack = Math.atan2(-nz, -nx);
+      ctx.planeYaw = -angBack;
+      nx = Math.cos(ctx.planeYaw) * maxR;
+      nz = -Math.sin(ctx.planeYaw) * maxR;
+    }
+
+    if(ny < 2){
+      ny = 2;
+      ctx.planePitch = Math.max(0, ctx.planePitch);
+      ctx.planeSpeed *= Math.pow(0.85, dt);
+    }
+    if(ny > 2400) ny = 2400;
+
+    playerPlane.position.set(nx, ny, nz);
+    playerPlane.rotation.set(bankInput * -0.42, ctx.planeYaw, ctx.planePitch);
+
+    ctx.pl.position.set(nx, ny, nz);
+    ctx.pl.rotation.y = -ctx.planeYaw + Math.PI / 2;
+    ctx.isStalling = isStalling;
+  };
+
   var pedCols = [0x1d3557,0xe63946,0x2a9d8f,0xe9c46a,0x6d597a,0x457b9d];
   for(var pi=0;pi<46;pi++){
     var pg = new THREE.Group(); box(1.3,3.6,0.9,pedCols[pi%pedCols.length],0,2.2,0,pg); ball(0.65,0xf0c8a0,0,4.6,0,pg);
-    var zone = pi<22 ? {cx:-130,cz:145,rx:72,rz:48} : {cx:130,cz:145,rx:78,rz:20};
+    var zone = pi<22 ? {cx:-165,cz:175,rx:72,rz:48} : {cx:165,cz:175,rx:78,rz:20};
     pg.position.set(zone.cx+(R()-0.5)*zone.rx*2, 0, zone.cz+(R()-0.5)*zone.rz*2); scene.add(pg);
     ctx.crowdPeds.push({m:pg,cx:zone.cx,cz:zone.cz,rx:zone.rx,rz:zone.rz,ang:R()*Math.PI*2,spd:0.35+R()*0.35});
   }
