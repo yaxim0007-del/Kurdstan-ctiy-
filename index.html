@@ -1,89 +1,40 @@
 <!DOCTYPE html>
 <html lang="ckb" dir="rtl">
 <head>
-<meta charset="utf-8">
-<title>Kurdistan City — Erbil Districts, Towers, Airport & Refinery</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>هەولێر ٣D — Open World</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #090d16; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    #gameCanvas { display: block; width: 100vw; height: 100vh; }
+    #hud { position: fixed; top: 14px; right: 14px; display: flex; gap: 8px; z-index: 20; flex-wrap: wrap; }
+    .hud-btn { background: rgba(15, 23, 42, 0.78); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.35); padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .hud-btn.active { border-color: #facc15; color: #fde047; }
+    #telemHud { position: fixed; bottom: 14px; right: 14px; background: rgba(9, 13, 22, 0.8); border: 1px solid rgba(148, 163, 184, 0.25); padding: 10px 14px; border-radius: 10px; font-family: monospace; font-size: 12px; z-index: 20; line-height: 1.5; }
+    #fltWarn { position: fixed; top: 60px; left: 50%; transform: translateX(-50%); background: rgba(220, 38, 38, 0.9); color: #fff; padding: 6px 14px; border-radius: 8px; font-weight: 700; display: none; z-index: 30; }
+    #mm { position: fixed; bottom: 14px; left: 14px; width: 190px; height: 190px; border-radius: 12px; border: 1px solid rgba(250, 204, 21, 0.45); background: rgba(9, 13, 22, 0.85); z-index: 20; }
+  </style>
 </head>
 <body>
-<div class="hud">
-  <div class="p gold" id="gd">🪙 0</div>
-  <div class="p gold" id="m">💰 50,000</div>
-  <div class="p" id="pop">👤 0 / 0</div>
-  <div class="p" id="hp">❤️ 100</div>
-  <div class="p" id="bl">🏢 0</div>
-  <div class="p" id="fltHud" style="display:none">✈️ 0 km/h · 0m</div>
-  <button class="p" id="dBtn">🏘️ گەڕەک و شوێن</button>
-  <button class="p" id="dn">🌞</button>
-  <button class="p" id="wt">☀️</button>
-  <button class="p" id="rstCam">📐</button>
-  <button class="p" id="hlp">📖</button>
-</div>
+  <canvas id="gameCanvas"></canvas>
+  <div id="fltWarn"></div>
 
-<div id="fltWarn" style="display:none;position:fixed;left:50%;top:calc(54px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:rgba(185,28,28,.94);color:#fff;border:1px solid #fecaca;border-radius:16px;padding:6px 14px;font-size:13px;font-weight:bold;z-index:20;pointer-events:none;white-space:nowrap"></div>
-
-<canvas id="minimap" width="142" height="142"></canvas>
-
-<div style="position:fixed;right:12px;top:45%;display:flex;flex-direction:column;gap:8px;z-index:10">
-  <button class="p" id="zi" style="font-size:20px">➕</button>
-  <button class="p" id="zo" style="font-size:20px">➖</button>
-</div>
-
-<div id="errBox"></div>
-
-<div id="fltCtrl" style="display:none;position:fixed;right:16px;bottom:calc(224px + env(safe-area-inset-bottom,0px));flex-direction:column;gap:8px;z-index:12">
-  <button class="p" id="climbUp" style="padding:10px 14px;font-size:15px;background:#0d9488">⬆️ بەرزبوونەوە</button>
-  <button class="p" id="climbDn" style="padding:10px 14px;font-size:15px;background:#115e59">⬇️ دابەزین</button>
-</div>
-
-<button id="flyBtn" style="position:fixed;right:16px;bottom:calc(172px + env(safe-area-inset-bottom,0px));background:#0f766e;color:#fff;border:0;border-radius:24px;padding:10px 16px;font-size:15px;font-weight:bold;font-family:inherit;z-index:12">✈️ فڕۆکە</button>
-<button id="drv" style="position:fixed;right:16px;bottom:calc(120px + env(safe-area-inset-bottom,0px));background:#2a7de1;color:#fff;border:0;border-radius:24px;padding:10px 16px;font-size:15px;font-weight:bold;font-family:inherit;z-index:12">🚗 سیارە</button>
-<button id="act"></button>
-<div id="joy"><div id="knob"></div></div>
-
-<div id="distModal">
-  <div id="distCard">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <strong style="color:#ffd35a;font-size:16px" id="distTitle">🏘️ هەولێر</strong>
-      <button class="p" id="distClose" style="background:#a33">✖</button>
-    </div>
-    <div class="tabs">
-      <button class="tab active" data-mode="all">هەمووی</button>
-      <button class="tab" data-mode="district">گەڕەکەکان</button>
-      <button class="tab" data-mode="landmark">مۆڵ و تاوەر و شار</button>
-      <button class="tab" data-mode="street">شەقامەکان</button>
-    </div>
-    <input id="distSearch" type="text" placeholder="گەڕان بۆ گەڕەک، تاوەر، مۆڵ، فڕۆکەخانە، پاڵاوگە، شار...">
-    <div id="distList"></div>
+  <div id="hud">
+    <button class="hud-btn active" data-mode="walk">پیادە (WALK)</button>
+    <button class="hud-btn" data-mode="car">سەیارە (CAR)</button>
+    <button class="hud-btn" data-mode="plane">تەیارە (PLANE)</button>
+    <button class="hud-btn" id="btnNight">شەو/ڕۆژ</button>
+    <button class="hud-btn" id="btnReset">نوێکردنەوە</button>
   </div>
-</div>
 
-<div id="shopModal">
-  <div id="shopCard">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <strong style="color:#ffd35a;font-size:16px">🛍️ بازاڕی قەیسەری — کڕینی شت</strong>
-      <button class="p" id="shopClose" style="background:#a33">✖</button>
-    </div>
-    <div class="shopRow"><span>🧥 کڵاشی کوردی و عەبا</span><button class="p gold" onclick="buyItem(2500,5)">کڕین (2,500)</button></div>
-    <div class="shopRow"><span>🍯 هەنگوین و خواردنی خۆماڵی</span><button class="p gold" onclick="buyItem(1200,15)">کڕین (1,200)</button></div>
-    <div class="shopRow"><span>💍 زێڕ و خشڵی هەولێر</span><button class="p gold" onclick="buyItem(9000,25)">کڕین (9,000)</button></div>
-    <div class="shopRow"><span>🫖 چا و شیرینی قەیسەری</span><button class="p gold" onclick="buyItem(800,10)">کڕین (800)</button></div>
-  </div>
-</div>
+  <div id="telemHud">MODE: WALK | SPD: 0 | ALT: 0 | GATE: OUT</div>
+  <canvas id="mm" width="190" height="190"></canvas>
 
-<script>
-window.showErr = function(msg){
-  var b = document.getElementById('errBox');
-  if(b){ b.style.display = 'block'; b.textContent = msg; }
-};
-window.onerror = function(msg, src, line){
-  window.showErr(msg + ' (line ' + line + ')');
-};
-</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';s.onload=function(){if(window.startGame)window.startGame()};s.onerror=function(){window.showErr('Three.js بار نەبوو — پەیوەندیی ئینتەرنێت بپشکنە')};document.head.appendChild(s)"></script>
-<script src="world.js"></script>
-<script src="entities.js"></script>
-<script src="game.js"></script>
+  <script src="./three.min.js"></script>
+  <script src="./entities.js"></script>
+  <script src="./world.js"></script>
+  <script src="./game.js"></script>
+  <script src="./audit.js"></script>
 </body>
 </html>
