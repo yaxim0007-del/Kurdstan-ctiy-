@@ -58,24 +58,107 @@ window.startGame = function(){
   var time=0.3, wea=0, zm=3.6, targetZoom=3.6, camYaw=0, camPitch=0.88, targetPitch=0.88, tlTimer=0, headlightsOn=false;
   var camPos = new THREE.Vector3(0,120,480);
 
-  function setZoom(val){ var minZ=driving?1.0:1.1, maxZ=driving?8.5:26.0; targetZoom=Math.max(minZ,Math.min(maxZ,val)); }
+  function getVehicleMode(){
+    if(ctx.planeMode) return 'plane';
+    if(driving) return 'car';
+    return 'walk';
+  }
+  function getZoomBounds(){
+    var mode = getVehicleMode();
+    if(mode === 'plane') return { min: 1.8, max: 32.0, def: 6.2 };
+    if(mode === 'car')   return { min: 1.0, max: 11.5, def: 1.65 };
+    return { min: 1.1, max: 26.0, def: 3.6 };
+  }
+  function setZoom(val){ var b = getZoomBounds(); targetZoom = Math.max(b.min, Math.min(b.max, val)); }
+  function setPitch(val){ targetPitch = Math.max(0.32, Math.min(1.55, val)); }
+
+  function syncFlightUi(){
+    var active = !!ctx.planeMode;
+    $('fltCtrl').style.display = active ? 'flex' : 'none';
+    $('fltHud').style.display = active ? 'block' : 'none';
+    if(!active){
+      ctx.climbInput = 0;
+      ctx.onRunway = false;
+      ctx.isStalling = false;
+      ctx.planePitch = 0;
+      ctx.planeSpeed = 140;
+      $('fltWarn').style.display = 'none';
+      $('fltWarn').classList.remove('warn-active');
+    }
+  }
+
+  var activeClimbId = null;
+  function bindHold(id, dir){
+    var el = $(id);
+    var down = function(e){ e.preventDefault(); e.stopPropagation(); activeClimbId = id; ctx.climbInput = dir; };
+    var up = function(e){ if(e){ e.preventDefault(); e.stopPropagation(); } if(activeClimbId === id){ activeClimbId = null; ctx.climbInput = 0; } };
+    el.addEventListener('touchstart', down, { passive: false });
+    el.addEventListener('touchend', up, { passive: false });
+    el.addEventListener('touchcancel', up, { passive: false });
+    el.addEventListener('mousedown', down);
+  }
+  window.addEventListener('mouseup', function(){ activeClimbId = null; ctx.climbInput = 0; });
+  bindHold('climbUp', 1);
+  bindHold('climbDn', -1);
+
   function jm(e){ var list=e.touches,t=list[0]; for(var k=0;k<list.length;k++){if(list[k].identifier===jid){t=list[k];break;}} if(!t)return; var r=joy.getBoundingClientRect(),dx=t.clientX-(r.left+60),dy=t.clientY-(r.top+60),d=Math.hypot(dx,dy); if(d>45){dx*=45/d;dy*=45/d;} kn.style.left=(35+dx)+'px'; kn.style.top=(35+dy)+'px'; jx=dx/45; jy=dy/45; }
   joy.addEventListener('touchstart',function(e){e.preventDefault();e.stopPropagation();jid=e.changedTouches[0].identifier;jm(e);},{passive:false});
   joy.addEventListener('touchmove',function(e){e.preventDefault();e.stopPropagation();jm(e);},{passive:false});
   joy.addEventListener('touchend',function(e){e.stopPropagation();jid=null;jx=jy=0;kn.style.left=kn.style.top='35px';});
 
-  var lastCamX = null;
-  ren.domElement.addEventListener('touchstart',function(e){ if(e.touches.length===1) lastCamX=e.touches[0].clientX; },{passive:true});
-  ren.domElement.addEventListener('touchmove',function(e){ if(e.touches.length===1&&lastCamX!==null&&jid===null){camYaw-=(e.touches[0].clientX-lastCamX)*0.006;lastCamX=e.touches[0].clientX;} },{passive:false});
+  var pinchDist = null, pinchMidY = null, lastCamX = null, camTouchId = null;
+  function getTouchDist(touches){ return Math.hypot(touches[0].clientX - touches[1].clientX, touches[0].clientY - touches[1].clientY); }
+  function getTouchMidY(touches){ return (touches[0].clientY + touches[1].clientY) * 0.5; }
+
+  ren.domElement.addEventListener('touchstart',function(e){
+    if(e.touches.length===2){ pinchDist=getTouchDist(e.touches); pinchMidY=getTouchMidY(e.touches); lastCamX=null; camTouchId=null; }
+    else if(e.touches.length===1){ var t=e.touches[0]; if(t.identifier!==jid){ camTouchId=t.identifier; lastCamX=t.clientX; } pinchDist=null; pinchMidY=null; }
+  },{passive:true});
+  ren.domElement.addEventListener('touchmove',function(e){
+    if(e.touches.length===2){
+      e.preventDefault();
+      var d=getTouchDist(e.touches), midY=getTouchMidY(e.touches);
+      if(pinchDist&&pinchDist>12&&Math.abs(d-pinchDist)>1.5){ setZoom(targetZoom*(pinchDist/d)); pinchDist=d; }
+      if(pinchMidY!==null){ var dy=midY-pinchMidY; if(Math.abs(dy)>1.5){ setPitch(targetPitch+dy*0.004); pinchMidY=midY; } }
+    } else if(e.touches.length===1&&camTouchId!==null&&lastCamX!==null){
+      var t=e.touches[0]; if(t.identifier===camTouchId){ camYaw-=(t.clientX-lastCamX)*0.006; lastCamX=t.clientX; }
+    }
+  },{passive:false});
+  ren.domElement.addEventListener('touchend',function(e){
+    if(e.touches.length<2){ pinchDist=null; pinchMidY=null; }
+    if(e.touches.length===0){ lastCamX=null; camTouchId=null; }
+  });
   ren.domElement.addEventListener('wheel',function(e){ e.preventDefault(); setZoom(targetZoom*(e.deltaY>0?1.16:0.86)); },{passive:false});
-  window.addEventListener('keydown',function(e){ keys[e.key.toLowerCase()]=1; });
-  window.addEventListener('keyup',function(e){ keys[e.key.toLowerCase()]=0; });
+
+  window.addEventListener('keydown',function(e){ var k=e.key.toLowerCase(); keys[k]=1; if(k==='q')ctx.climbInput=1; if(k==='e')ctx.climbInput=-1; });
+  window.addEventListener('keyup',function(e){ var k=e.key.toLowerCase(); keys[k]=0; if((k==='q'&&ctx.climbInput>0)||(k==='e'&&ctx.climbInput<0))ctx.climbInput=0; });
 
   $('wt').onclick=function(){wea=(wea+1)%3;}; $('dn').onclick=function(){time=(time+0.5)%1;};
   $('zi').onclick=function(){setZoom(targetZoom*0.78);}; $('zo').onclick=function(){setZoom(targetZoom*1.28);};
-  $('rstCam').onclick=function(){targetZoom=driving?1.65:3.6;targetPitch=driving?0.78:0.88;camYaw=0;};
+  $('rstCam').onclick=function(){ var b=getZoomBounds(); targetZoom=b.def; targetPitch=getVehicleMode()==='plane'?0.72:(driving?0.78:0.88); camYaw=0; };
   $('hlp').onclick=function(){$('dBtn').click();};
+
+  $('flyBtn').onclick=function(){
+    ctx.planeMode=!ctx.planeMode;
+    $('flyBtn').textContent=ctx.planeMode?'🛬 دابەزین':'✈️ فڕۆکە';
+    if(ctx.planeMode){
+      driving=false; $('drv').textContent='🚗 سیارە';
+      ctx.playerCar.visible=false; ctx.pl.visible=false; ctx.playerPlane.visible=true;
+      ctx.planeYaw=-ctx.pl.rotation.y+Math.PI/2; ctx.planePitch=0.08; ctx.planeSpeed=240;
+      ctx.playerPlane.position.set(ctx.pl.position.x,Math.max(45,ctx.pl.position.y+18),ctx.pl.position.z);
+      ctx.pl.position.copy(ctx.playerPlane.position);
+      targetZoom=6.2; targetPitch=0.72;
+    } else {
+      ctx.playerPlane.visible=false; ctx.pl.visible=true;
+      var b=ctx.collideCitadelAndWalls(ctx.playerPlane.position.x,ctx.playerPlane.position.z,ctx.playerPlane.position.x,ctx.playerPlane.position.z,8);
+      ctx.pl.position.set(b.x,0,b.z); ctx.playerCar.position.set(b.x,0,b.z);
+      targetZoom=3.6; targetPitch=0.88;
+    }
+    syncFlightUi();
+  };
+
   $('drv').onclick=function(){
+    if(ctx.planeMode){ ctx.planeMode=false; $('flyBtn').textContent='✈️ فڕۆکە'; ctx.playerPlane.visible=false; ctx.pl.position.y=0; syncFlightUi(); }
     driving=!driving; $('drv').textContent=driving?'🚶 دابەزین':'🚗 سیارە';
     ctx.pl.visible=!driving; ctx.playerCar.visible=driving; carSpeed=0;
     if(driving){carYaw=-ctx.pl.rotation.y+Math.PI/2;ctx.playerCar.position.copy(ctx.pl.position);ctx.playerCar.rotation.set(0,carYaw,0);targetZoom=1.65;targetPitch=0.78;}
@@ -92,7 +175,9 @@ window.startGame = function(){
     var iz=jy+(keys.arrowdown||keys.s?1:0)-(keys.arrowup||keys.w?1:0);
     var pl=ctx.pl, playerCar=ctx.playerCar;
 
-    if(!driving){
+    if(ctx.planeMode){
+      ctx.stepPlanePhysics(dt, ix, iz, camYaw);
+    } else if(!driving){
       var m=Math.hypot(ix,iz);
       if(m>0.05){
         var dx=ix*Math.cos(camYaw)+iz*Math.sin(camYaw), dz=-ix*Math.sin(camYaw)+iz*Math.cos(camYaw), k=Math.min(1,m)/m*115*dt;
@@ -114,10 +199,31 @@ window.startGame = function(){
       if(playerCar.userData.wheels) playerCar.userData.wheels.forEach(function(wh){wh.rotation.x+=carSpeed*dt*0.25;});
     }
 
+    if(ctx.planeMode){
+      var spd = ctx.planeSpeed || 0;
+      var spdKmh = Math.round(spd * 1.15);
+      var altM = Math.max(0, Math.round(pl.position.y || 0));
+      $('fltHud').textContent = '✈️ ' + spdKmh + ' km/h · ' + altM + 'm';
+
+      var onRunway = altM < 15 && (ctx.onRunway || (Math.abs(pl.position.x - 4560) < 960 && Math.abs(pl.position.z + 340) < 90));
+      var takeoffSkip = onRunway || (altM < 15 && spd > 50);
+      var lowAlt = !takeoffSkip && altM < 90;
+      var stall = !takeoffSkip && !!ctx.isStalling;
+      var warnEl = $('fltWarn');
+
+      if(lowAlt && stall){ warnEl.textContent='⚠️ STALL + LOW ALTITUDE — خێرایی زیاد بکە و ڕابگرە'; warnEl.style.display='block'; warnEl.classList.add('warn-active'); }
+      else if(stall){ warnEl.textContent='⚠️ STALL WARNING — لووت دابەزی و خێرایی کەمە'; warnEl.style.display='block'; warnEl.classList.add('warn-active'); }
+      else if(lowAlt){ warnEl.textContent='⚠️ LOW ALTITUDE — بەرزایی زۆر کەمە'; warnEl.style.display='block'; warnEl.classList.add('warn-active'); }
+      else { warnEl.style.display='none'; warnEl.classList.remove('warn-active'); }
+    }
+
+    var mode = getVehicleMode(), bounds = getZoomBounds();
+    targetZoom = Math.max(bounds.min, Math.min(bounds.max, targetZoom));
     zm+=(targetZoom-zm)*Math.min(1,dt*10); camPitch+=(targetPitch-camPitch)*Math.min(1,dt*10);
     var dist=48*zm, horiz=dist*Math.cos(camPitch*0.65);
-    camPos.lerp(new THREE.Vector3(pl.position.x+Math.sin(camYaw)*horiz,Math.max(driving?22:14,dist*Math.sin(camPitch*0.85)),pl.position.z+Math.cos(camYaw)*horiz),Math.min(1,dt*(driving?10:12)));
-    cam.position.copy(camPos); cam.lookAt(pl.position.x,pl.position.y+(driving?6.5:4.5),pl.position.z);
+    var minCamY = mode==='plane' ? Math.max(45,pl.position.y*0.45) : (mode==='car'?22:14);
+    camPos.lerp(new THREE.Vector3(pl.position.x+Math.sin(camYaw)*horiz,Math.max(minCamY,pl.position.y+dist*Math.sin(camPitch*0.85)),pl.position.z+Math.cos(camYaw)*horiz),Math.min(1,dt*(mode==='car'?10:12)));
+    cam.position.copy(camPos); cam.lookAt(pl.position.x,pl.position.y+(mode==='plane'?12:mode==='car'?6.5:4.5),pl.position.z);
 
     time=(time+dt/90)%1; var dl=Math.max(0,Math.sin(time*Math.PI*2)*0.5+0.5);
     sky.copy(day).lerp(night,1-dl); if(wea) sky.lerp(grey,0.5);
