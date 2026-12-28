@@ -1,2 +1,428 @@
-git rm -rf index.html three.min.js world.js entities.js game.js audit.js
-git commit -m "Delete all game files and prototypes"
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+
+namespace OpenFarm.Core;
+
+// ============================================================================
+// 1. World Time, Weather & Global Wetness System
+// ============================================================================
+
+public enum WeatherType
+{
+    Clear,
+    Breezy,
+    Overcast,
+    Rain,
+    MorningMist
+}
+
+public sealed class WorldTimeWeatherSystem
+{
+    public double GameTimeSec { get; private set; }
+    public double DayLengthSec { get; set; } = 1200.0; // 20 minutes per in-game day
+
+    public WeatherType ActiveWeather { get; private set; } = WeatherType.Clear;
+    public double WeatherBlendStartTime { get; private set; }
+    public double WeatherDurationSec { get; private set; } = 600.0;
+
+    public float GlobalWetness { get; private set; } // 0..1
+    public float WindStrength { get; private set; }  // 0..1
+    public float WindDirectionDeg { get; private set; } = 35f;
+
+    public float TimeOfDay01 => (float)(((GameTimeSec % DayLengthSec) + DayLengthSec) % DayLengthSec / DayLengthSec);
+    public bool IsHeavyRainOrCold => ActiveWeather == WeatherType.Rain && GlobalWetness > 0.55f;
+
+    public void SetLoadedState(double gameTimeSec, WeatherType weather, double blendStart, double durationSec, float wetness)
+    {
+        GameTimeSec = gameTimeSec;
+        ActiveWeather = weather;
+        WeatherBlendStartTime = blendStart;
+        WeatherDurationSec = Math.Max(1.0, durationSec);
+        GlobalWetness = Math.Clamp(wetness, 0f, 1f);
+    }
+
+    public void Tick(double deltaSec)
+    {
+        if (deltaSec <= 0.0) return;
+        GameTimeSec += deltaSec;
+
+        if (GameTimeSec >= WeatherBlendStartTime + WeatherDurationSec)
+        {
+            ActiveWeather = NextWeather(ActiveWeather);
+            WeatherBlendStartTime = GameTimeSec;
+            WeatherDurationSec = ActiveWeather == WeatherType.Rain ? 360.0 : 720.0;
+        }
+
+        float targetWetness = ActiveWeather switch
+        {
+            WeatherType.Rain => 1.0f,
+            WeatherType.MorningMist => 0.45f,
+            WeatherType.Overcast => 0.25f,
+            _ => 0.0f
+        };
+
+        float targetWind = ActiveWeather switch
+        {
+            WeatherType.Breezy => 0.65f,
+            WeatherType.Rain => 0.80f,
+            WeatherType.Overcast => 0.35f,
+            _ => 0.15f
+        };
+
+        float blendSpeed = (float)Math.Min(1.0, deltaSec * 0.08);
+        GlobalWetness += (targetWetness - GlobalWetness) * blendSpeed;
+        WindStrength += (targetWind - WindStrength) * blendSpeed;
+    }
+
+    public CellDeltaUpdater.WeatherSnapshot GetSnapshot() =>
+        new(GlobalWetness, WindStrength, IsHeavyRainOrCold);
+
+    private static WeatherType NextWeather(WeatherType current) => current switch
+    {
+        WeatherType.Clear => WeatherType.Breezy,
+        WeatherType.Breezy => WeatherType.Rain,
+        WeatherType.Rain => WeatherType.MorningMist,
+        WeatherType.MorningMist => WeatherType.Clear,
+        _ => WeatherType.Clear
+    };
+}
+
+// ============================================================================
+// 2. Cell Delta Simulation (Animals, Beehives, Carts, Market, Tombstones)
+// ============================================================================
+
+public sealed class CellDeltaUpdater
+{
+    public sealed class CellDelta
+    {
+        public (int X, int Y) CellCoord { get; set; }
+        public double LastSimulatedGameTime { get; set; }
+        public float SoilMoistureOffset { get; set; }
+
+        public Dictionary<string, AnimalDelta> Animals { get; } = new();
+        public Dictionary<string, BeehiveDelta> Beehives { get; } = new();
+        public Dictionary<string, CartDelta> Carts { get; } = new();
+        public MarketDelta? Market { get; set; }
+
+        // IDs of deleted/dead entities so they do not respawn from the base map
+        public HashSet<string> Tombstones { get; } = new();
+    }
+
+    public sealed class AnimalDelta
+    {
+        public string Id { get; set; } = "";
+        public uint SpeciesHash { get; set; }
+        public string RoleTag { get; set; } = ""; // e.g., "work_horse", "trail_horse", "camel_pack"
+        public string ZoneTag { get; set; } = "pasture";
+        public float AgeDays { get; set; }
+        public float Hunger { get; set; }       // 0..1
+        public float Thirst { get; set; }       // 0..1
+        public float Happiness { get; set; }    // 0..1
+        public bool IsPregnant { get; set; }
+        public double? GestationEndGameTime { get; set; }
+        public float ProductProgress { get; set; }
+        public bool HasRoosterInFlock { get; set; }
+        public bool IsAlive { get; set; } = true;
+    }
+
+    public sealed class BeehiveDelta
+    {
+        public string HiveId { get; set; } = "";
+        public float ColonyHealth { get; set; } = 1f;
+        public float ActiveFlowerScore { get; set; }
+        public float HoneyProgress { get; set; }
+        public float WaxProgress { get; set; }
+        public double SmokeCalmUntilGameTime { get; set; }
+        public bool SplitReady { get; set; }
+    }
+
+    public sealed class CartDelta
+    {
+        public string CartId { get; set; } = "";
+        public float MaxWeightKg { get; set; } = 450f;
+        public float CurrentWeightKg { get; set; }
+        public float WheelMudLevel { get; set; }
+        public List<CargoRef> CargoRefs { get; } = new();
+    }
+
+    public sealed class CargoRef
+    {
+        public string ItemTag { get; set; } = "";
+        public int Quantity { get; set; }
+        public float WeightKg { get; set; }
+        public double? FreshnessExpireGameTime { get; set; }
+        public bool IsExpired { get; set; }
+    }
+
+    public sealed class MarketDelta
+    {
+        public string MarketId { get; set; } = "";
+        public double CashRegisterBalance { get; set; }
+        public List<MarketShelf> Shelves { get; } = new();
+    }
+
+    public sealed class MarketShelf
+    {
+        public string ItemTag { get; set; } = "";
+        public int Quantity { get; set; }
+        public float BasePrice { get; set; }
+        public float QualityAvg { get; set; } = 0.85f;
+        public double? FreshnessExpireGameTime { get; set; }
+        public float CurrentUnitPrice { get; set; }
+    }
+
+    public readonly struct WeatherSnapshot
+    {
+        public readonly float GlobalWetness; // 0..1
+        public readonly float WindStrength;  // 0..1
+        public readonly bool IsHeavyRainOrCold;
+
+        public WeatherSnapshot(float wetness, float wind, bool isHeavyRainOrCold)
+        {
+            GlobalWetness = wetness;
+            WindStrength = wind;
+            IsHeavyRainOrCold = isHeavyRainOrCold;
+        }
+    }
+
+    public void SimulateCell(CellDelta cell, double currentGameTimeSec, in WeatherSnapshot weather)
+    {
+        double deltaSec = currentGameTimeSec - cell.LastSimulatedGameTime;
+        if (deltaSec <= 0.0)
+            return;
+
+        const double secondsPerDay = 86400.0;
+        float deltaDays = (float)(deltaSec / secondsPerDay);
+
+        // 1. Soil moisture update based on weather
+        float moistureChange = weather.IsHeavyRainOrCold
+            ? deltaDays * 0.45f
+            : -deltaDays * (0.12f * (1f - weather.GlobalWetness * 0.6f));
+        cell.SoilMoistureOffset = Math.Clamp(cell.SoilMoistureOffset + moistureChange, 0f, 1f);
+
+        // 2. Animals simulation + Tombstone cleanup
+        var deadIds = new List<string>();
+        foreach (var (id, animal) in cell.Animals)
+        {
+            if (!animal.IsAlive || cell.Tombstones.Contains(id))
+            {
+                deadIds.Add(id);
+                continue;
+            }
+
+            animal.AgeDays += deltaDays;
+
+            float hydrationFactor = animal.SpeciesHash == CamelHash ? 0.55f : 1.0f;
+            animal.Hunger = Math.Clamp(animal.Hunger + deltaDays * 0.35f, 0f, 1f);
+            animal.Thirst = Math.Clamp(animal.Thirst + deltaDays * 0.45f * hydrationFactor, 0f, 1f);
+
+            float mudBonus = (animal.ZoneTag == "pig_wallow") ? 0.15f : 0f;
+            float careScore = 1f - (animal.Hunger * 0.5f + animal.Thirst * 0.5f);
+            animal.Happiness = Math.Clamp(careScore + mudBonus, 0f, 1f);
+
+            if (animal.Happiness > 0.35f)
+                animal.ProductProgress = Math.Clamp(animal.ProductProgress + deltaDays * 0.25f, 0f, 1f);
+
+            if (animal.IsPregnant && animal.GestationEndGameTime.HasValue &&
+                currentGameTimeSec >= animal.GestationEndGameTime.Value)
+            {
+                animal.IsPregnant = false;
+                animal.GestationEndGameTime = null;
+                // Trigger offspring SpawnEvent here
+            }
+        }
+
+        foreach (string deadId in deadIds)
+        {
+            cell.Animals.Remove(deadId);
+            cell.Tombstones.Add(deadId);
+        }
+
+        // 3. Beehives simulation (pollination & honey based on weather)
+        float foragingMultiplier = weather.IsHeavyRainOrCold ? 0.1f : (1f - weather.WindStrength * 0.35f);
+        foreach (var hive in cell.Beehives.Values)
+        {
+            float gain = deltaDays * 0.30f * hive.ColonyHealth * hive.ActiveFlowerScore * foragingMultiplier;
+            hive.HoneyProgress = Math.Clamp(hive.HoneyProgress + gain, 0f, 1f);
+            hive.WaxProgress = Math.Clamp(hive.WaxProgress + gain * 0.55f, 0f, 1f);
+
+            if (hive.HoneyProgress >= 0.95f && hive.ColonyHealth > 0.8f)
+                hive.SplitReady = true;
+        }
+
+        // 4. Carts weight, mud, and cargo freshness
+        foreach (var cart in cell.Carts.Values)
+        {
+            float totalWeight = 0f;
+            foreach (var cargo in cart.CargoRefs)
+            {
+                if (cargo.FreshnessExpireGameTime.HasValue &&
+                    currentGameTimeSec >= cargo.FreshnessExpireGameTime.Value)
+                {
+                    cargo.IsExpired = true;
+                }
+                totalWeight += cargo.WeightKg * cargo.Quantity;
+            }
+            cart.CurrentWeightKg = totalWeight;
+            cart.WheelMudLevel = Math.Clamp(
+                cart.WheelMudLevel + (weather.GlobalWetness > 0.6f ? deltaDays * 0.2f : -deltaDays * 0.3f),
+                0f, 1f);
+        }
+
+        // 5. Farm Market shelf pricing based on Freshness
+        if (cell.Market != null)
+        {
+            foreach (var shelf in cell.Market.Shelves)
+            {
+                float freshnessMultiplier = 1.0f;
+                if (shelf.FreshnessExpireGameTime.HasValue)
+                {
+                    double remaining = shelf.FreshnessExpireGameTime.Value - currentGameTimeSec;
+                    if (remaining <= 0)
+                        freshnessMultiplier = 0.5f;
+                    else
+                        freshnessMultiplier = (float)Math.Clamp(0.6 + 0.4 * Math.Min(1.0, remaining / (3.0 * secondsPerDay)), 0.5, 1.15);
+                }
+
+                shelf.CurrentUnitPrice = shelf.BasePrice * (0.7f + 0.6f * shelf.QualityAvg) * freshnessMultiplier;
+            }
+        }
+
+        cell.LastSimulatedGameTime = currentGameTimeSec;
+    }
+
+    private const uint CamelHash = 0xCA0E1101;
+}
+
+// ============================================================================
+// 3. Cart Transfer & Weight Physics Service
+// ============================================================================
+
+public sealed class CartTransferService
+{
+    public static float ComputeSpeedMultiplier(float currentWeightKg, float maxWeightKg, float mudLevel, string roleTag)
+    {
+        float weightRatio = maxWeightKg <= 0f ? 0f : Math.Clamp(currentWeightKg / maxWeightKg, 0f, 1.25f);
+        float weightPenalty = weightRatio * 0.45f;
+        float mudPenalty = Math.Clamp(mudLevel, 0f, 1f) * 0.30f;
+
+        float roleBonus = roleTag switch
+        {
+            "work_horse" => 1.05f,
+            "camel_pack" => 0.98f,
+            _ => 0.85f
+        };
+
+        return Math.Clamp((1.0f - weightPenalty - mudPenalty) * roleBonus, 0.25f, 1.25f);
+    }
+
+    public static void MoveCartAcrossCells(
+        CellDeltaUpdater.CellDelta fromCell,
+        CellDeltaUpdater.CellDelta toCell,
+        string cartId,
+        double currentGameTimeSec)
+    {
+        if (fromCell == toCell) return;
+        if (!fromCell.Carts.TryGetValue(cartId, out var cart)) return;
+
+        fromCell.Carts.Remove(cartId);
+        toCell.Carts[cartId] = cart;
+        fromCell.LastSimulatedGameTime = currentGameTimeSec;
+        toCell.LastSimulatedGameTime = currentGameTimeSec;
+    }
+}
+
+// ============================================================================
+// 4. Farm Market Sales Service
+// ============================================================================
+
+public sealed class FarmMarketService
+{
+    public static int SellFromShelf(
+        CellDeltaUpdater.MarketDelta market,
+        string itemTag,
+        int requestedQty,
+        double currentGameTimeSec)
+    {
+        if (requestedQty <= 0) return 0;
+
+        foreach (var shelf in market.Shelves)
+        {
+            if (shelf.ItemTag != itemTag || shelf.Quantity <= 0) continue;
+
+            int sold = Math.Min(shelf.Quantity, requestedQty);
+            float freshnessMult = 1.0f;
+
+            if (shelf.FreshnessExpireGameTime.HasValue)
+            {
+                double remaining = shelf.FreshnessExpireGameTime.Value - currentGameTimeSec;
+                freshnessMult = remaining <= 0
+                    ? 0.5f
+                    : (float)Math.Clamp(0.6 + 0.4 * Math.Min(1.0, remaining / 259200.0), 0.5, 1.15);
+            }
+
+            double unitPrice = shelf.BasePrice * (0.7 + 0.6 * shelf.QualityAvg) * freshnessMult;
+            shelf.Quantity -= sold;
+            market.CashRegisterBalance += unitPrice * sold;
+            return sold;
+        }
+
+        return 0;
+    }
+}
+
+// ============================================================================
+// 5. Delta Save Repository (JSON + Tombstones)
+// ============================================================================
+
+public sealed class DeltaSaveRepository
+{
+    private static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = false };
+
+    public sealed class WorldMetaSave
+    {
+        public double GameTimeSec { get; set; }
+        public WeatherType ActiveWeather { get; set; }
+        public double WeatherBlendStartTime { get; set; }
+        public double WeatherDurationSec { get; set; }
+        public float GlobalWetness { get; set; }
+    }
+
+    public static void SaveMeta(string path, WorldMetaSave meta)
+    {
+        string? dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+        File.WriteAllText(path, JsonSerializer.Serialize(meta, JsonOpts));
+    }
+
+    public static WorldMetaSave? LoadMeta(string path)
+    {
+        if (!File.Exists(path)) return null;
+        return JsonSerializer.Deserialize<WorldMetaSave>(File.ReadAllText(path), JsonOpts);
+    }
+
+    public static string CellFilePath(string saveDir, int x, int y) =>
+        Path.Combine(saveDir, "cells", $"cell_{x}_{y}.json");
+
+    public static void SaveCell(string saveDir, CellDeltaUpdater.CellDelta cell)
+    {
+        string path = CellFilePath(saveDir, cell.CellCoord.X, cell.CellCoord.Y);
+        string? dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir))
+            Directory.CreateDirectory(dir);
+        File.WriteAllText(path, JsonSerializer.Serialize(cell, JsonOpts));
+    }
+
+    public static CellDeltaUpdater.CellDelta LoadOrCreateCell(string saveDir, int x, int y)
+    {
+        string path = CellFilePath(saveDir, x, y);
+        if (!File.Exists(path))
+            return new CellDeltaUpdater.CellDelta { CellCoord = (x, y) };
+
+        return JsonSerializer.Deserialize<CellDeltaUpdater.CellDelta>(File.ReadAllText(path), JsonOpts)
+               ?? new CellDeltaUpdater.CellDelta { CellCoord = (x, y) };
+    }
+}
