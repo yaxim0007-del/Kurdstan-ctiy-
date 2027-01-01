@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>هەولێر 3D — مەتاری زۆر گەورە، تەیارە و کۆپتەر</title>
+<title>هەولێر 3D — شەقامی قەڵا، خانووی کەرپووچ و ئاڵای کوردستان</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -159,8 +159,9 @@
   const CITADEL_BASE_R = 3380;
   const CITADEL_TOP_R = 2560;
   const CITADEL_HEIGHT = 1480;
+  const RAMP_DEG = 90;
+  const RAMP_W = 240;
 
-  // Giant airport outside 150m ring road (17100 + 860/2 = 17530)
   const AIRPORT_DEG = 120;
   const AIRPORT_R = 22800;
   const AIRPORT_LEN = 7600;
@@ -217,38 +218,31 @@
 
   const LANDMARKS = [
     { name: 'مەتاری هەولێر (دەرەوەی ١٥٠)', cat: 'airport', icon: '✈️', deg: AIRPORT_DEG, r: AIRPORT_R, w: AIRPORT_LEN, d: AIRPORT_W, h: 320, color: '#38bdf8' },
-
     { name: 'پارکی شانەدەر', cat: 'park', icon: '🌳', deg: -102, r: 4950, w: 1480, d: 1220, color: '#22c55e' },
     { name: 'پارکی سامی عەبدولڕەحمان', cat: 'park', icon: '🌲', deg: 164, r: 8150, w: 2250, d: 1750, color: '#16a34a' },
     { name: 'پارکی منارە', cat: 'park', icon: '🌳', deg: -82, r: 6400, w: 1320, d: 1060, color: '#4ade80' },
     { name: 'پارکی هەولێر', cat: 'park', icon: '🌿', deg: 22, r: 11750, w: 1650, d: 1280, color: '#22c55e' },
     { name: 'پارکی گەلاوێژ', cat: 'park', icon: '🌲', deg: -48, r: 11750, w: 1450, d: 1120, color: '#15803d' },
-
     { name: 'نافوورەی چوارچرا', cat: 'fountain', icon: '⛲', deg: 90, r: 3560, w: 220, d: 220, color: '#38bdf8' },
     { name: 'نافوورەی ناوەندی قەڵا', cat: 'fountain', icon: '💧', deg: 0, r: 0, w: 260, d: 260, color: '#0ea5e9' },
     { name: 'نافوورەی ١٠٠ مەتری', cat: 'fountain', icon: '⛲', deg: 96, r: 9900, w: 260, d: 260, color: '#38bdf8' },
     { name: 'نافوورەی عەنکاوە', cat: 'fountain', icon: '💧', deg: -172, r: 8150, w: 230, d: 230, color: '#7dd3fc' },
-
     { name: 'فامیلی مۆڵ', cat: 'mall', icon: '🏬', deg: 148, r: 8150, w: 1240, d: 960, h: 420, color: '#f59e0b' },
     { name: 'ماجدی مۆڵ', cat: 'mall', icon: '🏬', deg: 124, r: 8150, w: 1160, d: 900, h: 390, color: '#fbbf24' },
     { name: 'ئیمپایەر مۆڵ', cat: 'mall', icon: '🏢', deg: -164, r: 8150, w: 1080, d: 860, h: 540, color: '#eab308' },
     { name: 'ئەربیل مۆڵ', cat: 'mall', icon: '🏬', deg: -18, r: 8150, w: 1040, d: 820, h: 370, color: '#f59e0b' },
     { name: 'مێگا مۆڵ', cat: 'mall', icon: '🏬', deg: 44, r: 11750, w: 1220, d: 940, h: 440, color: '#d97706' },
-
     { name: 'پێشانگای نێودەوڵەتیی هەولێر', cat: 'expo', icon: '🏛️', deg: -120, r: 11750, w: 740, d: 460, h: 130, color: '#a855f7' },
     { name: 'مەعرەزی ئۆتۆمبێلی ١٠٠ مەتری', cat: 'expo', icon: '🚗', deg: 64, r: 9900, w: 600, d: 360, h: 105, color: '#c084fc' },
     { name: 'پێشانگای پیشەسازی', cat: 'expo', icon: '🏭', deg: 48, r: 15350, w: 640, d: 420, h: 115, color: '#9333ea' },
-
     { name: 'بازاڕی قەیسەری', cat: 'bazaar', icon: '🛍️', deg: 15, r: 2950, w: 380, d: 300, h: 85, color: '#f97316' },
     { name: 'بازاڕی شێخەڵا', cat: 'bazaar', icon: '🧺', deg: 112, r: 4950, w: 420, d: 310, h: 82, color: '#fb923c' },
     { name: 'بازاڕی لۆنگە', cat: 'bazaar', icon: '🛍️', deg: -130, r: 4950, w: 390, d: 290, h: 78, color: '#ea580c' },
     { name: 'بازاڕی کوردستان', cat: 'bazaar', icon: '🛒', deg: 72, r: 8150, w: 460, d: 320, h: 92, color: '#f97316' },
-
     { name: 'هۆتێل دیڤان', cat: 'hotel', icon: '🏨', deg: -150, r: 8150, w: 300, d: 270, h: 360, color: '#38bdf8' },
     { name: 'هۆتێل ڕۆتانا', cat: 'hotel', icon: '🏨', deg: -168, r: 8150, w: 320, d: 280, h: 420, color: '#0284c7' },
     { name: 'هۆتێل شیراتۆن', cat: 'hotel', icon: '🏨', deg: -116, r: 8150, w: 310, d: 260, h: 340, color: '#7dd3fc' },
     { name: 'هۆتێل کاپیتۆڵ', cat: 'hotel', icon: '🏨', deg: 138, r: 8150, w: 290, d: 250, h: 310, color: '#0ea5e9' },
-
     { name: 'نادیی شەوانی عەنکاوە', cat: 'club', icon: '🪩', deg: -182, r: 8150, w: 320, d: 260, h: 140, color: '#ec4899' },
     { name: 'دیسکۆی ١٠٠ مەتری', cat: 'club', icon: '🎶', deg: -160, r: 11750, w: 360, d: 290, h: 155, color: '#f43f5e' },
     { name: 'یانەی شەوانەی ڕۆژئاوا', cat: 'club', icon: '🪩', deg: 152, r: 11750, w: 340, d: 270, h: 135, color: '#d946ef' },
@@ -282,6 +276,27 @@
     return tex;
   }
 
+  function makeKurdistanFlagTexture() {
+    const c = document.createElement('canvas'); c.width = 600; c.height = 400;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#d9261c'; ctx.fillRect(0, 0, 600, 134);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 134, 600, 132);
+    ctx.fillStyle = '#278e43'; ctx.fillRect(0, 266, 600, 134);
+    const cx = 300, cy = 200, rOuter = 74, rInner = 28;
+    ctx.fillStyle = '#f4b41a';
+    ctx.beginPath();
+    for (let i = 0; i < 42; i++) {
+      const ang = (i / 42) * Math.PI * 2;
+      const rad = i % 2 === 0 ? rOuter : rInner;
+      const x = cx + Math.cos(ang) * rad, y = cy + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
   function makeSkyHDRITexture(isNight) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 256;
     const ctx = c.getContext('2d');
@@ -293,12 +308,22 @@
     return tex;
   }
 
+  function isOnCitadelRamp(x, z) {
+    const d = Math.hypot(x, z);
+    if (d < CITADEL_TOP_R * 0.72 || d > 3620) return false;
+    const ang = ((Math.atan2(z, x) * 180 / Math.PI) + 360) % 360;
+    const diff = Math.min(Math.abs(ang - RAMP_DEG), 360 - Math.abs(ang - RAMP_DEG));
+    return (diff * Math.PI / 180) * d < RAMP_W * 0.52;
+  }
+
   function getGroundHeight(x, z) {
     const d = Math.hypot(x, z);
     if (d <= CITADEL_TOP_R) return CITADEL_HEIGHT;
     if (d < CITADEL_BASE_R) {
       const t = 1 - (d - CITADEL_TOP_R) / (CITADEL_BASE_R - CITADEL_TOP_R);
-      return t * t * (3 - 2 * t) * CITADEL_HEIGHT;
+      const smooth = t * t * (3 - 2 * t);
+      if (isOnCitadelRamp(x, z)) return smooth * CITADEL_HEIGHT;
+      return smooth * CITADEL_HEIGHT;
     }
     return 0;
   }
@@ -317,6 +342,7 @@
   }
 
   function currentAreaName(x, z) {
+    if (isOnCitadelRamp(x, z)) return '🛣️ شەقامی هەڵکشانی قەڵا (٣٠ مەتری → قەڵا)';
     for (const lm of LANDMARKS) {
       const a = lm.deg * Math.PI / 180;
       const lx = Math.cos(a) * lm.r, lz = Math.sin(a) * lm.r;
@@ -392,6 +418,24 @@
     const road = new THREE.Mesh(new THREE.PlaneGeometry(st.w, len).rotateX(-Math.PI / 2), roadMat);
     road.position.set(Math.cos(rad) * midR, 2.8, Math.sin(rad) * midR); road.rotation.y = -(rad - Math.PI / 2); road.receiveShadow = true; scene.add(road);
   }
+
+  // Ramp road from 30m ring road up to Citadel top
+  const rampGroup = new THREE.Group();
+  const rampSteps = 32;
+  const rampMat = new THREE.MeshStandardMaterial({ color: 0x334155, map: asphaltTex, roughness: 0.72 });
+  for (let i = 0; i < rampSteps; i++) {
+    const t0 = i / rampSteps, t1 = (i + 1) / rampSteps;
+    const rMid = CITADEL_TOP_R * 0.75 + ((t0 + t1) * 0.5) * (3600 - CITADEL_TOP_R * 0.75);
+    const segLen = (3600 - CITADEL_TOP_R * 0.75) / rampSteps + 24;
+    const a = RAMP_DEG * Math.PI / 180;
+    const y = getGroundHeight(Math.cos(a) * rMid, Math.sin(a) * rMid) + 12;
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(RAMP_W, 24, segLen), rampMat);
+    seg.position.set(Math.cos(a) * rMid, y, Math.sin(a) * rMid);
+    seg.rotation.y = -(a - Math.PI / 2);
+    seg.rotation.x = 0.28;
+    rampGroup.add(seg);
+  }
+  scene.add(rampGroup);
 
   // Giant Airport outside 150m ring road
   const airportAngle = AIRPORT_DEG * Math.PI / 180;
@@ -548,16 +592,13 @@
   }
   scene.add(landmarksGroup);
 
-  // Aircraft & Helicopter builders
   function buildAirplane(scale = 1, color = 0xf8fafc) {
     const p = new THREE.Group();
     const fuse = new THREE.Mesh(new THREE.CylinderGeometry(36, 36, 360, 12).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.25 }));
     const wing = new THREE.Mesh(new THREE.BoxGeometry(110, 12, 460), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.4 }));
     const tail = new THREE.Mesh(new THREE.BoxGeometry(65, 110, 16), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 }));
     tail.position.set(-155, 55, 0);
-    p.add(fuse, wing, tail);
-    p.scale.setScalar(scale);
-    return p;
+    p.add(fuse, wing, tail); p.scale.setScalar(scale); return p;
   }
 
   function buildHelicopter(scale = 1, color = 0x16a34a) {
@@ -568,25 +609,16 @@
     boom.position.set(-155, 48, 0);
     const rotor = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 340), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
     rotor.position.set(0, 78, 0);
-    h.add(body, boom, rotor);
-    h.userData.rotor = rotor;
-    h.scale.setScalar(scale);
-    return h;
+    h.add(body, boom, rotor); h.userData.rotor = rotor; h.scale.setScalar(scale); return h;
   }
 
-  // Parked planes on the airport apron
   for (let i = 0; i < 4; i++) {
     const parked = buildAirplane(1.25, i % 2 === 0 ? 0xf8fafc : 0xe0f2fe);
     parked.position.set(-1500 + i * 950, 42, AIRPORT_W * 0.04);
-    parked.rotation.y = Math.PI * 0.5;
-    airportGroup.add(parked);
+    parked.rotation.y = Math.PI * 0.5; airportGroup.add(parked);
   }
 
-  // Landing/Takeoff hero airplane cycling between airport runway and city sky
-  const heroPlane = buildAirplane(1.65, 0xffffff);
-  scene.add(heroPlane);
-
-  // Orbiting sky planes & helicopters
+  const heroPlane = buildAirplane(1.65, 0xffffff); scene.add(heroPlane);
   const skyPlanes = [
     { mesh: buildAirplane(1.3, 0xf8fafc), r: 15500, h: 3600, speed: 0.055, phase: 0.4 },
     { mesh: buildAirplane(1.2, 0xfef3c7), r: 21000, h: 4800, speed: -0.042, phase: 2.1 }
@@ -627,17 +659,55 @@
   trafficCars.forEach((tc, idx) => trafficInst.setColorAt(idx, new THREE.Color(tc.color)));
   if (trafficInst.instanceColor) trafficInst.instanceColor.needsUpdate = true; trafficInst.castShadow = true; scene.add(trafficInst);
 
+  // Citadel + Old Brick Houses + Tall Flagpole with Large Kurdistan Flag
   const citadelGroup = new THREE.Group();
   const mound = new THREE.Mesh(new THREE.CylinderGeometry(CITADEL_TOP_R, CITADEL_BASE_R, CITADEL_HEIGHT, 84, 1, false), new THREE.MeshStandardMaterial({ map: brickTex, bumpMap: brickTex, bumpScale: 12, color: 0xc29b61, roughness: 0.88 }));
   mound.position.y = CITADEL_HEIGHT * 0.5; mound.castShadow = true; mound.receiveShadow = true; citadelGroup.add(mound);
+
   const wallMat = new THREE.MeshStandardMaterial({ map: brickTex, bumpMap: brickTex, bumpScale: 9, color: 0xd6b47c, roughness: 0.82 });
   for (let i = 0; i < 72; i++) {
     const a = (i / 72) * Math.PI * 2;
-    if (Math.abs(Math.sin(a - Math.PI / 2)) < 0.065 && Math.cos(a - Math.PI / 2) > 0) continue;
+    const deg = ((a * 180 / Math.PI) + 360) % 360;
+    const diff = Math.min(Math.abs(deg - RAMP_DEG), 360 - Math.abs(deg - RAMP_DEG));
+    if (diff < 6.5) continue; // Leave opening for the ramp road
     const seg = new THREE.Mesh(new THREE.BoxGeometry(240, 210, 74), wallMat);
     seg.position.set(Math.cos(a) * (CITADEL_TOP_R - 34), CITADEL_HEIGHT + 105, Math.sin(a) * (CITADEL_TOP_R - 34));
     seg.rotation.y = -a + Math.PI / 2; seg.castShadow = true; citadelGroup.add(seg);
   }
+
+  // Old brick houses matching Citadel architecture
+  const oldBrickMat = new THREE.MeshStandardMaterial({ map: brickTex, bumpMap: brickTex, bumpScale: 8, color: 0xc89d66, roughness: 0.88 });
+  const oldTrimMat = new THREE.MeshStandardMaterial({ color: 0x9c7244, roughness: 0.9 });
+  for (let ring = 1; ring <= 4; ring++) {
+    const r = ring * 450;
+    const count = ring * 10;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + ring * 0.25;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (isOnCitadelRamp(x, z)) continue;
+      const w = 130 + ((i + ring) % 3) * 45;
+      const d = 110 + ((i * 3 + ring) % 3) * 35;
+      const h = 95 + ((i * 7 + ring) % 4) * 35;
+      const house = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), oldBrickMat);
+      house.position.set(x, CITADEL_HEIGHT + h * 0.5, z);
+      house.rotation.y = -a; house.castShadow = true; house.receiveShadow = true;
+      const parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 14, 18, d + 14), oldTrimMat);
+      parapet.position.set(x, CITADEL_HEIGHT + h + 9, z);
+      parapet.rotation.y = -a;
+      citadelGroup.add(house, parapet);
+    }
+  }
+
+  // Very tall flagpole in center of Citadel with large Kurdistan flag at the top
+  const poleHeight = 1650;
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(18, 34, poleHeight, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.82, roughness: 0.22 }));
+  pole.position.set(0, CITADEL_HEIGHT + poleHeight * 0.5, 0); pole.castShadow = true; citadelGroup.add(pole);
+
+  const flagGeo = new THREE.PlaneGeometry(780, 500, 20, 10);
+  const flagMat = new THREE.MeshBasicMaterial({ map: makeKurdistanFlagTexture(), side: THREE.DoubleSide });
+  const flagMesh = new THREE.Mesh(flagGeo, flagMat);
+  flagMesh.position.set(390, CITADEL_HEIGHT + poleHeight - 250, 0);
+  citadelGroup.add(flagMesh);
   scene.add(citadelGroup);
 
   const signsGroup = new THREE.Group(), signItems = [];
@@ -652,7 +722,7 @@
     const grp = new THREE.Group(), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: createSignTexture(text, accent, bg), transparent: true, depthTest: true }));
     sp.scale.set(bx, by, 1); grp.add(sp); grp.position.set(x, y, z); signsGroup.add(grp); signItems.push({ grp, sp, baseX: bx, baseY: by });
   }
-  add3DSign('🏰 قەڵای هەولێر', 0, CITADEL_HEIGHT + 460, 0, 2200, 480, '#f59e0b', 'rgba(120, 53, 15, 0.94)');
+  add3DSign('🏰 قەڵای هەولێر', 0, CITADEL_HEIGHT + poleHeight + 240, 0, 2200, 480, '#f59e0b', 'rgba(120, 53, 15, 0.94)');
   for (const rr of RING_ROADS) { const a = rr.signDeg * Math.PI / 180; add3DSign(`🛣️ ${rr.name} (${rr.lanes} ساید)`, Math.cos(a) * rr.r, 280, Math.sin(a) * rr.r, 1420, 310, rr.miniCol, 'rgba(15, 23, 42, 0.92)'); }
   for (const g of DISTRICTS) { if (!g.showSign) continue; const a = g.deg * Math.PI / 180; add3DSign(`🏘️ ${g.name}`, Math.cos(a) * g.r, 250, Math.sin(a) * g.r, 1120, 245, '#a3e635', 'rgba(15, 23, 42, 0.9)'); }
   for (const lm of LANDMARKS) { const a = lm.deg * Math.PI / 180; add3DSign(`${lm.icon} ${lm.name}`, Math.cos(a) * lm.r, getGroundHeight(Math.cos(a) * lm.r, Math.sin(a) * lm.r) + (lm.h || 140) + 160, Math.sin(a) * lm.r, 1450, 300, lm.color, 'rgba(15, 23, 42, 0.92)'); }
@@ -719,15 +789,15 @@
   function renderStatus() {
     document.getElementById('statusGrid').innerHTML = `
       <div class="stat-box">FPS<span><b>${currentFps}</b></span></div>
-      <div class="stat-box">تەیارەی ئاسمان<span><b>${skyPlanes.length + 1}</b></span></div>
-      <div class="stat-box">کۆپتەر<span><b>${skyHelis.length}</b></span></div>
+      <div class="stat-box">بەرزیی حاموود<span><b>${poleHeight}m</b></span></div>
+      <div class="stat-box">تەیارە و کۆپتەر<span><b>${skyPlanes.length + skyHelis.length + 1}</b></span></div>
       <div class="stat-box">بەرزیی قەڵا<span><b>${CITADEL_HEIGHT}m</b></span></div>
     `;
   }
   document.getElementById('statusBtn').onclick = () => { renderStatus(); document.getElementById('statusModal').classList.add('open'); };
   document.getElementById('timeBtn').onclick = () => { night = !night; applyEnv(); };
   document.getElementById('signsBtn').onclick = () => { showSigns = !showSigns; signsGroup.visible = showSigns; };
-  document.getElementById('citadelBtn').onclick = () => { player.position.set(0, getGroundHeight(0, CITADEL_BASE_R + 360), CITADEL_BASE_R + 360); camDist = 2600; };
+  document.getElementById('citadelBtn').onclick = () => { player.position.set(0, CITADEL_HEIGHT, 900); camDist = 2600; };
   document.getElementById('sprintBtn').onclick = () => { sprint = !sprint; };
 
   let camYaw = 0, camDist = 2600, joy = { x: 0, y: 0 }, joyId = null;
@@ -759,6 +829,15 @@
     frameCount++; fpsAccum += dt;
     if (fpsAccum >= 0.5) { currentFps = Math.round(frameCount / fpsAccum); frameCount = 0; fpsAccum = 0; }
 
+    // Wave animation for Kurdistan flag
+    const posAttr = flagGeo.attributes.position;
+    for (let i = 0; i < posAttr.count; i++) {
+      const x = posAttr.getX(i);
+      const wave = Math.sin(t * 0.006 - x * 0.012) * (x * 0.085);
+      posAttr.setZ(i, wave);
+    }
+    posAttr.needsUpdate = true;
+
     for (const f of fountains) f.jet.scale.y = 0.8 + Math.sin(t * 0.005 + f.phase) * 0.25;
     for (const c of clubs) {
       c.ring.rotation.z += dt * 1.4;
@@ -768,19 +847,16 @@
       c.hall.material.emissiveIntensity = night ? (0.45 + Math.sin(t * 0.01 + c.phase) * 0.3) : 0.12;
     }
 
-    // Hero airplane takeoff -> city orbit -> landing cycle
     flightCycle = (flightCycle + dt * 0.024) % 1;
     const ax = Math.cos(airportAngle) * AIRPORT_R, az = Math.sin(airportAngle) * AIRPORT_R;
     const txDir = -Math.sin(airportAngle), tzDir = Math.cos(airportAngle);
     if (flightCycle < 0.25) {
-      // Takeoff run & climb
       const u = flightCycle / 0.25;
       const distAlong = -AIRPORT_LEN * 0.42 + u * AIRPORT_LEN * 1.15;
       const alt = Math.pow(Math.max(0, u - 0.35) / 0.65, 1.5) * 3400 + 48;
       heroPlane.position.set(ax + txDir * distAlong, alt, az + tzDir * distAlong);
       heroPlane.rotation.set(0, -airportAngle + Math.PI * 0.5, -Math.max(0, u - 0.35) * 0.38);
     } else if (flightCycle < 0.75) {
-      // Orbit around Erbil
       const u = (flightCycle - 0.25) / 0.5;
       const ang = airportAngle + u * Math.PI * 2;
       const r = 16500 + Math.sin(u * Math.PI * 2) * 3200;
@@ -788,7 +864,6 @@
       heroPlane.position.set(Math.cos(ang) * r, alt, Math.sin(ang) * r);
       heroPlane.rotation.set(0, -ang, 0.22);
     } else {
-      // Descent & landing on runway
       const u = (flightCycle - 0.75) / 0.25;
       const distAlong = AIRPORT_LEN * 0.72 - u * AIRPORT_LEN * 1.14;
       const alt = Math.pow(1 - Math.min(1, u / 0.72), 1.6) * 3400 + 48;
