@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>ماپی کراوەی گەورە 3D</title>
+<title>تەنها کارەکتەر — 3D</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -15,38 +15,20 @@
 
   #hud {
     position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20;
-    display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+    display: flex; justify-content: space-between; align-items: flex-start;
     pointer-events: none;
   }
-  .hud-col { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; max-width: 75vw; }
-  .hud-col.end { align-items: flex-end; max-width: 25vw; }
   .hud-pill {
     pointer-events: auto;
     background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(250, 204, 21, 0.42);
-    border-radius: 12px; padding: 5px 8px; font-size: 11px; backdrop-filter: blur(8px);
-    display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; overflow-x: auto;
-    max-width: 100%;
+    border-radius: 12px; padding: 6px 10px; font-size: 12px; backdrop-filter: blur(8px);
+    display: flex; align-items: center; gap: 6px;
   }
   .btn {
-    border: 0; border-radius: 9px; padding: 5px 8px; font-weight: 700; cursor: pointer;
-    background: #facc15; color: #0f172a; font-size: 11px; white-space: nowrap;
+    border: 0; border-radius: 9px; padding: 5px 9px; font-weight: 700; cursor: pointer;
+    background: #facc15; color: #0f172a; font-size: 11px;
   }
   .btn-sec { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.2); }
-  .btn-danger { background: #dc2626; color: #fff; }
-  .btn-green { background: #16a34a; color: #fff; }
-
-  #minimap {
-    width: 116px; height: 116px; border-radius: 14px;
-    background: rgba(15, 23, 42, 0.94); border: 1.5px solid rgba(250, 204, 21, 0.65);
-    pointer-events: auto;
-  }
-
-  #toast {
-    position: fixed; left: 50%; top: 140px; transform: translateX(-50%); z-index: 40;
-    background: rgba(15, 23, 42, 0.96); color: #fde047; border: 1px solid #facc15;
-    border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 800; display: none;
-    white-space: nowrap;
-  }
 
   #joyZone {
     position: fixed; left: 16px; bottom: 20px; width: 116px; height: 116px; z-index: 25;
@@ -58,18 +40,13 @@
     border-radius: 50%; background: rgba(250, 204, 21, 0.92);
   }
 
-  #actionPanel {
+  #zoomPanel {
     position: fixed; right: 14px; bottom: 20px; z-index: 25;
-    display: flex; flex-direction: column; gap: 7px; align-items: flex-end;
+    display: flex; gap: 6px;
   }
-  .action-btn {
-    padding: 9px 13px; border-radius: 13px; border: 0; font-size: 12px; font-weight: 900;
-    cursor: pointer; display: none; box-shadow: 0 6px 16px rgba(0,0,0,0.45);
-  }
-  .zoom-row { display: flex; gap: 6px; }
   .circle-btn {
-    width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25);
-    background: rgba(15, 23, 42, 0.88); color: #fff; font-size: 17px; font-weight: 800; cursor: pointer;
+    width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(15, 23, 42, 0.88); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer;
   }
 
   .modal {
@@ -78,255 +55,73 @@
   }
   .modal.open { display: flex; }
   .modal-card {
-    width: 100%; max-width: 470px; max-height: 84vh; overflow-y: auto;
+    width: 100%; max-width: 400px;
     background: #0f172a; border: 1.5px solid rgba(250, 204, 21, 0.5);
     border-radius: 18px; padding: 14px;
   }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .modal-head h3 { margin: 0; color: #fde047; font-size: 16px; }
-  .row {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    background: rgba(255,255,255,0.06); padding: 8px 10px; border-radius: 11px; margin-bottom: 7px; font-size: 12px;
-  }
-  .sub { color: #94a3b8; font-size: 11px; }
-  .swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; vertical-align: middle; margin-left: 5px; border: 1px solid rgba(255,255,255,0.35); }
-  .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 8px; }
-  .stat-box { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 8px 10px; font-size: 12px; }
-  .stat-box b { display: block; color: #fde047; font-size: 14px; margin-top: 2px; }
-  .ok { color: #4ade80; font-weight: 700; }
+  .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-box { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 9px 10px; font-size: 12px; }
+  .stat-box b { display: block; color: #fde047; font-size: 14px; margin-top: 3px; }
 </style>
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
 
 <div id="hud">
-  <div class="hud-col">
-    <div class="hud-pill">
-      <span id="hudMoney">💰 15000</span>
-      <span>•</span>
-      <span id="hudGold">🪙 2</span>
-      <span>•</span>
-      <span id="hudMeat">🥩 0</span>
-      <span>•</span>
-      <span id="hudHp">❤️ 100</span>
-      <span>•</span>
-      <span id="hudCar">🛠️ 100%</span>
-      <span>•</span>
-      <span id="hudNitro">🚀 100%</span>
-    </div>
-    <div class="hud-pill">
-      <button class="btn" id="statusBtn">📊 دۆخ</button>
-      <button class="btn btn-sec" id="garageBtn">🅿️ گەراج</button>
-      <button class="btn btn-sec" id="marketBtn">🏪 بازاڕ</button>
-      <button class="btn btn-sec" id="bankBtn">🏦 بانک</button>
-      <button class="btn btn-sec" id="casinoBtn">🎰 قومار</button>
-    </div>
+  <div class="hud-pill">
+    <span>🚶 کارەکتەر</span>
+    <button class="btn" id="statusBtn">📊 دۆخ</button>
   </div>
-  <div class="hud-col end">
-    <canvas id="minimap" width="116" height="116"></canvas>
-    <div class="hud-pill">
-      <button class="btn btn-sec" id="saveBtn">💾</button>
-      <button class="btn btn-sec" id="timeBtn">☀️</button>
-      <button class="btn btn-sec" id="rainBtn">🌧️</button>
-      <button class="btn btn-danger" id="resetBtn">🔄</button>
-    </div>
+  <div class="hud-pill">
+    <button class="btn btn-sec" id="timeBtn">☀️</button>
   </div>
 </div>
 
-<div id="toast"></div>
-
 <div id="joyZone"><div id="joyStick"></div></div>
-<div id="actionPanel">
-  <button class="action-btn" id="nitroBtn" style="background:#f97316;color:#fff;">🚀 نیتڕۆ</button>
-  <button class="action-btn" id="huntBtn" style="background:#ef4444;color:#fff;">🏹 ڕاوکردن</button>
-  <button class="action-btn" id="planeBtn" style="background:#06b6d4;color:#082f49;">✈️ فڕۆکە</button>
-  <button class="action-btn" id="carBtn" style="background:#facc15;color:#0f172a;">🚗 سواربوون</button>
-  <div class="zoom-row">
-    <button class="circle-btn" id="zoomOutBtn">−</button>
-    <button class="circle-btn" id="zoomInBtn">+</button>
-  </div>
+<div id="zoomPanel">
+  <button class="circle-btn" id="zoomOutBtn">−</button>
+  <button class="circle-btn" id="zoomInBtn">+</button>
 </div>
 
 <div class="modal" id="statusModal">
   <div class="modal-card">
-    <div class="modal-head"><h3>📊 دۆخی ڕاستەقینەی یاری</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
-    <div class="status-grid" id="statusGrid"></div>
-    <div class="row" id="statusSaveRow"></div>
-    <div class="row" id="statusCheckRow"></div>
-  </div>
-</div>
-
-<div class="modal" id="garageModal">
-  <div class="modal-card">
-    <div class="modal-head"><h3>🅿️ گەراج</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
-    <div id="garageRepairRow" class="row"></div>
-    <div id="garageList"></div>
-  </div>
-</div>
-
-<div class="modal" id="marketModal">
-  <div class="modal-card">
     <div class="modal-head">
-      <h3>🏪 بازاڕ</h3>
-      <div style="display:flex;gap:6px;">
-        <button class="btn" id="refreshMarketBtn">📈 نوێکردنەوەی نرخ</button>
-        <button class="btn btn-sec" onclick="closeModals()">✕</button>
-      </div>
+      <h3>📊 دۆخی یاری</h3>
+      <button class="btn btn-sec" onclick="closeModals()">✕</button>
     </div>
-    <div id="marketInfo" class="row"></div>
-    <div class="row">
-      <div>
-        <div>🪙 گۆڵد (نرخی ئێستا: <b id="goldPriceLbl">10000</b>)</div>
-        <div class="sub" id="goldTrendLbl">جێگیر</div>
-      </div>
-      <div style="display:flex;gap:6px;">
-        <button class="btn btn-green" id="mktBuyGold">کڕین</button>
-        <button class="btn btn-sec" id="mktSellGold">فرۆشتن</button>
-      </div>
-    </div>
-    <div class="row">
-      <div>
-        <div>🥩 گۆشتی ڕاو (نرخی ئێستا: <b id="meatPriceLbl">220</b>)</div>
-        <div class="sub">لە ڕاوکردنی شێر دەست دەکەوێت</div>
-      </div>
-      <div style="display:flex;gap:6px;">
-        <button class="btn btn-green" id="mktBuyMeat">کڕین</button>
-        <button class="btn btn-sec" id="mktSellMeat">فرۆشتن</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal" id="bankModal">
-  <div class="modal-card">
-    <div class="modal-head"><h3>🏦 بانک</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
-    <div class="row"><span>10,000 پارە = 1 گۆڵد (نرخی جێگیر)</span><button class="btn" id="buyGoldBtn">کڕین</button></div>
-    <div class="row"><span>1 گۆڵد = 10,000 پارە</span><button class="btn btn-sec" id="sellGoldBtn">فرۆشتن</button></div>
-    <div class="row"><span>چارەسەری HP (+40) بە 300 پارە</span><button class="btn btn-green" id="healBtn">چاکبوونەوە</button></div>
-  </div>
-</div>
-
-<div class="modal" id="casinoModal">
-  <div class="modal-card">
-    <div class="modal-head"><h3>🎰 قومارخانە</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
-    <div class="row"><span>یاری ڕۆلێت (بڕی 500)</span><button class="btn btn-green" id="spinBtn">بخولێنەوە</button></div>
+    <div class="status-grid" id="statusGrid"></div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
-  const SAVE_KEY = 'open_world_empty_v5';
-  const MAP_RADIUS = 50000;
-
-  const CARS = [
-    { id: 'sedan', name: 'سەدانی زەرد', price: 0, speed: 1800, color: 0xeab308, css: '#eab308', scale: 1.0 },
-    { id: 'suv', name: 'SUVی شاخاوی', price: 5500, speed: 2300, color: 0x4d7c0f, css: '#4d7c0f', scale: 1.18 },
-    { id: 'rally', name: 'ڕیاڵی سوور', price: 11000, speed: 3000, color: 0xdc2626, css: '#dc2626', scale: 1.04 },
-    { id: 'sport', name: 'سپۆرتی زێڕین', price: 20000, speed: 3900, color: 0xf59e0b, css: '#f59e0b', scale: 1.08 }
-  ];
-
-  function insideMap(x, z) { return Math.hypot(x, z) <= MAP_RADIUS; }
-  function getTerrainHeight(x, z) { return Math.hypot(x, z) > MAP_RADIUS ? 0.5 : 2.2; }
-
-  const defaultState = () => ({
-    money: 15000, gold: 2, meat: 0, hp: 100,
-    carHp: 100, nitro: 100,
-    x: 0, z: 0,
-    carX: 90, carZ: 45,
-    inCar: false, inPlane: false,
-    night: false, rain: false,
-    marketFactor: 1.0, prevGoldPrice: 10000,
-    ownedCars: ['sedan'], activeCarId: 'sedan'
-  });
-
-  const state = defaultState();
-  let saveOk = true;
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) Object.assign(state, JSON.parse(raw));
-  } catch (_) { saveOk = false; }
-
-  let nitroActive = false, currentSpeed = 0, currentFps = 60, frameCount = 0, fpsAccum = 0;
-  function getActiveCarSpec() { return CARS.find(c => c.id === state.activeCarId) || CARS[0]; }
-
-  function saveGame(showMsg = false) {
-    try {
-      state.x = player.position.x; state.z = player.position.z;
-      state.carX = car.position.x; state.carZ = car.position.z;
-      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-      saveOk = true;
-      if (showMsg) toast('💾 پاشەکەوت کرا');
-    } catch (_) { saveOk = false; }
-  }
-
-  function getMarketPrices() {
-    return {
-      goldPrice: Math.round(10000 * state.marketFactor),
-      meatPrice: Math.round(220 * (0.85 + state.marketFactor * 0.15))
-    };
-  }
-
-  let toastTimer = null;
-  function toast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg; el.style.display = 'block';
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2600);
-  }
-  window.closeModals = () => document.querySelectorAll('.modal').forEach(m => m.classList.remove('open'));
-
-  function updateHUD() {
-    document.getElementById('hudMoney').textContent = `💰 ${state.money}`;
-    document.getElementById('hudGold').textContent = `🪙 ${state.gold}`;
-    document.getElementById('hudMeat').textContent = `🥩 ${state.meat}`;
-    document.getElementById('hudHp').textContent = `❤️ ${Math.round(state.hp)}`;
-    document.getElementById('hudCar').textContent = `🛠️ ${Math.round(state.carHp)}%`;
-    document.getElementById('hudNitro').textContent = `🚀 ${Math.round(state.nitro)}%`;
-  }
-
-  const canvas = document.getElementById('gameCanvas'), scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 2, 160000);
+  const WORLD_SIZE = 2400000;
+  const canvas = document.getElementById('gameCanvas');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 1, 800000);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
-  renderer.shadowMap.enabled = true;
 
-  const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x334155, 1.15); scene.add(hemi);
-  const dir = new THREE.DirectionalLight(0xfffbeb, 1.05); dir.position.set(16000, 24000, 14000); dir.castShadow = true; scene.add(dir);
+  let night = false;
+  const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x334155, 1.15);
+  scene.add(hemi);
+  const dir = new THREE.DirectionalLight(0xfffbeb, 1.0);
+  dir.position.set(120000, 200000, 120000);
+  scene.add(dir);
 
-  const outerGround = new THREE.Mesh(
-    new THREE.PlaneGeometry(240000, 240000),
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95 })
+  // Massive empty flat ground only
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE),
+    new THREE.MeshStandardMaterial({ color: 0x365836, roughness: 0.95 })
   );
-  outerGround.rotation.x = -Math.PI / 2; outerGround.position.y = -0.5; scene.add(outerGround);
+  ground.rotation.x = -Math.PI / 2;
+  scene.add(ground);
 
-  // Clean, completely empty giant flat ground disc (no buildings, districts, blocks, or citadel)
-  const discGeo = new THREE.CircleGeometry(MAP_RADIUS, 160); discGeo.rotateX(-Math.PI / 2);
-  const groundDisc = new THREE.Mesh(
-    discGeo,
-    new THREE.MeshStandardMaterial({ color: 0x365836, roughness: 0.92 })
-  );
-  groundDisc.position.y = 1.6; groundDisc.receiveShadow = true; scene.add(groundDisc);
-
-  // Subtle outer map border ring
-  const borderPts = [];
-  for (let i = 0; i <= 160; i++) {
-    const a = (i / 160) * Math.PI * 2;
-    borderPts.push(new THREE.Vector3(Math.cos(a) * MAP_RADIUS, 3.5, Math.sin(a) * MAP_RADIUS));
-  }
-  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(borderPts), new THREE.LineBasicMaterial({ color: 0xfacc15 })));
-
-  // Plane
-  const plane = new THREE.Group();
-  const pBody = new THREE.Mesh(new THREE.BoxGeometry(24, 18, 96), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }));
-  const pWing = new THREE.Mesh(new THREE.BoxGeometry(132, 4.4, 32), new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.35 }));
-  const pTail = new THREE.Mesh(new THREE.BoxGeometry(6, 32, 20), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })); pTail.position.set(0, 16, -40);
-  const prop = new THREE.Mesh(new THREE.BoxGeometry(40, 2.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x0f172a })); prop.position.set(0, 0, 50);
-  plane.add(pBody, pWing, pTail, prop);
-  plane.position.set(-280, getTerrainHeight(-280, -240) + 12, -240);
-  scene.add(plane);
-
-  // Player
+  // Player character only
   const player = new THREE.Group();
   const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
   const legL = new THREE.Mesh(new THREE.BoxGeometry(3.0, 7.5, 3.0), legMat); legL.position.set(-2.0, 3.75, 0);
@@ -334,268 +129,104 @@
   const body = new THREE.Mesh(new THREE.BoxGeometry(8.0, 10.0, 4.5), new THREE.MeshStandardMaterial({ color: 0x2563eb })); body.position.y = 12.5;
   const head = new THREE.Mesh(new THREE.SphereGeometry(3.6, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d })); head.position.y = 20.5;
   player.add(legL, legR, body, head);
-  player.position.set(state.x, getTerrainHeight(state.x, state.z), state.z);
   scene.add(player);
 
-  // Car
-  const car = new THREE.Group();
-  const carPaintMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.35 });
-  const cBody = new THREE.Mesh(new THREE.BoxGeometry(19, 6.8, 33), carPaintMat); cBody.position.y = 6.2; cBody.castShadow = true;
-  const cCabin = new THREE.Mesh(new THREE.BoxGeometry(15.6, 5.4, 16), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.15, metalness: 0.6 })); cCabin.position.set(0, 11.4, -1.5);
-  const nitroFlame = new THREE.Mesh(new THREE.ConeGeometry(3.2, 12, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-  nitroFlame.rotation.x = -Math.PI / 2; nitroFlame.position.set(0, 5.6, -22); nitroFlame.visible = false;
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.9 });
-  const wheels = [];
-  [[-9.6, 3.8, 10.2], [9.6, 3.8, 10.2], [-9.6, 3.8, -10.2], [9.6, 3.8, -10.2]].forEach(([wx, wy, wz]) => {
-    const w = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 3.0, 12), wheelMat);
-    w.rotation.z = Math.PI / 2; w.position.set(wx, wy, wz);
-    car.add(w); wheels.push(w);
-  });
-  car.add(cBody, cCabin, nitroFlame);
-  car.position.set(state.carX, getTerrainHeight(state.carX, state.carZ), state.carZ);
-  scene.add(car);
-
-  function applyActiveCarVisual() {
-    const spec = getActiveCarSpec();
-    carPaintMat.color.setHex(spec.color);
-    car.scale.setScalar(spec.scale);
-  }
-  applyActiveCarVisual();
-
-  // Lions spread across the giant open map
-  const lions = [];
-  for (let i = 0; i < 6; i++) {
-    const ang = (i * 60 + 18) * Math.PI / 180;
-    const cx = Math.cos(ang) * 28000, cz = Math.sin(ang) * 28000;
-    const grp = new THREE.Group();
-    const lBody = new THREE.Mesh(new THREE.BoxGeometry(14, 10, 25), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 })); lBody.position.y = 8; lBody.castShadow = true;
-    const lMane = new THREE.Mesh(new THREE.BoxGeometry(12, 12, 10), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 })); lMane.position.set(0, 11, 11);
-    const lHead = new THREE.Mesh(new THREE.BoxGeometry(9, 8, 8), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 })); lHead.position.set(0, 11, 16);
-    grp.add(lBody, lMane, lHead);
-    grp.position.set(cx, getTerrainHeight(cx, cz), cz);
-    scene.add(grp);
-    lions.push({ mesh: grp, cx, cz, phase: i * 1.3, alive: true, respawnAt: 0 });
-  }
-
-  // Rain
-  const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(550 * 3);
-  for (let i = 0; i < 550; i++) { rainPos[i*3] = (Math.random()-0.5)*1600; rainPos[i*3+1] = Math.random()*420; rainPos[i*3+2] = (Math.random()-0.5)*1600; }
-  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-  const rain = new THREE.Points(rainGeo, new THREE.PointsMaterial({ color: 0xbae6fd, size: 3.2 })); rain.visible = false; scene.add(rain);
-
   function applyEnv() {
-    const col = state.night ? 0x0b132b : (state.rain ? 0x475569 : 0x60a5fa);
-    scene.background = new THREE.Color(col); scene.fog = new THREE.Fog(col, 24000, 125000);
-    hemi.intensity = state.night ? 0.45 : 1.15; dir.intensity = state.night ? 0.25 : 1.05;
-    rain.visible = state.rain && !state.inPlane; document.getElementById('timeBtn').textContent = state.night ? '🌙' : '☀️';
+    const col = night ? 0x0b132b : 0x60a5fa;
+    scene.background = new THREE.Color(col);
+    scene.fog = new THREE.Fog(col, 90000, 550000);
+    hemi.intensity = night ? 0.45 : 1.15;
+    dir.intensity = night ? 0.25 : 1.0;
+    document.getElementById('timeBtn').textContent = night ? '🌙' : '☀️';
   }
   applyEnv();
 
-  function renderStatusModal() {
-    const focus = state.inPlane ? plane : (state.inCar ? car : player);
-    let meshes = 0, sprites = 0;
-    scene.traverse(o => { if (o.isMesh) meshes++; if (o.isSprite) sprites++; });
-    const mode = state.inPlane ? '✈️ فڕۆکە' : (state.inCar ? `🚗 ${getActiveCarSpec().name}` : '🚶 پیادە');
-    const distCenter = Math.round(Math.hypot(focus.position.x, focus.position.z));
+  window.closeModals = () => document.getElementById('statusModal').classList.remove('open');
+
+  let currentSpeed = 0, currentFps = 60, frameCount = 0, fpsAccum = 0;
+  function renderStatus() {
+    let meshes = 0;
+    scene.traverse(o => { if (o.isMesh) meshes++; });
     document.getElementById('statusGrid').innerHTML = `
       <div class="stat-box">FPS<span><b>${currentFps}</b></span></div>
-      <div class="stat-box">دۆخی گواستنەوە<span><b>${mode}</b></span></div>
-      <div class="stat-box">شوێن (X, Z)<span><b>${Math.round(focus.position.x)}, ${Math.round(focus.position.z)}</b></span></div>
-      <div class="stat-box">دووری لە چەق<span><b>${distCenter} / ${MAP_RADIUS}</b></span></div>
-      <div class="stat-box">خێرایی ئێستا<span><b>${Math.round(currentSpeed)}</b></span></div>
-      <div class="stat-box">ئۆبجێکتی 3D<span><b>${meshes} Mesh • ${sprites} Sprite</b></span></div>
-    `;
-    document.getElementById('statusSaveRow').innerHTML = `
-      <span>پاشەکەوتی ناوخۆیی: <b class="${saveOk ? 'ok' : ''}">${saveOk ? 'چالاکە' : 'کێشە هەیە'}</b></span>
-      <button class="btn btn-green" onclick="document.getElementById('saveBtn').click()">💾 پاشەکەوت</button>
-    `;
-    document.getElementById('statusCheckRow').innerHTML = `
-      <span>کەشوهەوا: <b>${state.night ? 'شەو' : 'ڕۆژ'} • ${state.rain ? 'باران' : 'وشک'}</b></span>
-      <span class="ok">✅ تەندروست</span>
+      <div class="stat-box">خێرایی<span><b>${Math.round(currentSpeed)}</b></span></div>
+      <div class="stat-box">شوێن (X, Z)<span><b>${Math.round(player.position.x)}, ${Math.round(player.position.z)}</b></span></div>
+      <div class="stat-box">ڕووبەری ماپ<span><b>${(WORLD_SIZE / 1000).toFixed(0)}k × ${(WORLD_SIZE / 1000).toFixed(0)}k</b></span></div>
+      <div class="stat-box">ئۆبجێکتی 3D<span><b>${meshes} Mesh</b></span></div>
     `;
   }
-  document.getElementById('statusBtn').onclick = () => { renderStatusModal(); document.getElementById('statusModal').classList.add('open'); };
-
-  function renderGarage() {
-    const rep = document.getElementById('garageRepairRow');
-    rep.innerHTML = `<div><b>تەندروستی ئۆتۆمبێل: ${Math.round(state.carHp)}%</b><div class="sub">چاککردنەوەی تەواو بە 400 پارە</div></div><button class="btn btn-green" id="repairCarBtn" ${state.carHp >= 99 ? 'disabled' : ''}>چاککردنەوە</button>`;
-    document.getElementById('repairCarBtn').onclick = () => {
-      if (state.money < 400) return toast('❌ 400 پارەت دەوێت');
-      state.money -= 400; state.carHp = 100; updateHUD(); renderGarage(); saveGame(false); toast('🛠️ ئۆتۆمبێل چاککرایەوە');
-    };
-    const box = document.getElementById('garageList'); box.innerHTML = '';
-    CARS.forEach(c => {
-      const owned = state.ownedCars.includes(c.id), active = state.activeCarId === c.id, r = document.createElement('div'); r.className = 'row';
-      const actionHtml = active ? `<button class="btn btn-green" disabled>چالاکە</button>`
-        : (owned ? `<button class="btn" data-act="select">هەڵبژاردن</button>` : `<button class="btn btn-green" data-act="buy">کڕین (${c.price})</button>`);
-      r.innerHTML = `<div><div><span class="swatch" style="background:${c.css}"></span><b>${c.name}</b></div><div class="sub">خێرایی: ${c.speed} • نرخ: ${c.price === 0 ? 'بەخۆڕایی' : c.price + ' 💰'}</div></div>${actionHtml}`;
-      const btn = r.querySelector('button[data-act]');
-      if (btn) btn.onclick = () => {
-        if (btn.dataset.act === 'buy') {
-          if (state.money < c.price) return toast('❌ پارەت بەس نییە');
-          state.money -= c.price; state.ownedCars.push(c.id); state.activeCarId = c.id;
-          applyActiveCarVisual(); updateHUD(); renderGarage(); saveGame(false); toast(`🚗 ${c.name} کڕدرا و چالاک کرا`);
-        } else { state.activeCarId = c.id; applyActiveCarVisual(); renderGarage(); saveGame(false); toast(`🅿️ ${c.name} هەڵبژێردرا`); }
-      };
-      box.appendChild(r);
-    });
-  }
-  document.getElementById('garageBtn').onclick = () => { renderGarage(); document.getElementById('garageModal').classList.add('open'); };
-
-  function renderMarket() {
-    const { goldPrice, meatPrice } = getMarketPrices();
-    document.getElementById('marketInfo').innerHTML = `<span>ئیندێکسی بازاڕ: <b>${state.marketFactor.toFixed(2)}x</b></span>`;
-    document.getElementById('goldPriceLbl').textContent = goldPrice;
-    document.getElementById('meatPriceLbl').textContent = meatPrice;
-    const diff = goldPrice - (state.prevGoldPrice || 10000);
-    document.getElementById('goldTrendLbl').textContent = diff > 0 ? `📈 بەرزبووەوە (+${diff})` : (diff < 0 ? `📉 دابەزی (${diff})` : '➖ جێگیر');
-  }
-  document.getElementById('marketBtn').onclick = () => { renderMarket(); document.getElementById('marketModal').classList.add('open'); };
-  document.getElementById('refreshMarketBtn').onclick = () => {
-    state.prevGoldPrice = getMarketPrices().goldPrice;
-    state.marketFactor = +(0.82 + Math.random() * 0.42).toFixed(2);
-    renderMarket(); saveGame(false); toast('📈 نرخی بازاڕ نوێ کرایەوە');
+  document.getElementById('statusBtn').onclick = () => {
+    renderStatus();
+    document.getElementById('statusModal').classList.add('open');
   };
-  document.getElementById('mktBuyGold').onclick = () => { const { goldPrice } = getMarketPrices(); if (state.money < goldPrice) return toast('❌ پارەت بەس نییە'); state.money -= goldPrice; state.gold += 1; updateHUD(); renderMarket(); saveGame(false); toast('🪙 1 گۆڵدت کڕی'); };
-  document.getElementById('mktSellGold').onclick = () => { if (state.gold < 1) return toast('❌ گۆڵدت نییە'); const { goldPrice } = getMarketPrices(); state.gold -= 1; state.money += goldPrice; updateHUD(); renderMarket(); saveGame(false); toast(`💰 +${goldPrice} پارە`); };
-  document.getElementById('mktBuyMeat').onclick = () => { const { meatPrice } = getMarketPrices(); if (state.money < meatPrice) return toast('❌ پارەت بەس نییە'); state.money -= meatPrice; state.meat += 1; updateHUD(); renderMarket(); saveGame(false); toast('🥩 1 گۆشت کڕدرا'); };
-  document.getElementById('mktSellMeat').onclick = () => { if (state.meat < 1) return toast('❌ گۆشتت نییە'); const { meatPrice } = getMarketPrices(); state.meat -= 1; state.money += meatPrice; updateHUD(); renderMarket(); saveGame(false); toast(`💰 +${meatPrice} پارە`); };
+  document.getElementById('timeBtn').onclick = () => { night = !night; applyEnv(); };
 
-  document.getElementById('bankBtn').onclick = () => document.getElementById('bankModal').classList.add('open');
-  document.getElementById('casinoBtn').onclick = () => document.getElementById('casinoModal').classList.add('open');
-  document.getElementById('buyGoldBtn').onclick = () => { if (state.money < 10000) return toast('❌ 10,000 پارەت دەوێت'); state.money -= 10000; state.gold += 1; updateHUD(); saveGame(false); toast('🪙 1 گۆڵدت کڕی'); };
-  document.getElementById('sellGoldBtn').onclick = () => { if (state.gold < 1) return toast('❌ گۆڵدت نییە'); state.gold -= 1; state.money += 10000; updateHUD(); saveGame(false); toast('💰 +10,000 پارە'); };
-  document.getElementById('healBtn').onclick = () => { if (state.money < 300) return toast('❌ 300 پارەت دەوێت'); state.money -= 300; state.hp = Math.min(100, state.hp + 40); updateHUD(); saveGame(false); toast('❤️ HP چاککرایەوە'); };
-  document.getElementById('spinBtn').onclick = () => { if (state.money < 500) return toast('❌ 500 پارەت دەوێت'); if (Math.random() < 0.5) { state.money += 500; toast('🎉 بردتەوە! +500'); } else { state.money -= 500; toast('😔 دۆڕایت -500'); } updateHUD(); saveGame(false); };
-
-  let camYaw = 0, camDist = 920, joy = { x: 0, y: 0 }, joyId = null;
+  let camYaw = 0, camDist = 260, joy = { x: 0, y: 0 }, joyId = null;
   const joyZone = document.getElementById('joyZone'), joyStick = document.getElementById('joyStick');
   joyZone.addEventListener('touchstart', e => { joyId = e.changedTouches[0].identifier; }, { passive: true });
   joyZone.addEventListener('touchmove', e => {
     for (const t of e.changedTouches) {
       if (t.identifier !== joyId) continue;
       const r = joyZone.getBoundingClientRect();
-      const dx = Math.max(-36, Math.min(36, t.clientX - (r.left + r.width / 2))), dy = Math.max(-36, Math.min(36, t.clientY - (r.top + r.height / 2)));
-      joyStick.style.transform = `translate(${dx}px,${dy}px)`; joy.x = dx / 36; joy.y = dy / 36;
+      const dx = Math.max(-36, Math.min(36, t.clientX - (r.left + r.width / 2)));
+      const dy = Math.max(-36, Math.min(36, t.clientY - (r.top + r.height / 2)));
+      joyStick.style.transform = `translate(${dx}px,${dy}px)`;
+      joy.x = dx / 36; joy.y = dy / 36;
     }
   }, { passive: true });
   const resetJoy = () => { joyId = null; joy.x = 0; joy.y = 0; joyStick.style.transform = 'translate(0,0)'; };
-  joyZone.addEventListener('touchend', resetJoy); joyZone.addEventListener('touchcancel', resetJoy);
+  joyZone.addEventListener('touchend', resetJoy);
+  joyZone.addEventListener('touchcancel', resetJoy);
 
-  let camId = null, lx = 0, ly = 0;
-  canvas.addEventListener('touchstart', e => { const t = e.changedTouches[0]; if (t.identifier !== joyId) { camId = t.identifier; lx = t.clientX; ly = t.clientY; } }, { passive: true });
-  canvas.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === camId) { camYaw -= (t.clientX - lx) * 0.008; lx = t.clientX; ly = t.clientY; } }, { passive: true });
+  let camId = null, lx = 0;
+  canvas.addEventListener('touchstart', e => { const t = e.changedTouches[0]; if (t.identifier !== joyId) { camId = t.identifier; lx = t.clientX; } }, { passive: true });
+  canvas.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === camId) { camYaw -= (t.clientX - lx) * 0.008; lx = t.clientX; } }, { passive: true });
   canvas.addEventListener('touchend', () => { camId = null; });
 
-  document.getElementById('zoomInBtn').onclick = () => camDist = Math.max(210, camDist - 220);
-  document.getElementById('zoomOutBtn').onclick = () => camDist = Math.min(36000, camDist + 1800);
-  document.getElementById('saveBtn').onclick = () => saveGame(true);
-  document.getElementById('timeBtn').onclick = () => { state.night = !state.night; applyEnv(); saveGame(false); };
-  document.getElementById('rainBtn').onclick = () => { state.rain = !state.rain; applyEnv(); saveGame(false); };
-  document.getElementById('resetBtn').onclick = () => {
-    localStorage.removeItem(SAVE_KEY); Object.assign(state, defaultState()); player.visible = true; applyActiveCarVisual();
-    player.position.set(state.x, getTerrainHeight(state.x, state.z), state.z); car.position.set(state.carX, getTerrainHeight(state.carX, state.carZ), state.carZ);
-    applyEnv(); updateHUD(); toast('🔄 نوێ کرایەوە');
-  };
+  document.getElementById('zoomInBtn').onclick = () => camDist = Math.max(70, camDist - Math.max(60, camDist * 0.25));
+  document.getElementById('zoomOutBtn').onclick = () => camDist = Math.min(60000, camDist + Math.max(250, camDist * 0.45));
 
-  document.getElementById('nitroBtn').onclick = () => { if (!state.inCar || state.nitro < 15) return toast('❌ نیتڕۆ بەس نییە'); nitroActive = true; toast('🚀 نیتڕۆ چالاک کرا!'); };
-  document.getElementById('carBtn').onclick = () => {
-    if (!state.inCar) { state.inCar = true; state.inPlane = false; player.visible = false; toast(`🚗 سوار ${getActiveCarSpec().name} بوویت`); }
-    else { state.inCar = false; nitroActive = false; nitroFlame.visible = false; player.visible = true; const ex = car.position.x + 42, ez = car.position.z; player.position.set(ex, getTerrainHeight(ex, ez), ez); toast('🚶 دابەزیت'); }
-    saveGame(false);
-  };
-  document.getElementById('planeBtn').onclick = () => {
-    if (!state.inPlane) { state.inPlane = true; state.inCar = false; nitroActive = false; player.visible = false; toast('✈️ فڕۆکە هەستا'); }
-    else { state.inPlane = false; player.visible = true; const ex = plane.position.x + 85, ez = plane.position.z; plane.position.y = getTerrainHeight(plane.position.x, plane.position.z) + 12; player.position.set(ex, getTerrainHeight(ex, ez), ez); toast('🛬 فڕۆکە نیشتەوە'); }
-    applyEnv();
-  };
-  document.getElementById('huntBtn').onclick = () => {
-    const target = lions.find(l => l.alive && Math.hypot(player.position.x - l.mesh.position.x, player.position.z - l.mesh.position.z) < 220);
-    if (!target) return; target.alive = false; target.mesh.visible = false; target.respawnAt = performance.now() + 20000;
-    state.meat += 2; state.money += 350; updateHUD(); saveGame(false); toast('🏹 ڕاوەکەت سەرکەوت! +2 گۆشت +350 پارە');
-  };
-
-  let last = 0, borderWarnAt = 0, hitWarnAt = 0;
+  let last = 0;
   function loop(t) {
     requestAnimationFrame(loop);
-    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016;
+    last = t;
     frameCount++; fpsAccum += dt;
     if (fpsAccum >= 0.5) { currentFps = Math.round(frameCount / fpsAccum); frameCount = 0; fpsAccum = 0; }
 
-    prop.rotation.z += 28 * dt;
-
-    if (nitroActive && state.inCar) {
-      state.nitro = Math.max(0, state.nitro - 36 * dt); nitroFlame.visible = true;
-      if (state.nitro <= 0) nitroActive = false;
-    } else {
-      nitroActive = false; nitroFlame.visible = false; state.nitro = Math.min(100, state.nitro + 8 * dt);
-    }
-
-    for (const l of lions) {
-      if (!l.alive && t > l.respawnAt) { l.alive = true; l.mesh.visible = true; }
-      if (!l.alive) continue;
-      l.phase += dt * 0.6;
-      const lxPos = l.cx + Math.cos(l.phase) * 260, lzPos = l.cz + Math.sin(l.phase) * 260;
-      l.mesh.position.set(lxPos, getTerrainHeight(lxPos, lzPos), lzPos); l.mesh.rotation.y = -l.phase;
-      if (!state.inCar && !state.inPlane) {
-        const d = Math.hypot(player.position.x - lxPos, player.position.z - lzPos);
-        if (d < 55 && t - hitWarnAt > 2000) { hitWarnAt = t; state.hp = Math.max(10, state.hp - 12); updateHUD(); toast('⚠️ هێرشی کرد! -12 HP'); }
-      }
-    }
-
-    if (rain.visible) {
-      const a = rain.geometry.attributes.position.array;
-      for (let i = 1; i < a.length; i += 3) { a[i] -= 12; if (a[i] < 0) a[i] = 420; }
-      rain.geometry.attributes.position.needsUpdate = true;
-    }
-
-    const focus = state.inPlane ? plane : (state.inCar ? car : player);
     const mag = Math.hypot(joy.x, joy.y);
     currentSpeed = 0;
     if (mag > 0.08) {
       const ang = Math.atan2(joy.x, joy.y) + camYaw;
-      const hpPenalty = state.carHp < 35 ? 0.72 : 1.0;
-      const carSpd = getActiveCarSpec().speed * hpPenalty * (nitroActive ? 1.55 : 1.0);
-      const spd = state.inPlane ? 6800 : (state.inCar ? carSpd : 750);
+      const spd = 1800;
       currentSpeed = spd * Math.min(1, mag);
-      const nx = focus.position.x + Math.sin(ang) * spd * dt, nz = focus.position.z + Math.cos(ang) * spd * dt;
-      if (state.inPlane || insideMap(nx, nz)) { focus.position.x = nx; focus.position.z = nz; }
-      else if (t - borderWarnAt > 2500) {
-        borderWarnAt = t;
-        if (state.inCar) state.carHp = Math.max(15, state.carHp - 6);
-        toast('🚩 سنووری ماپ — بە فڕۆکە دەتوانیت بپەڕیتەوە');
-      }
-      focus.rotation.y = ang;
-      if (state.inPlane) plane.position.y = Math.min(5500, plane.position.y + 620 * dt);
-      else focus.position.y = getTerrainHeight(focus.position.x, focus.position.z);
-      if (state.inCar) { wheels.forEach(w => { w.rotation.x += spd * dt * 0.08; }); player.position.copy(car.position); }
-      updateHUD();
+      player.position.x += Math.sin(ang) * spd * dt;
+      player.position.z += Math.cos(ang) * spd * dt;
+      player.rotation.y = ang;
+      legL.rotation.x = Math.sin(t * 0.014) * 0.55;
+      legR.rotation.x = -Math.sin(t * 0.014) * 0.55;
+    } else {
+      legL.rotation.x = 0;
+      legR.rotation.x = 0;
     }
 
-    camera.position.set(focus.position.x + Math.sin(camYaw)*camDist, focus.position.y + camDist*0.72, focus.position.z + Math.cos(camYaw)*camDist);
-    camera.lookAt(focus.position.x, focus.position.y + 24, focus.position.z);
+    camera.position.set(
+      player.position.x + Math.sin(camYaw) * camDist,
+      player.position.y + camDist * 0.68,
+      player.position.z + Math.cos(camYaw) * camDist
+    );
+    camera.lookAt(player.position.x, player.position.y + 16, player.position.z);
 
-    document.getElementById('nitroBtn').style.display = state.inCar ? 'block' : 'none';
-    const dCar = Math.hypot(player.position.x - car.position.x, player.position.z - car.position.z);
-    document.getElementById('carBtn').style.display = (state.inCar || (!state.inPlane && dCar < 125)) ? 'block' : 'none';
-    const dPlane = Math.hypot(player.position.x - plane.position.x, player.position.z - plane.position.z);
-    document.getElementById('planeBtn').style.display = (state.inPlane || dPlane < 360) ? 'block' : 'none';
-    const nearLion = lions.some(l => l.alive && Math.hypot(player.position.x - l.mesh.position.x, player.position.z - l.mesh.position.z) < 220);
-    document.getElementById('huntBtn').style.display = (!state.inCar && !state.inPlane && nearLion) ? 'block' : 'none';
-
-    const mm = document.getElementById('minimap'), ctx = mm.getContext('2d');
-    ctx.clearRect(0, 0, 116, 116); ctx.save(); ctx.translate(58, 58); const sc = 50 / MAP_RADIUS;
-    ctx.strokeStyle = 'rgba(250,204,21,0.65)'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(0, 0, MAP_RADIUS * sc, 0, Math.PI * 2); ctx.stroke();
-    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(focus.position.x*sc, focus.position.z*sc, 3.4, 0, Math.PI*2); ctx.fill();
-    ctx.restore();
-
-    if (document.getElementById('statusModal').classList.contains('open') && frameCount === 0) renderStatusModal();
+    if (document.getElementById('statusModal').classList.contains('open') && frameCount === 0) renderStatus();
     renderer.render(scene, camera);
   }
-  addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-  addEventListener('beforeunload', () => saveGame(false));
-  updateHUD(); requestAnimationFrame(loop);
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>
