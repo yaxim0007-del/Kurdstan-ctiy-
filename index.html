@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>هەولێر 3D — شاری ڕێکخراو، تاوەرەکان، مەتاری گەورە و ئەربیل زۆن</title>
+<title>هەولێر 3D — شاخ، کێو، گرد، ڕووبار و شاری ڕێکخراو</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -157,11 +157,10 @@
 <script>
 (() => {
   const MAP_RADIUS = 31500;
+  const WORLD_LIMIT = 58000;
   const CITADEL_BASE_R = 3380;
   const CITADEL_TOP_R = 2560;
   const CITADEL_HEIGHT = 1480;
-  const RAMP_DEG = 90;
-  const RAMP_W = 240;
 
   const AIRPORT_DEG = 120;
   const AIRPORT_R = 23600;
@@ -306,14 +305,6 @@
     return tex;
   }
 
-  function isOnCitadelRamp(x, z) {
-    const d = Math.hypot(x, z);
-    if (d < CITADEL_TOP_R * 0.72 || d > 3620) return false;
-    const ang = ((Math.atan2(z, x) * 180 / Math.PI) + 360) % 360;
-    const diff = Math.min(Math.abs(ang - RAMP_DEG), 360 - Math.abs(ang - RAMP_DEG));
-    return (diff * Math.PI / 180) * d < RAMP_W * 0.52;
-  }
-
   function getGroundHeight(x, z) {
     const d = Math.hypot(x, z);
     if (d <= CITADEL_TOP_R) return CITADEL_HEIGHT;
@@ -338,13 +329,13 @@
   }
 
   function currentAreaName(x, z) {
-    if (isOnCitadelRamp(x, z)) return '🛣️ شەقامی هەڵکشانی قەڵا';
+    const d = Math.hypot(x, z);
+    if (d > MAP_RADIUS + 1800) return '⛰️ شاخ، کێو، گرد و ڕووبارەکانی دەرەوەی شار';
     for (const lm of LANDMARKS) {
       const a = lm.deg * Math.PI / 180;
       const lx = Math.cos(a) * lm.r, lz = Math.sin(a) * lm.r;
       if (Math.hypot(x - lx, z - lz) < Math.max(lm.w, lm.d) * 0.65) return `${lm.icon} ${lm.name}`;
     }
-    const d = Math.hypot(x, z);
     if (d <= CITADEL_BASE_R) return '🏰 قەڵای هەولێر';
     const ang = ((Math.atan2(z, x) * 180 / Math.PI) + 360) % 360;
     let bestDist = DISTRICTS[0], bestScore = Infinity;
@@ -363,7 +354,7 @@
 
   const canvas = document.getElementById('gameCanvas');
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 10, 300000);
+  const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 10, 420000);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -376,7 +367,7 @@
   const hemi = new THREE.HemisphereLight(0xdbeafe, 0x3b2f24, 0.92); scene.add(hemi);
   const dir = new THREE.DirectionalLight(0xfff5e0, 1.65);
   dir.position.set(16000, 24000, 14000); dir.castShadow = true; dir.shadow.mapSize.set(1024, 1024);
-  const dCam = 30000; dir.shadow.camera.near = 2000; dir.shadow.camera.far = 85000;
+  const dCam = 35000; dir.shadow.camera.near = 2000; dir.shadow.camera.far = 95000;
   dir.shadow.camera.left = -dCam; dir.shadow.camera.right = dCam; dir.shadow.camera.top = dCam; dir.shadow.camera.bottom = -dCam;
   scene.add(dir);
 
@@ -384,11 +375,62 @@
   const soilTex = makePBRTexture('#5c5549', 28, false, 24);
   const brickTex = makePBRTexture('#c8a26a', 22, true, 4);
 
-  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(300000, 300000), new THREE.MeshStandardMaterial({ color: 0x3a4a36, roughness: 0.95 }));
+  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(420000, 420000), new THREE.MeshStandardMaterial({ color: 0x3a4a36, roughness: 0.95 }));
   outerGround.rotation.x = -Math.PI / 2; outerGround.position.y = -4; scene.add(outerGround);
 
   const cityDisc = new THREE.Mesh(new THREE.CircleGeometry(MAP_RADIUS, 128).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.92, metalness: 0.04 }));
   cityDisc.position.y = 0; cityDisc.receiveShadow = true; scene.add(cityDisc);
+
+  // Winding river outside the city
+  const riverPoints = [];
+  for (let i = 0; i <= 24; i++) {
+    const a = -0.35 + (i / 24) * 2.15;
+    const r = 35500 + Math.sin(i * 0.9) * 3200;
+    riverPoints.push(new THREE.Vector3(Math.cos(a) * r, 24, Math.sin(a) * r));
+  }
+  const riverCurve = new THREE.CatmullRomCurve3(riverPoints);
+  const riverGeo = new THREE.TubeGeometry(riverCurve, 120, 1250, 8, false);
+  riverGeo.scale(1, 0.04, 1);
+  const riverMesh = new THREE.Mesh(riverGeo, new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.16, metalness: 0.45, emissive: new THREE.Color(0x0369a1), emissiveIntensity: 0.12 }));
+  scene.add(riverMesh);
+
+  // High mountains, rocky peaks & rolling hills outside the city
+  const natureGroup = new THREE.Group();
+  const mountainMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.92 });
+  const peakSnowMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.78 });
+  const hillMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.95 });
+
+  // Outer tall mountains ring
+  for (let i = 0; i < 42; i++) {
+    const a = (i / 42) * Math.PI * 2;
+    const r = 45500 + ((i * 193) % 13000);
+    const h = 4800 + ((i * 137) % 6200);
+    const rad = 4200 + ((i * 97) % 3400);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const mtn = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 8), mountainMat);
+    mtn.position.set(x, h * 0.5 - 60, z);
+    mtn.rotation.y = a;
+    natureGroup.add(mtn);
+    if (h > 7200) {
+      const snow = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.34, h * 0.32, 8), peakSnowMat);
+      snow.position.set(x, h * 0.84 - 60, z);
+      snow.rotation.y = a;
+      natureGroup.add(snow);
+    }
+  }
+
+  // Mid-ring hills & ridges
+  for (let i = 0; i < 54; i++) {
+    const a = (i / 54) * Math.PI * 2 + 0.08;
+    const r = 34500 + ((i * 149) % 9000);
+    const h = 1100 + ((i * 71) % 1900);
+    const rad = 2600 + ((i * 83) % 2400);
+    const hill = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 8), hillMat);
+    hill.scale.set(1.25, h / rad, 1.0);
+    hill.position.set(Math.cos(a) * r, h * 0.25, Math.sin(a) * r);
+    natureGroup.add(hill);
+  }
+  scene.add(natureGroup);
 
   const medianMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.85 });
   const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
@@ -429,20 +471,6 @@
       sw.rotation.y = -(rad - Math.PI / 2); scene.add(sw);
     }
   }
-
-  const rampGroup = new THREE.Group();
-  const rampMat = new THREE.MeshStandardMaterial({ color: 0x334155, map: asphaltTex, roughness: 0.72 });
-  for (let i = 0; i < 32; i++) {
-    const t0 = i / 32, t1 = (i + 1) / 32;
-    const rMid = CITADEL_TOP_R * 0.75 + ((t0 + t1) * 0.5) * (3600 - CITADEL_TOP_R * 0.75);
-    const segLen = (3600 - CITADEL_TOP_R * 0.75) / 32 + 24;
-    const a = RAMP_DEG * Math.PI / 180;
-    const y = getGroundHeight(Math.cos(a) * rMid, Math.sin(a) * rMid) + 12;
-    const seg = new THREE.Mesh(new THREE.BoxGeometry(RAMP_W, 24, segLen), rampMat);
-    seg.position.set(Math.cos(a) * rMid, y, Math.sin(a) * rMid);
-    seg.rotation.y = -(a - Math.PI / 2); seg.rotation.x = 0.28; rampGroup.add(seg);
-  }
-  scene.add(rampGroup);
 
   const airportAngle = AIRPORT_DEG * Math.PI / 180;
   const airportGroup = new THREE.Group();
@@ -666,8 +694,6 @@
   const wallMat = new THREE.MeshStandardMaterial({ map: brickTex, bumpMap: brickTex, bumpScale: 9, color: 0xd6b47c, roughness: 0.82 });
   for (let i = 0; i < 72; i++) {
     const a = (i / 72) * Math.PI * 2;
-    const deg = ((a * 180 / Math.PI) + 360) % 360;
-    if (Math.min(Math.abs(deg - RAMP_DEG), 360 - Math.abs(deg - RAMP_DEG)) < 6.5) continue;
     const seg = new THREE.Mesh(new THREE.BoxGeometry(240, 210, 74), wallMat);
     seg.position.set(Math.cos(a) * (CITADEL_TOP_R - 34), CITADEL_HEIGHT + 105, Math.sin(a) * (CITADEL_TOP_R - 34));
     seg.rotation.y = -a + Math.PI / 2; seg.castShadow = true; citadelGroup.add(seg);
@@ -679,7 +705,6 @@
     for (let i = 0; i < count; i++) {
       const a = (i / count) * Math.PI * 2 + ring * 0.25;
       const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (isOnCitadelRamp(x, z)) continue;
       const w = 130 + ((i + ring) % 3) * 45, d = 110 + ((i * 3 + ring) % 3) * 35, h = 95 + ((i * 7 + ring) % 4) * 35;
       const house = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), oldBrickMat);
       house.position.set(x, CITADEL_HEIGHT + h * 0.5, z); house.rotation.y = -a; house.castShadow = true;
@@ -722,7 +747,7 @@
 
   function applyEnv() {
     const fogCol = night ? 0x0b1224 : 0x93c5fd;
-    scene.background = new THREE.Color(fogCol); scene.fog = new THREE.FogExp2(fogCol, night ? 0.000013 : 0.000008);
+    scene.background = new THREE.Color(fogCol); scene.fog = new THREE.FogExp2(fogCol, night ? 0.000010 : 0.000006);
     hemi.intensity = night ? 0.45 : 0.95; dir.intensity = night ? 0.35 : 1.7; dir.color.setHex(night ? 0x93c5fd : 0xfff3d6);
     bldgMat.emissiveIntensity = night ? 0.3 : 0;
     document.getElementById('timeBtn').textContent = night ? '🌙' : '☀️';
@@ -819,11 +844,11 @@
   addEventListener('mouseup', () => { mouseDrag = false; });
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
-    camDist = e.deltaY < 0 ? Math.max(220, camDist - Math.max(220, camDist * 0.18)) : Math.min(48000, camDist + Math.max(500, camDist * 0.22));
+    camDist = e.deltaY < 0 ? Math.max(220, camDist - Math.max(220, camDist * 0.18)) : Math.min(68000, camDist + Math.max(500, camDist * 0.22));
   }, { passive: false });
 
   document.getElementById('zoomInBtn').onclick = () => camDist = Math.max(220, camDist - Math.max(220, camDist * 0.25));
-  document.getElementById('zoomOutBtn').onclick = () => camDist = Math.min(48000, camDist + Math.max(500, camDist * 0.35));
+  document.getElementById('zoomOutBtn').onclick = () => camDist = Math.min(68000, camDist + Math.max(500, camDist * 0.35));
 
   let last = 0, flightCycle = 0;
   function loop(t) {
@@ -908,8 +933,8 @@
     if (mag > 0.08) {
       const ang = Math.atan2(ix, iy) + camYaw;
       const spd = (sprint || keys['ShiftLeft'] || keys['ShiftRight']) ? 2800 : 1100;
-      const nx = Math.max(-MAP_RADIUS, Math.min(MAP_RADIUS, player.position.x + Math.sin(ang) * spd * dt));
-      const nz = Math.max(-MAP_RADIUS, Math.min(MAP_RADIUS, player.position.z + Math.cos(ang) * spd * dt));
+      const nx = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, player.position.x + Math.sin(ang) * spd * dt));
+      const nz = Math.max(-WORLD_LIMIT, Math.min(WORLD_LIMIT, player.position.z + Math.cos(ang) * spd * dt));
       player.position.set(nx, getGroundHeight(nx, nz), nz); player.rotation.y = ang;
     }
 
@@ -928,16 +953,20 @@
 
     const mm = document.getElementById('minimap'), ctx = mm.getContext('2d');
     ctx.clearRect(0, 0, 124, 124); ctx.save(); ctx.translate(62, 62);
-    const sc = 56 / MAP_RADIUS;
+    const sc = 56 / 50000;
+    ctx.strokeStyle = '#0ea5e9'; ctx.lineWidth = 2.4; ctx.beginPath();
+    riverPoints.forEach((p, idx) => { if (idx === 0) ctx.moveTo(p.x * sc, p.z * sc); else ctx.lineTo(p.x * sc, p.z * sc); });
+    ctx.stroke();
+    ctx.strokeStyle = '#78716c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 45500 * sc, 0, Math.PI * 2); ctx.stroke();
     RING_ROADS.forEach(rr => { ctx.strokeStyle = rr.miniCol; ctx.lineWidth = rr.lanes >= 6 ? 1.8 : 1; ctx.beginPath(); ctx.arc(0, 0, rr.r * sc, 0, Math.PI * 2); ctx.stroke(); });
     LANDMARKS.forEach(lm => {
       const a = lm.deg * Math.PI / 180;
       ctx.fillStyle = lm.color;
-      ctx.beginPath(); ctx.arc(Math.cos(a) * lm.r * sc, Math.sin(a) * lm.r * sc, lm.cat === 'airport' || lm.cat === 'zoo' || lm.cat === 'park' ? 4.5 : 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(Math.cos(a) * lm.r * sc, Math.sin(a) * lm.r * sc, lm.cat === 'airport' || lm.cat === 'zoo' || lm.cat === 'park' ? 4 : 2.2, 0, Math.PI * 2); ctx.fill();
     });
     ctx.fillStyle = '#d97706'; ctx.beginPath(); ctx.arc(0, 0, CITADEL_BASE_R * sc, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(heroPlane.position.x * sc, heroPlane.position.z * sc, 3.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(player.position.x * sc, player.position.z * sc, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(heroPlane.position.x * sc, heroPlane.position.z * sc, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(player.position.x * sc, player.position.z * sc, 3.4, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
     renderer.render(scene, camera);
