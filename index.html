@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>ژیانی کوردستان 3D — نەخشەی کوردستان</title>
+<title>ژیانی کوردستان 3D — نەخشەی شاری هەولێر</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -49,13 +49,13 @@
   }
 
   #minimap {
-    width: 92px; height: 92px; border-radius: 12px;
-    background: rgba(15, 23, 42, 0.92); border: 1.5px solid rgba(250, 204, 21, 0.55);
+    width: 108px; height: 108px; border-radius: 14px;
+    background: rgba(15, 23, 42, 0.94); border: 1.5px solid rgba(250, 204, 21, 0.65);
     pointer-events: auto;
   }
 
   #toast {
-    position: fixed; left: 50%; top: 126px; transform: translateX(-50%); z-index: 40;
+    position: fixed; left: 50%; top: 132px; transform: translateX(-50%); z-index: 40;
     background: rgba(15, 23, 42, 0.96); color: #fde047; border: 1px solid #facc15;
     border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 800; display: none;
     white-space: nowrap;
@@ -91,7 +91,7 @@
   }
   .modal.open { display: flex; }
   .modal-card {
-    width: 100%; max-width: 450px; max-height: 84vh; overflow-y: auto;
+    width: 100%; max-width: 460px; max-height: 84vh; overflow-y: auto;
     background: #0f172a; border: 1.5px solid rgba(250, 204, 21, 0.5);
     border-radius: 18px; padding: 14px;
   }
@@ -124,7 +124,7 @@
       <span id="hudNitro">🚀 100%</span>
     </div>
     <div class="hud-pill">
-      <span id="cityBadge">📍 هەولێر</span>
+      <span id="cityBadge">📍 قەڵای هەولێر</span>
       <span id="questBadge">📦 بێ ئەرک</span>
       <button class="btn btn-sec" id="garageBtn">🅿️ گەراج</button>
       <button class="btn btn-sec" id="marketBtn">🏪 بازاڕ</button>
@@ -135,7 +135,7 @@
     </div>
   </div>
   <div class="hud-col end">
-    <canvas id="minimap" width="92" height="92"></canvas>
+    <canvas id="minimap" width="108" height="108"></canvas>
     <div class="hud-pill">
       <button class="btn btn-sec" id="saveBtn">💾</button>
       <button class="btn btn-sec" id="timeBtn">☀️</button>
@@ -151,7 +151,7 @@
 <div id="actionPanel">
   <button class="action-btn" id="nitroBtn" style="background:#f97316;color:#fff;">🚀 نیتڕۆ</button>
   <button class="action-btn" id="huntBtn" style="background:#ef4444;color:#fff;">🏹 ڕاوکردن</button>
-  <button class="action-btn" id="trainBtn" style="background:#0284c7;color:#fff;">🚆 شەمەندەفەر</button>
+  <button class="action-btn" id="trainBtn" style="background:#0284c7;color:#fff;">🚆 میترۆ/شەمەندەفەر</button>
   <button class="action-btn" id="planeBtn" style="background:#06b6d4;color:#082f49;">✈️ فڕۆکە</button>
   <button class="action-btn" id="carBtn" style="background:#facc15;color:#0f172a;">🚗 سواربوون</button>
   <div class="zoom-row">
@@ -162,7 +162,7 @@
 
 <div class="modal" id="garageModal">
   <div class="modal-card">
-    <div class="modal-head"><h3>🅿️ گەراجی کوردستان</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
+    <div class="modal-head"><h3>🅿️ گەراجی هەولێر</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
     <div id="garageRepairRow" class="row"></div>
     <div id="garageList"></div>
   </div>
@@ -171,7 +171,7 @@
 <div class="modal" id="marketModal">
   <div class="modal-card">
     <div class="modal-head">
-      <h3>🏪 بازاڕی شارەکان</h3>
+      <h3>🏪 بازاڕی هەولێر</h3>
       <div style="display:flex;gap:6px;">
         <button class="btn" id="refreshMarketBtn">📈 نوێکردنەوەی نرخ</button>
         <button class="btn btn-sec" onclick="closeModals()">✕</button>
@@ -203,7 +203,7 @@
 
 <div class="modal" id="bankModal">
   <div class="modal-card">
-    <div class="modal-head"><h3>🏦 بانکی کوردستان</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
+    <div class="modal-head"><h3>🏦 بانکی هەولێر</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
     <div class="row"><span>10,000 پارە = 1 گۆڵد (نرخی جێگیر)</span><button class="btn" id="buyGoldBtn">کڕین</button></div>
     <div class="row"><span>1 گۆڵد = 10,000 پارە</span><button class="btn btn-sec" id="sellGoldBtn">فرۆشتن</button></div>
     <div class="row"><span>چارەسەری HP (+40) بە 300 پارە</span><button class="btn btn-green" id="healBtn">چاکبوونەوە</button></div>
@@ -219,14 +219,14 @@
 
 <div class="modal" id="taxiModal">
   <div class="modal-card">
-    <div class="modal-head"><h3>🚕 گەشت لە نێوان شارەکانی کوردستان</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
+    <div class="modal-head"><h3>🚕 تاکسیی ناو شاری هەولێر</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
     <div id="taxiList"></div>
   </div>
 </div>
 
 <div class="modal" id="questModal">
   <div class="modal-card">
-    <div class="modal-head"><h3>📦 ئەرکی گواستنەوەی کاڵا</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
+    <div class="modal-head"><h3>📦 ئەرکی گواستنەوەی کاڵا لە هەولێر</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
     <div id="questStatus" class="row"></div>
     <div id="questList"></div>
   </div>
@@ -235,13 +235,49 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
-  const SAVE_KEY = 'kurdistan_3d_life_save_v4';
-  const KURDISTAN_POLY = [
-    [-0.95, 0.25], [-0.82, -0.35], [-0.55, -0.68], [-0.15, -0.78], [0.22, -0.82],
-    [0.48, -0.62], [0.56, -0.22], [0.78, 0.12], [0.94, 0.55], [0.76, 0.92],
-    [0.45, 0.88], [0.25, 0.62], [0.06, 0.34], [-0.18, 0.12], [-0.45, 0.15],
-    [-0.75, 0.35]
+  const SAVE_KEY = 'erbil_3d_city_save_v1';
+  const MAP_RADIUS = 330;
+
+  // Erbil circular ring roads (30m, 60m, 100m, 120m, 150m)
+  const RING_ROADS = [
+    { name: 'شەقامی ٣٠ مەتری', r: 62, col: 0x475569, w: 3.2 },
+    { name: 'شەقامی ٦٠ مەتری', r: 122, col: 0x334155, w: 4.5 },
+    { name: 'شەقامی ١٠٠ مەتری', r: 192, col: 0x1e293b, w: 5.5 },
+    { name: 'شەقامی ١٢٠ مەتری', r: 256, col: 0x3b82f6, w: 4.2 },
+    { name: 'شەقامی ١٥٠ مەتری', r: 314, col: 0xfacc15, w: 3.5 }
   ];
+
+  // Erbil radial avenues (angles in degrees, 0 = East, 90 = South)
+  const RADIAL_STREETS = [
+    { name: 'شەقامی کۆیە', deg: -18 },
+    { name: 'شەقامی کەرکووک', deg: 26 },
+    { name: 'شەقامی مەخموور', deg: 70 },
+    { name: 'شەقامی مووسڵ', deg: 118 },
+    { name: 'شەقامی عەنکاوە', deg: 158 },
+    { name: 'شەقامی بەحرکە', deg: 202 },
+    { name: 'شەقامی شەقڵاوە', deg: 245 },
+    { name: 'شەقامی پیرمام', deg: 292 },
+    { name: 'شەقامی ئیسکان', deg: 138 },
+    { name: 'شەقامی شۆڕش', deg: 102 }
+  ];
+
+  const CITIES = [
+    { name: 'قەڵای هەولێر', r: 0, deg: 0, col: 0xfacc15, fare: 0, goldMult: 1.05, meatMult: 1.0, isCitadel: true },
+    { name: 'بازاڕی قەیسەری', r: 42, deg: 95, col: 0xf59e0b, fare: 120, goldMult: 1.08, meatMult: 1.12 },
+    { name: 'ئیسکان', r: 96, deg: 138, col: 0xef4444, fare: 160, goldMult: 0.98, meatMult: 1.22 },
+    { name: 'شۆڕش', r: 104, deg: 102, col: 0xf97316, fare: 160, goldMult: 1.01, meatMult: 1.1 },
+    { name: 'عەنکاوە', r: 168, deg: 162, col: 0x38bdf8, fare: 220, goldMult: 1.06, meatMult: 1.18 },
+    { name: 'بەحرکە', r: 232, deg: 202, col: 0x22c55e, fare: 260, goldMult: 0.95, meatMult: 1.25 },
+    { name: 'شەقڵاوە ڕۆد', r: 215, deg: 245, col: 0x10b981, fare: 250, goldMult: 0.99, meatMult: 0.94 },
+    { name: 'پیرمام ڕۆد', r: 248, deg: 292, col: 0xa855f7, fare: 280, goldMult: 1.03, meatMult: 0.96 },
+    { name: 'کۆیە ڕۆد', r: 185, deg: -18, col: 0x60a5fa, fare: 220, goldMult: 0.97, meatMult: 1.15 },
+    { name: 'کەرکووک ڕۆد', r: 210, deg: 26, col: 0xeab308, fare: 240, goldMult: 1.07, meatMult: 1.05 },
+    { name: 'مەخموور ڕۆد', r: 225, deg: 70, col: 0xec4899, fare: 260, goldMult: 1.04, meatMult: 1.08 },
+    { name: 'فڕۆکەخانەی هەولێر', r: 282, deg: 152, col: 0x06b6d4, fare: 340, goldMult: 1.02, meatMult: 1.12 }
+  ].map(c => {
+    const rad = c.deg * Math.PI / 180;
+    return { ...c, x: Math.cos(rad) * c.r, z: Math.sin(rad) * c.r };
+  });
 
   const CARS = [
     { id: 'sedan', name: 'سەدانی زەرد', price: 0, speed: 78, color: 0xeab308, css: '#eab308', scale: 1.0 },
@@ -250,51 +286,26 @@
     { id: 'sport', name: 'سپۆرتی زێڕین', price: 20000, speed: 138, color: 0xf59e0b, css: '#f59e0b', scale: 1.08 }
   ];
 
-  const MAP_SCALE = 260;
-  const CITIES = [
-    { name: 'ئامەد', nx: -0.38, nz: -0.05, col: 0xeab308, fare: 350, goldMult: 1.06, meatMult: 1.15 },
-    { name: 'قامیشلۆ', nx: -0.28, nz: 0.14, col: 0x22c55e, fare: 350, goldMult: 0.95, meatMult: 1.25 },
-    { name: 'دهۆک', nx: 0.08, nz: 0.12, col: 0x38bdf8, fare: 250, goldMult: 1.02, meatMult: 0.92 },
-    { name: 'هەولێر', nx: 0.22, nz: 0.28, col: 0xfacc15, fare: 0, goldMult: 1.0, meatMult: 1.0 },
-    { name: 'کەرکووک', nx: 0.18, nz: 0.48, col: 0xf97316, fare: 200, goldMult: 1.08, meatMult: 1.05 },
-    { name: 'سلێمانی', nx: 0.33, nz: 0.47, col: 0x10b981, fare: 250, goldMult: 0.96, meatMult: 1.18 },
-    { name: 'ورمێ', nx: 0.56, nz: -0.08, col: 0x60a5fa, fare: 350, goldMult: 1.04, meatMult: 1.1 },
-    { name: 'مەهاباد', nx: 0.52, nz: 0.18, col: 0xa855f7, fare: 350, goldMult: 0.98, meatMult: 1.2 },
-    { name: 'سنە', nx: 0.66, nz: 0.48, col: 0xec4899, fare: 400, goldMult: 1.09, meatMult: 0.95 },
-    { name: 'کرماشان', nx: 0.72, nz: 0.70, col: 0xf43f5e, fare: 450, goldMult: 1.03, meatMult: 1.12 }
-  ].map(c => ({ ...c, x: c.nx * MAP_SCALE, z: c.nz * MAP_SCALE }));
+  const startCity = CITIES[0];
 
-  const startCity = CITIES.find(c => c.name === 'هەولێر') || CITIES[0];
-
-  function pointInPolygon(x, z, poly) {
-    let inside = false;
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-      const xi = poly[i][0] * MAP_SCALE, zi = poly[i][1] * MAP_SCALE;
-      const xj = poly[j][0] * MAP_SCALE, zj = poly[j][1] * MAP_SCALE;
-      const intersect = ((zi > z) !== (zj > z)) && (x < (xj - xi) * (z - zi) / ((zj - zi) || 1e-6) + xi);
-      if (intersect) inside = !inside;
-    }
-    return inside;
+  function insideErbil(x, z) {
+    return Math.hypot(x, z) <= MAP_RADIUS;
   }
 
   function getTerrainHeight(x, z) {
-    if (!pointInPolygon(x, z, KURDISTAN_POLY)) return 0.5;
-    const ridge1 = Math.sin(x * 0.025 + z * 0.018) * 6.5;
-    const ridge2 = Math.cos(x * 0.045 - z * 0.032) * 3.2;
-    const zagrosBand = Math.exp(-Math.pow((z - (x * 0.55 - 10)) / 75, 2)) * 11.5;
-    let cityFlatten = 1;
-    for (const c of CITIES) {
-      const d = Math.hypot(x - c.x, z - c.z);
-      if (d < 34) cityFlatten = Math.min(cityFlatten, d / 34);
-    }
-    return Math.max(2.2, (3.2 + (ridge1 + ridge2 + zagrosBand) * cityFlatten));
+    const d = Math.hypot(x, z);
+    if (d > MAP_RADIUS) return 0.5;
+    // Erbil Citadel mound at center + gentle plains
+    const citadelMound = Math.exp(-Math.pow(d / 28, 2)) * 12.5;
+    const subtleWave = Math.sin(x * 0.03) * Math.cos(z * 0.03) * 0.8 * Math.min(1, d / 90);
+    return Math.max(2.0, 2.4 + citadelMound + subtleWave);
   }
 
   const defaultState = () => ({
     money: 15000, gold: 2, meat: 0, hp: 100,
     carHp: 100, nitro: 100,
-    x: startCity.x, z: startCity.z + 18,
-    carX: startCity.x + 14, carZ: startCity.z + 10,
+    x: 0, z: 48,
+    carX: 16, carZ: 44,
     inCar: false, inTrain: false, inPlane: false,
     night: false, rain: false,
     quest: null, marketFactor: 1.0, prevGoldPrice: 10000,
@@ -308,7 +319,6 @@
   } catch (_) {}
 
   let nitroActive = false;
-
   function getActiveCarSpec() { return CARS.find(c => c.id === state.activeCarId) || CARS[0]; }
 
   function saveGame(showMsg = false) {
@@ -363,21 +373,40 @@
     document.getElementById('questBadge').textContent = state.quest ? `📦 ${state.quest.from} → ${state.quest.to}` : '📦 بێ ئەرک';
   }
 
-  function makeTerrainTexture() {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-    const ctx = c.getContext('2d'), img = ctx.createImageData(512, 512);
-    for (let y = 0; y < 512; y++) {
-      for (let x = 0; x < 512; x++) {
-        const nx = (x / 512 - 0.5) * 2 * MAP_SCALE, nz = (y / 512 - 0.5) * 2 * MAP_SCALE;
-        const h = getTerrainHeight(nx, nz), grain = (Math.sin(x * 0.37) * Math.cos(y * 0.29) + 1) * 0.5;
-        let r, g, b;
-        if (h > 13.5) { r = 226 + grain * 20; g = 232 + grain * 18; b = 240; }
-        else if (h > 8.5) { r = 110 + grain * 30; g = 104 + grain * 26; b = 96 + grain * 24; }
-        else { r = 56 + grain * 28; g = 102 + grain * 34; b = 52 + grain * 18; }
-        const i = (y * 512 + x) * 4; img.data[i] = r; img.data[i+1] = g; img.data[i+2] = b; img.data[i+3] = 255;
-      }
+  // Texture with Erbil ring roads & radial avenues baked onto terrain
+  function makeErbilTexture() {
+    const size = 1024, c = document.createElement('canvas'); c.width = size; c.height = size;
+    const ctx = c.getContext('2d'), cx = size / 2, cy = size / 2, sc = (size * 0.46) / MAP_RADIUS;
+
+    ctx.fillStyle = '#3f623a';
+    ctx.fillRect(0, 0, size, size);
+
+    // Park green zones (Shanadar / Sami Abdulrahman style rings)
+    ctx.fillStyle = '#2f6f3e';
+    ctx.beginPath(); ctx.arc(cx, cy, 122 * sc, 0, Math.PI * 2); ctx.fill();
+
+    // Radial avenues
+    for (const st of RADIAL_STREETS) {
+      const rad = st.deg * Math.PI / 180;
+      ctx.strokeStyle = '#334155'; ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(rad) * 28 * sc, cy + Math.sin(rad) * 28 * sc);
+      ctx.lineTo(cx + Math.cos(rad) * MAP_RADIUS * sc, cy + Math.sin(rad) * MAP_RADIUS * sc);
+      ctx.stroke();
     }
-    ctx.putImageData(img, 0, 0); return new THREE.CanvasTexture(c);
+
+    // Ring roads (30m, 60m, 100m, 120m, 150m)
+    for (const rr of RING_ROADS) {
+      ctx.strokeStyle = rr.r === 120 ? '#eab308' : (rr.r === 256 ? '#38bdf8' : '#475569');
+      ctx.lineWidth = rr.r === 192 ? 9 : 6;
+      ctx.beginPath(); ctx.arc(cx, cy, rr.r * sc, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // Citadel mound
+    ctx.fillStyle = '#b48a5a';
+    ctx.beginPath(); ctx.arc(cx, cy, 28 * sc, 0, Math.PI * 2); ctx.fill();
+
+    return new THREE.CanvasTexture(c);
   }
 
   const canvas = document.getElementById('gameCanvas'), scene = new THREE.Scene();
@@ -385,69 +414,72 @@
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); renderer.shadowMap.enabled = true;
 
-  const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x334155, 1.1); scene.add(hemi);
-  const dir = new THREE.DirectionalLight(0xfffbeb, 1.05); dir.position.set(160, 240, 140); dir.castShadow = true; scene.add(dir);
+  const hemi = new THREE.HemisphereLight(0xe2e8f0, 0x334155, 1.15); scene.add(hemi);
+  const dir = new THREE.DirectionalLight(0xfffbeb, 1.05); dir.position.set(180, 260, 150); dir.castShadow = true; scene.add(dir);
 
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), new THREE.MeshStandardMaterial({ color: 0x0b2540, roughness: 0.35, metalness: 0.25 }));
-  sea.rotation.x = -Math.PI / 2; sea.position.y = -0.5; scene.add(sea);
+  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95 }));
+  outerGround.rotation.x = -Math.PI / 2; outerGround.position.y = -0.5; scene.add(outerGround);
 
-  const segs = 130, terrainGeo = new THREE.PlaneGeometry(MAP_SCALE * 2.1, MAP_SCALE * 2.1, segs, segs);
-  terrainGeo.rotateX(-Math.PI / 2);
-  const posAttr = terrainGeo.attributes.position;
-  for (let i = 0; i < posAttr.count; i++) {
-    const vx = posAttr.getX(i), vz = posAttr.getZ(i);
-    posAttr.setY(i, pointInPolygon(vx, vz, KURDISTAN_POLY) ? getTerrainHeight(vx, vz) : -2.5);
+  // Erbil circular map disc
+  const segs = 110, discGeo = new THREE.CircleGeometry(MAP_RADIUS, 96);
+  discGeo.rotateX(-Math.PI / 2);
+  const erbilDisc = new THREE.Mesh(discGeo, new THREE.MeshStandardMaterial({ map: makeErbilTexture(), roughness: 0.85 }));
+  erbilDisc.position.y = 1.6; erbilDisc.receiveShadow = true; scene.add(erbilDisc);
+
+  // 3D Ring road strips & Citadel wall
+  for (const rr of RING_ROADS) {
+    const ringGeo = new THREE.RingGeometry(rr.r - rr.w * 0.45, rr.r + rr.w * 0.45, 72);
+    ringGeo.rotateX(-Math.PI / 2);
+    const rm = new THREE.Mesh(ringGeo, new THREE.MeshStandardMaterial({ color: rr.col, roughness: 0.7 }));
+    rm.position.y = 2.05; scene.add(rm);
   }
-  terrainGeo.computeVertexNormals();
-  const kurdistanMesh = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ map: makeTerrainTexture(), roughness: 0.88, metalness: 0.05 }));
-  kurdistanMesh.receiveShadow = true; scene.add(kurdistanMesh);
+  const citadelWall = new THREE.Mesh(new THREE.CylinderGeometry(28, 34, 11, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0xc29b61, roughness: 0.9, side: THREE.DoubleSide }));
+  citadelWall.position.y = 7.2; scene.add(citadelWall);
 
-  const borderPts = KURDISTAN_POLY.map(([nx, nz]) => { const x = nx * MAP_SCALE, z = nz * MAP_SCALE; return new THREE.Vector3(x, getTerrainHeight(x, z) + 0.6, z); });
-  borderPts.push(borderPts[0].clone());
-  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(borderPts), new THREE.LineBasicMaterial({ color: 0xef4444 })));
-
-  const roadMat = new THREE.LineBasicMaterial({ color: 0x334155 });
-  for (let i = 0; i < CITIES.length - 1; i++) {
-    const a = CITIES[i], b = CITIES[i + 1], pts = [];
-    for (let s = 0; s <= 12; s++) { const t = s / 12, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t; pts.push(new THREE.Vector3(x, getTerrainHeight(x, z) + 0.35, z)); }
-    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), roadMat));
+  // Outer border line
+  const borderPts = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * Math.PI * 2;
+    borderPts.push(new THREE.Vector3(Math.cos(a) * MAP_RADIUS, 2.5, Math.sin(a) * MAP_RADIUS));
   }
-
-  const vanLake = new THREE.Mesh(new THREE.CylinderGeometry(28, 28, 0.7, 20), new THREE.MeshStandardMaterial({ color: 0x0369a1, roughness: 0.25, metalness: 0.3 }));
-  vanLake.position.set(0.28 * MAP_SCALE, 2.5, -0.18 * MAP_SCALE); scene.add(vanLake);
-  const urmiaLake = new THREE.Mesh(new THREE.CylinderGeometry(20, 26, 0.7, 18), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.3 }));
-  urmiaLake.position.set(0.63 * MAP_SCALE, 2.5, -0.05 * MAP_SCALE); scene.add(urmiaLake);
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(borderPts), new THREE.LineBasicMaterial({ color: 0xfacc15 })));
 
   function makeLabel(text) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 64; const ctx = c.getContext('2d');
-    ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fillRect(10, 8, 236, 48); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.strokeRect(10, 8, 236, 48);
-    ctx.fillStyle = '#fef08a'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 128, 33);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true })); sp.scale.set(42, 11, 1); return sp;
+    ctx.fillStyle = 'rgba(15,23,42,0.88)'; ctx.fillRect(10, 8, 236, 48); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.strokeRect(10, 8, 236, 48);
+    ctx.fillStyle = '#fef08a'; ctx.font = 'bold 26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 128, 33);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true })); sp.scale.set(44, 11, 1); return sp;
   }
 
   CITIES.forEach(c => {
     const grp = new THREE.Group();
-    const base = new THREE.Mesh(new THREE.BoxGeometry(13, 9, 13), new THREE.MeshStandardMaterial({ color: c.col, roughness: 0.7 })); base.position.y = 4.5; base.castShadow = true;
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(4.5, 20, 4.5), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 })); tower.position.y = 10; tower.castShadow = true;
-    const lbl = makeLabel(c.name); lbl.position.y = 27;
-    grp.add(base, tower, lbl); grp.position.set(c.x, getTerrainHeight(c.x, c.z), c.z); scene.add(grp);
+    const h = c.isCitadel ? 16 : 9;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(c.isCitadel ? 20 : 12, h, c.isCitadel ? 20 : 12), new THREE.MeshStandardMaterial({ color: c.col, roughness: 0.7 }));
+    base.position.y = h / 2; base.castShadow = true;
+    const lbl = makeLabel(c.name); lbl.position.y = h + 11;
+    grp.add(base, lbl); grp.position.set(c.x, getTerrainHeight(c.x, c.z), c.z); scene.add(grp);
   });
 
+  // Train along 120m ring corridor
   const train = new THREE.Group();
   const loco = new THREE.Mesh(new THREE.BoxGeometry(10, 6.2, 7.6), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 })); loco.position.set(7, 3.3, 0); loco.castShadow = true;
   const wagon1 = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.4, 7.2), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 })); wagon1.position.set(-3.5, 3.0, 0); wagon1.castShadow = true;
   const wagon2 = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.4, 7.2), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5 })); wagon2.position.set(-13, 3.0, 0); wagon2.castShadow = true;
-  train.add(loco, wagon1, wagon2); train.position.set(40, getTerrainHeight(40, 120), 120); scene.add(train);
+  train.add(loco, wagon1, wagon2);
+  let trainAngle = 0;
+  train.position.set(256, 2.5, 0); scene.add(train);
 
+  // Plane near Erbil Airport
+  const airport = CITIES.find(c => c.name === 'فڕۆکەخانەی هەولێر') || CITIES[CITIES.length - 1];
   const plane = new THREE.Group();
   const pBody = new THREE.Mesh(new THREE.BoxGeometry(4.4, 3.6, 19), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }));
   const pWing = new THREE.Mesh(new THREE.BoxGeometry(27, 0.9, 6), new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.35 }));
   const pTail = new THREE.Mesh(new THREE.BoxGeometry(1.2, 6.2, 4.2), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })); pTail.position.set(0, 3.2, -8);
   const prop = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.45, 0.6), new THREE.MeshStandardMaterial({ color: 0x0f172a })); prop.position.set(0, 0, 10.2);
   plane.add(pBody, pWing, pTail, prop);
-  const px = startCity.x - 24, pz = startCity.z - 22;
-  plane.position.set(px, getTerrainHeight(px, pz) + 2.6, pz); scene.add(plane);
+  plane.position.set(airport.x - 20, getTerrainHeight(airport.x, airport.z) + 2.6, airport.z - 18); scene.add(plane);
 
+  // Player
   const player = new THREE.Group();
   const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
   const legL = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.5, 0.6), legMat); legL.position.set(-0.4, 0.75, 0);
@@ -456,6 +488,7 @@
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d })); head.position.y = 4.1;
   player.add(legL, legR, body, head); player.position.set(state.x, getTerrainHeight(state.x, state.z), state.z); scene.add(player);
 
+  // Car
   const car = new THREE.Group();
   const carPaintMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.35 });
   const cBody = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.3, 6.2), carPaintMat); cBody.position.y = 1.2; cBody.castShadow = true;
@@ -477,9 +510,10 @@
   }
   applyActiveCarVisual();
 
+  // Lions near outer hills
   const lions = [];
   for (let i = 0; i < 4; i++) {
-    const cx = 135 + i * 16, cz = 45 + (i % 2) * 20, grp = new THREE.Group();
+    const ang = (i * 90 + 15) * Math.PI / 180, cx = Math.cos(ang) * 285, cz = Math.sin(ang) * 285, grp = new THREE.Group();
     const lBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.9, 4.6), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 })); lBody.position.y = 1.6; lBody.castShadow = true;
     const lMane = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.2, 1.8), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 })); lMane.position.set(0, 2.1, 2.1);
     const lHead = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.4), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 })); lHead.position.set(0, 2.1, 3.0);
@@ -488,6 +522,7 @@
     lions.push({ mesh: grp, cx, cz, phase: i * 1.7, alive: true, respawnAt: 0 });
   }
 
+  // Rain
   const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(450 * 3);
   for (let i = 0; i < 450; i++) { rainPos[i*3] = (Math.random()-0.5)*220; rainPos[i*3+1] = Math.random()*70; rainPos[i*3+2] = (Math.random()-0.5)*220; }
   rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
@@ -501,17 +536,14 @@
   }
   applyEnv();
 
+  // Garage
   function renderGarage() {
     const rep = document.getElementById('garageRepairRow');
-    rep.innerHTML = `
-      <div><b>تەندروستی ئۆتۆمبێل: ${Math.round(state.carHp)}%</b><div class="sub">چاککردنەوەی تەواو بە 400 پارە</div></div>
-      <button class="btn btn-green" id="repairCarBtn" ${state.carHp >= 99 ? 'disabled' : ''}>چاککردنەوە</button>
-    `;
+    rep.innerHTML = `<div><b>تەندروستی ئۆتۆمبێل: ${Math.round(state.carHp)}%</b><div class="sub">چاککردنەوەی تەواو بە 400 پارە</div></div><button class="btn btn-green" id="repairCarBtn" ${state.carHp >= 99 ? 'disabled' : ''}>چاککردنەوە</button>`;
     document.getElementById('repairCarBtn').onclick = () => {
       if (state.money < 400) return toast('❌ 400 پارەت دەوێت');
       state.money -= 400; state.carHp = 100; updateHUD(); renderGarage(); saveGame(false); toast('🛠️ ئۆتۆمبێل چاککرایەوە');
     };
-
     const box = document.getElementById('garageList'); box.innerHTML = '';
     CARS.forEach(c => {
       const owned = state.ownedCars.includes(c.id), active = state.activeCarId === c.id, r = document.createElement('div'); r.className = 'row';
@@ -533,10 +565,11 @@
   }
   document.getElementById('garageBtn').onclick = () => { renderGarage(); document.getElementById('garageModal').classList.add('open'); };
 
+  // Market
   function renderMarket() {
     const pos = state.inCar ? car.position : player.position, { city } = nearestCity(pos.x, pos.z);
     const { goldPrice, meatPrice } = getMarketPrices(city);
-    document.getElementById('marketCityInfo').innerHTML = `<span>شاری ئێستا: <b>${city.name}</b></span><span>ئیندێکس: <b>${state.marketFactor.toFixed(2)}x</b></span>`;
+    document.getElementById('marketCityInfo').innerHTML = `<span>ناوچەی ئێستا: <b>${city.name}</b></span><span>ئیندێکس: <b>${state.marketFactor.toFixed(2)}x</b></span>`;
     document.getElementById('goldPriceLbl').textContent = goldPrice; document.getElementById('meatPriceLbl').textContent = meatPrice;
     const diff = goldPrice - (state.prevGoldPrice || 10000);
     document.getElementById('goldTrendLbl').textContent = diff > 0 ? `📈 بەرزبووەوە (+${diff})` : (diff < 0 ? `📉 دابەزی (${diff})` : '➖ جێگیر');
@@ -557,13 +590,13 @@
   document.getElementById('taxiBtn').onclick = () => {
     const box = document.getElementById('taxiList'); box.innerHTML = '';
     CITIES.forEach(c => {
-      const fare = c.fare || 150, r = document.createElement('div'); r.className = 'row';
+      const fare = c.fare || 120, r = document.createElement('div'); r.className = 'row';
       r.innerHTML = `<span>📍 ${c.name} (${fare} 💰)</span><button class="btn btn-green">بڕۆ</button>`;
       r.querySelector('button').onclick = () => {
         if (state.money < fare) return toast('❌ پارەت بەس نییە');
         state.money -= fare; state.inCar = false; state.inTrain = false; state.inPlane = false; player.visible = true;
-        const tx = c.x, tz = c.z + 12;
-        player.position.set(tx, getTerrainHeight(tx, tz), tz); car.position.set(c.x + 8, getTerrainHeight(c.x + 8, c.z + 6), c.z + 6);
+        const tx = c.x, tz = c.z + 14;
+        player.position.set(tx, getTerrainHeight(tx, tz), tz); car.position.set(c.x + 10, getTerrainHeight(c.x + 10, c.z + 8), c.z + 8);
         closeModals(); updateHUD(); saveGame(false); toast(`🚕 گەیشتیتە ${c.name}`);
       };
       box.appendChild(r);
@@ -577,10 +610,10 @@
       document.getElementById('cancelQuestBtn').onclick = () => { state.quest = null; updateHUD(); saveGame(false); closeModals(); toast('🗑 ئەرک هەڵوەشایەوە'); };
     } else status.innerHTML = '<span>هیچ ئەرکێکی چالاک نییە. یەکێک هەڵبژێرە:</span>';
     [
-      { cargo: 'خورما و بەرهەمی خۆماڵی', from: 'هەولێر', to: 'سلێمانی', reward: 1400, goldReward: 0 },
-      { cargo: 'ترێ و هەناری شاخ', from: 'دهۆک', to: 'کەرکووک', reward: 1600, goldReward: 0 },
-      { cargo: 'کەلوپەلی بازرگانی', from: 'ئامەد', to: 'ورمێ', reward: 2200, goldReward: 1 },
-      { cargo: 'بەرهەمی پیشەسازی', from: 'سنە', to: 'کرماشان', reward: 1800, goldReward: 0 }
+      { cargo: 'بەرهەمی قەیسەری', from: 'بازاڕی قەیسەری', to: 'عەنکاوە', reward: 1200, goldReward: 0 },
+      { cargo: 'خۆراک و کەلوپەل', from: 'قەڵای هەولێر', to: 'بەحرکە', reward: 1500, goldReward: 0 },
+      { cargo: 'کەلوپەلی گەشتیاری', from: 'ئیسکان', to: 'پیرمام ڕۆد', reward: 1900, goldReward: 1 },
+      { cargo: 'پێداویستیی گەشت', from: 'کۆیە ڕۆد', to: 'فڕۆکەخانەی هەولێر', reward: 2100, goldReward: 0 }
     ].forEach(q => {
       const r = document.createElement('div'); r.className = 'row';
       r.innerHTML = `<span>${q.cargo} (${q.from} → ${q.to})<br><small>+${q.reward} 💰 ${q.goldReward ? `+${q.goldReward} 🪙` : ''}</small></span><button class="btn">وەرگرتن</button>`;
@@ -594,7 +627,8 @@
   document.getElementById('healBtn').onclick = () => { if (state.money < 300) return toast('❌ 300 پارەت دەوێت'); state.money -= 300; state.hp = Math.min(100, state.hp + 40); updateHUD(); saveGame(false); toast('❤️ HP چاککرایەوە'); };
   document.getElementById('spinBtn').onclick = () => { if (state.money < 500) return toast('❌ 500 پارەت دەوێت'); if (Math.random() < 0.5) { state.money += 500; toast('🎉 بردتەوە! +500'); } else { state.money -= 500; toast('😔 دۆڕایت -500'); } updateHUD(); saveGame(false); };
 
-  let camYaw = 0, camDist = 68, joy = { x: 0, y: 0 }, joyId = null;
+  // Controls
+  let camYaw = 0, camDist = 74, joy = { x: 0, y: 0 }, joyId = null;
   const joyZone = document.getElementById('joyZone'), joyStick = document.getElementById('joyStick');
   joyZone.addEventListener('touchstart', e => { joyId = e.changedTouches[0].identifier; }, { passive: true });
   joyZone.addEventListener('touchmove', e => {
@@ -613,8 +647,8 @@
   canvas.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === camId) { camYaw -= (t.clientX - lx) * 0.008; lx = t.clientX; ly = t.clientY; } }, { passive: true });
   canvas.addEventListener('touchend', () => { camId = null; });
 
-  document.getElementById('zoomInBtn').onclick = () => camDist = Math.max(22, camDist - 10);
-  document.getElementById('zoomOutBtn').onclick = () => camDist = Math.min(260, camDist + 14);
+  document.getElementById('zoomInBtn').onclick = () => camDist = Math.max(24, camDist - 12);
+  document.getElementById('zoomOutBtn').onclick = () => camDist = Math.min(280, camDist + 16);
   document.getElementById('saveBtn').onclick = () => saveGame(true);
   document.getElementById('timeBtn').onclick = () => { state.night = !state.night; applyEnv(); saveGame(false); };
   document.getElementById('rainBtn').onclick = () => { state.rain = !state.rain; applyEnv(); saveGame(false); };
@@ -628,7 +662,6 @@
     if (!state.inCar || state.nitro < 15) return toast('❌ نیتڕۆ بەس نییە');
     nitroActive = true; toast('🚀 نیتڕۆ چالاک کرا!');
   };
-
   document.getElementById('carBtn').onclick = () => {
     if (!state.inCar) { state.inCar = true; state.inTrain = false; state.inPlane = false; player.visible = false; toast(`🚗 سوار ${getActiveCarSpec().name} بوویت`); }
     else { state.inCar = false; nitroActive = false; nitroFlame.visible = false; player.visible = true; const ex = car.position.x + 5.5, ez = car.position.z; player.position.set(ex, getTerrainHeight(ex, ez), ez); toast('🚶 دابەزیت'); }
@@ -636,7 +669,7 @@
   };
   document.getElementById('trainBtn').onclick = () => {
     if (!state.inTrain) { state.inTrain = true; state.inCar = false; state.inPlane = false; nitroActive = false; player.visible = false; toast('🚆 سوار شەمەندەفەر بوویت'); }
-    else { state.inTrain = false; player.visible = true; const ex = train.position.x, ez = train.position.z - 12; player.position.set(ex, getTerrainHeight(ex, ez), ez); toast('🚶 لە شەمەندەفەر دابەزیت'); }
+    else { state.inTrain = false; player.visible = true; const ex = train.position.x, ez = train.position.z - 12; player.position.set(ex, getTerrainHeight(ex, ez), ez); toast('🚶 دابەزیت'); }
   };
   document.getElementById('planeBtn').onclick = () => {
     if (!state.inPlane) { state.inPlane = true; state.inCar = false; state.inTrain = false; nitroActive = false; player.visible = false; toast('✈️ فڕۆکە هەستا'); }
@@ -655,16 +688,15 @@
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
 
     prop.rotation.z += 28 * dt;
-    train.position.x += 28 * dt; if (train.position.x > 180) train.position.x = -120;
-    train.position.y = getTerrainHeight(train.position.x, train.position.z);
+    trainAngle += 0.16 * dt;
+    train.position.set(Math.cos(trainAngle) * 256, 2.5, Math.sin(trainAngle) * 256);
+    train.rotation.y = -trainAngle;
 
     if (nitroActive && state.inCar) {
-      state.nitro = Math.max(0, state.nitro - 36 * dt);
-      nitroFlame.visible = true;
+      state.nitro = Math.max(0, state.nitro - 36 * dt); nitroFlame.visible = true;
       if (state.nitro <= 0) nitroActive = false;
     } else {
-      nitroActive = false; nitroFlame.visible = false;
-      state.nitro = Math.min(100, state.nitro + 8 * dt);
+      nitroActive = false; nitroFlame.visible = false; state.nitro = Math.min(100, state.nitro + 8 * dt);
     }
 
     for (const l of lions) {
@@ -691,16 +723,16 @@
       const ang = Math.atan2(joy.x, joy.y) + camYaw;
       const hpPenalty = state.carHp < 35 ? 0.72 : 1.0;
       const carSpd = getActiveCarSpec().speed * hpPenalty * (nitroActive ? 1.55 : 1.0);
-      const spd = state.inPlane ? 120 : (state.inCar ? carSpd : 34);
+      const spd = state.inPlane ? 130 : (state.inCar ? carSpd : 36);
       const nx = focus.position.x + Math.sin(ang) * spd * dt, nz = focus.position.z + Math.cos(ang) * spd * dt;
-      if (state.inPlane || pointInPolygon(nx, nz, KURDISTAN_POLY)) { focus.position.x = nx; focus.position.z = nz; }
+      if (state.inPlane || insideErbil(nx, nz)) { focus.position.x = nx; focus.position.z = nz; }
       else if (t - borderWarnAt > 2500) {
         borderWarnAt = t;
         if (state.inCar) state.carHp = Math.max(15, state.carHp - 6);
-        toast('🚩 سنووری کوردستان — بە فڕۆکە دەتوانیت بپەڕیتەوە');
+        toast('🚩 سنووری شاری هەولێر — بە فڕۆکە دەتوانیت بپەڕیتەوە');
       }
       focus.rotation.y = ang;
-      if (state.inPlane) plane.position.y = Math.min(115, plane.position.y + 18 * dt);
+      if (state.inPlane) plane.position.y = Math.min(120, plane.position.y + 18 * dt);
       else focus.position.y = getTerrainHeight(focus.position.x, focus.position.z);
       if (state.inCar) {
         if (nitroActive) state.carHp = Math.max(20, state.carHp - 2.2 * dt);
@@ -723,13 +755,22 @@
     const nearLion = lions.some(l => l.alive && Math.hypot(player.position.x - l.mesh.position.x, player.position.z - l.mesh.position.z) < 30);
     document.getElementById('huntBtn').style.display = (!state.inCar && !state.inTrain && !state.inPlane && nearLion) ? 'block' : 'none';
 
+    // Erbil Minimap with ring roads & radials
     const mm = document.getElementById('minimap'), ctx = mm.getContext('2d');
-    ctx.clearRect(0, 0, 92, 92); ctx.save(); ctx.translate(46, 46); const sc = 36 / MAP_SCALE;
-    ctx.beginPath(); KURDISTAN_POLY.forEach(([nx, nz], i) => { const px = nx * MAP_SCALE * sc, py = nz * MAP_SCALE * sc; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
-    ctx.closePath(); ctx.fillStyle = 'rgba(34,197,94,0.35)'; ctx.fill(); ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.5; ctx.stroke();
-    CITIES.forEach(c => { ctx.fillStyle = '#fde047'; ctx.fillRect(c.x*sc - 1.5, c.z*sc - 1.5, 3, 3); });
+    ctx.clearRect(0, 0, 108, 108); ctx.save(); ctx.translate(54, 54); const sc = 46 / MAP_RADIUS;
+    ctx.strokeStyle = 'rgba(250,204,21,0.55)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, MAP_RADIUS * sc, 0, Math.PI * 2); ctx.stroke();
+    RING_ROADS.forEach(rr => {
+      ctx.strokeStyle = 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, rr.r * sc, 0, Math.PI * 2); ctx.stroke();
+    });
+    RADIAL_STREETS.forEach(st => {
+      const a = st.deg * Math.PI / 180;
+      ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a)*MAP_RADIUS*sc, Math.sin(a)*MAP_RADIUS*sc); ctx.stroke();
+    });
+    CITIES.forEach(c => { ctx.fillStyle = c.isCitadel ? '#facc15' : '#fde047'; ctx.fillRect(c.x*sc - 1.5, c.z*sc - 1.5, 3, 3); });
     if (state.quest) { const dest = CITIES.find(c => c.name === state.quest.to); if (dest) { ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.strokeRect(dest.x*sc - 4, dest.z*sc - 4, 8, 8); } }
-    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(focus.position.x*sc, focus.position.z*sc, 3, 0, Math.PI*2); ctx.fill(); ctx.restore();
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(focus.position.x*sc, focus.position.z*sc, 3.2, 0, Math.PI*2); ctx.fill(); ctx.restore();
 
     renderer.render(scene, camera);
   }
