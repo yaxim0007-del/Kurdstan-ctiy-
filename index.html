@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>هەولێر 3D — شاری ڕێکخراو، تاوەرەکان، مەتاری گەورە و ئەربیل زۆن</title>
+<title>هەولێر 3D — گەڕەکەکان، پارک، نافوورە، مۆڵ، مەعرەز، بازاڕ و هۆتێل</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -18,7 +18,7 @@
     display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
     pointer-events: none;
   }
-  .hud-col { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; max-width: 62vw; }
+  .hud-col { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; max-width: 64vw; }
   .hud-col.end { align-items: flex-end; max-width: 36vw; min-width: 124px; }
   .hud-pill {
     pointer-events: auto;
@@ -40,13 +40,6 @@
     width: 124px; height: 124px; border-radius: 14px;
     background: rgba(15, 23, 42, 0.92); border: 1.5px solid rgba(250, 204, 21, 0.7);
     pointer-events: auto;
-  }
-
-  #errBox {
-    position: fixed; left: 10px; right: 10px; bottom: 150px; z-index: 50;
-    display: none; background: rgba(127, 29, 29, 0.95); color: #fecaca;
-    border: 1px solid #f87171; border-radius: 12px; padding: 10px 12px; font-size: 12px;
-    direction: ltr; text-align: left; white-space: pre-wrap;
   }
 
   #joyZone {
@@ -79,12 +72,12 @@
   }
   .modal.open { display: flex; }
   .modal-card {
-    width: 100%; max-width: 560px; max-height: 84vh; overflow: auto;
+    width: 100%; max-width: 500px; max-height: 84vh; overflow: auto;
     background: #0f172a; border: 1.5px solid rgba(250, 204, 21, 0.5);
     border-radius: 18px; padding: 14px;
   }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-  .modal-head h3 { margin: 0; color: #fde047; font-size: 15px; }
+  .modal-head h3 { margin: 0; color: #fde047; font-size: 16px; }
   .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .stat-box { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 9px 10px; font-size: 12px; }
   .stat-box b { display: block; color: #fde047; font-size: 14px; margin-top: 3px; }
@@ -108,14 +101,13 @@
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
-<div id="errBox"></div>
 
 <div id="hud">
   <div class="hud-col">
     <div class="hud-pill">
       <span id="areaBadge">🏰 قەڵای هەولێر</span>
       <span>🚶 کارەکتەر</span>
-      <button class="btn" id="placesBtn">🏘️ گەڕەک و پرۆژەکان</button>
+      <button class="btn" id="placesBtn">🏘️ گەڕەک و شوێنەکان</button>
       <button class="btn" id="statusBtn">📊 دۆخ</button>
     </div>
   </div>
@@ -151,10 +143,10 @@
 <div class="modal" id="placesModal">
   <div class="modal-card">
     <div class="modal-head">
-      <h3>🗺️ گەڕەک، تاوەر، پرۆژە، یانە، بار، قومارخانە، مەتار و ئەربیل زۆن</h3>
+      <h3>🗺️ گەڕەک، پارک، نافوورە، مۆڵ، مەعرەز، بازاڕ و هۆتێل</h3>
       <button class="btn btn-sec" onclick="closeModals()">✕</button>
     </div>
-    <input id="placeSearch" type="text" placeholder="گەڕان: زانیاری تاوەر، ئیسکان، نیو ئیسکان، ئیمپایەر، مەتار، ئەربیل زۆن..." />
+    <input id="placeSearch" type="text" placeholder="گەڕان بە ناوی گەڕەک، مۆڵ، پارک، هۆتێل، بازاڕ..." />
     <div class="cat-tabs" id="catTabs"></div>
     <div class="place-list" id="placeList"></div>
   </div>
@@ -163,98 +155,109 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
-  const errBox = document.getElementById('errBox');
-  function showError(msg) {
-    errBox.style.display = 'block';
-    errBox.textContent = String(msg);
-  }
-  addEventListener('error', e => showError(e.message || e.error || String(e)));
-  addEventListener('unhandledrejection', e => showError(e.reason || String(e)));
-  if (!window.THREE) { showError('Three.js failed to load.'); return; }
-
-  const MAP_RADIUS = 33500;
-  const CITADEL_BASE_R = 3280;
-  const CITADEL_TOP_R = 2420;
-  const CITADEL_HEIGHT = 960;
-
-  // Extra-large international airport outside 150m ring road
-  const AIRPORT_DEG = 120;
-  const AIRPORT_R = 24800;
-  const AIRPORT_LEN = 14800;
-  const AIRPORT_W = 7600;
+  const MAP_RADIUS = 19500;
+  const CITADEL_BASE_R = 3180;
+  const CITADEL_TOP_R = 2320;
+  const CITADEL_HEIGHT = 640;
 
   const RING_ROADS = [
-    { name: 'شەقامی ٣٠ مەتری', r: 3580, w: 300, lanes: 2, col: 0x2d3643, miniCol: '#f59e0b', signDeg: 18, lit: true, traffic: 46 },
-    { name: 'شەقامی ٦٠ مەتری', r: 6450, w: 360, lanes: 4, col: 0x262f3b, miniCol: '#e2e8f0', signDeg: 52, lit: true, traffic: 62 },
-    { name: 'شەقامی ١٠٠ مەتری', r: 9950, w: 520, lanes: 6, col: 0x1c2430, miniCol: '#38bdf8', signDeg: 92, lit: true, traffic: 84 },
-    { name: 'شەقامی ١٢٠ مەتری', r: 13650, w: 700, lanes: 6, col: 0x1d3557, miniCol: '#60a5fa', signDeg: 138, lit: true, traffic: 86 },
-    { name: 'شەقامی ١٥٠ مەتری', r: 17200, w: 920, lanes: 8, col: 0x3b3522, miniCol: '#facc15', signDeg: -50, lit: true, traffic: 80 }
+    { name: 'شەقامی ٣٠ مەتری', r: 3560, w: 280, lanes: 2, col: 0x2d3643, miniCol: '#f59e0b', signDeg: 18, lit: true, traffic: 24 },
+    { name: 'شەقامی ٦٠ مەتری', r: 6400, w: 320, lanes: 2, col: 0x262f3b, miniCol: '#e2e8f0', signDeg: 52, lit: true, traffic: 30 },
+    { name: 'شەقامی ١٠٠ مەتری', r: 9900, w: 480, lanes: 4, col: 0x1c2430, miniCol: '#38bdf8', signDeg: 92, lit: true, traffic: 38 },
+    { name: 'شەقامی ١٢٠ مەتری', r: 13600, w: 660, lanes: 6, col: 0x1d3557, miniCol: '#60a5fa', signDeg: 138, lit: true, traffic: 36 },
+    { name: 'شەقامی ١٥٠ مەتری', r: 17100, w: 860, lanes: 8, col: 0x3b3522, miniCol: '#facc15', signDeg: -50, lit: true, traffic: 32 },
+    { name: 'پشتێنەی دەرەکیی هەولێر', r: 18950, w: 240, lanes: 2, col: 0x475569, miniCol: '#94a3b8', signDeg: -115, lit: true, traffic: 16 }
   ];
 
   const RADIAL_ROADS = [
-    { name: 'ڕێگای کۆیە', deg: -32, w: 200 }, { name: 'ڕێگای شەقڵاوە', deg: -72, w: 205 },
-    { name: 'ڕێگای پیرمام', deg: -108, w: 190 }, { name: 'ڕێگای بەحرکە', deg: -145, w: 190 },
-    { name: 'ڕێگای عەنکاوە', deg: -178, w: 195 }, { name: 'ڕێگای مووسڵ', deg: 152, w: 205 },
-    { name: 'ڕێگای فڕۆکەخانە', deg: 120, w: 220 }, { name: 'ڕێگای کەرکووک', deg: 68, w: 210 },
-    { name: 'ڕێگای مەخموور', deg: 32, w: 200 }, { name: 'ڕێگای ڕووناکی', deg: 4, w: 185 },
-    { name: 'شەقامی زانکۆ', deg: -14, w: 170 }, { name: 'ڕێگای دەوروبەری باکوور', deg: -90, w: 165 },
-    { name: 'ڕێگای دەوروبەری باشوور', deg: 94, w: 170 }, { name: 'ڕێگای پیشەسازی', deg: 50, w: 165 }
+    { name: 'ڕێگای کۆیە', deg: -32, w: 190 }, { name: 'ڕێگای شەقڵاوە', deg: -72, w: 195 },
+    { name: 'ڕێگای پیرمام', deg: -108, w: 180 }, { name: 'ڕێگای بەحرکە', deg: -145, w: 180 },
+    { name: 'ڕێگای عەنکاوە', deg: -178, w: 185 }, { name: 'ڕێگای مووسڵ', deg: 152, w: 195 },
+    { name: 'ڕێگای فڕۆکەخانە', deg: 120, w: 205 }, { name: 'ڕێگای کەرکووک', deg: 68, w: 200 },
+    { name: 'ڕێگای مەخموور', deg: 32, w: 190 }, { name: 'ڕێگای ڕووناکی', deg: 4, w: 175 },
+    { name: 'شەقامی زانکۆ', deg: -14, w: 155 }, { name: 'ڕێگای دەوروبەری باکوور', deg: -90, w: 150 },
+    { name: 'ڕێگای دەوروبەری باشوور', deg: 94, w: 155 }, { name: 'ڕێگای پیشەسازی', deg: 50, w: 150 }
   ];
 
   const DISTRICTS = [
-    { name: 'تەیراوە', deg: 172, r: 4980, showSign: true }, { name: 'ئیسکان', deg: 156, r: 4980, showSign: true },
-    { name: 'بەختیاری', deg: 134, r: 4980, showSign: true }, { name: 'سێتاقان', deg: 104, r: 4980, showSign: false },
-    { name: 'خانەقا', deg: 82, r: 4980, showSign: false }, { name: 'عەرەبان', deg: 58, r: 4980, showSign: false },
-    { name: 'تەعجیل', deg: 34, r: 4980, showSign: false }, { name: 'ڕووناکی', deg: 12, r: 4980, showSign: true },
-    { name: 'باداوە', deg: -162, r: 4980, showSign: false }, { name: 'کوران', deg: -142, r: 4980, showSign: false },
-    { name: 'وەزیران', deg: -118, r: 4980, showSign: true }, { name: 'منارە', deg: -88, r: 4980, showSign: true },
-    { name: 'سەروەران', deg: -62, r: 4980, showSign: false }, { name: 'عەدالە', deg: -40, r: 4980, showSign: false },
-    { name: 'پێشەوا', deg: -20, r: 4980, showSign: false }, { name: 'عەنکاوە', deg: -176, r: 8180, showSign: true },
-    { name: 'نازناز', deg: -158, r: 8180, showSign: true }, { name: 'ئیبراهیم ئەحمەد', deg: -138, r: 8180, showSign: false },
-    { name: 'عەنکاوەی نوێ', deg: -168, r: 11780, showSign: false }, { name: 'بەحرکە', deg: -144, r: 15400, showSign: true },
-    { name: 'پیرزین', deg: -112, r: 15400, showSign: true }, { name: 'ژیان', deg: -96, r: 8180, showSign: true },
-    { name: 'شەهیدان', deg: -92, r: 11780, showSign: false }, { name: 'نەورۆز', deg: -124, r: 11780, showSign: false },
-    { name: 'ڕاپەڕین', deg: -52, r: 8180, showSign: true }, { name: 'گەلاوێژ', deg: -58, r: 11780, showSign: false },
-    { name: 'کانی', deg: -24, r: 11780, showSign: true }, { name: 'شاوێس', deg: -28, r: 15400, showSign: true },
-    { name: 'زانکۆ', deg: -8, r: 8180, showSign: false }, { name: 'ڕۆشنبیری', deg: 8, r: 11780, showSign: true },
-    { name: 'مامزاوە', deg: 34, r: 11780, showSign: true }, { name: 'کەسنەزان', deg: 26, r: 15400, showSign: true },
-    { name: 'شۆڕش', deg: 56, r: 8180, showSign: true }, { name: 'کوردستان', deg: 76, r: 8180, showSign: true },
-    { name: 'گۆگجەلی', deg: 54, r: 15400, showSign: false }, { name: 'قوشتەپە', deg: 84, r: 15400, showSign: true },
-    { name: 'دارەتوو', deg: 114, r: 11780, showSign: true }, { name: 'هەولێری نوێ', deg: 158, r: 15400, showSign: true }
+    { name: 'تەیراوە', deg: 172, r: 4950, showSign: true }, { name: 'ئیسکان', deg: 156, r: 4950, showSign: true },
+    { name: 'بەختیاری', deg: 134, r: 4950, showSign: true }, { name: 'سێتاقان', deg: 104, r: 4950, showSign: false },
+    { name: 'خانەقا', deg: 82, r: 4950, showSign: false }, { name: 'عەرەبان', deg: 58, r: 4950, showSign: false },
+    { name: 'تەعجیل', deg: 34, r: 4950, showSign: false }, { name: 'ڕووناکی', deg: 12, r: 4950, showSign: true },
+    { name: 'باداوە', deg: -162, r: 4950, showSign: false }, { name: 'کوران', deg: -142, r: 4950, showSign: false },
+    { name: 'وەزیران', deg: -118, r: 4950, showSign: true }, { name: 'منارە', deg: -88, r: 4950, showSign: true },
+    { name: 'سەروەران', deg: -62, r: 4950, showSign: false }, { name: 'عەدالە', deg: -40, r: 4950, showSign: false },
+    { name: 'پێشەوا', deg: -20, r: 4950, showSign: false }, { name: 'شێخ ئەحمەد', deg: 120, r: 4950, showSign: false },
+    { name: 'مەلاوەندی', deg: 145, r: 4950, showSign: false }, { name: 'کۆماری', deg: 68, r: 4950, showSign: false },
+    { name: 'عەنکاوە', deg: -176, r: 8150, showSign: true }, { name: 'نازناز', deg: -158, r: 8150, showSign: true },
+    { name: 'ئیبراهیم ئەحمەد', deg: -138, r: 8150, showSign: false }, { name: 'عەنکاوەی نوێ', deg: -168, r: 11750, showSign: false },
+    { name: 'بەحرکە', deg: -144, r: 15350, showSign: true }, { name: 'پیرزین', deg: -112, r: 15350, showSign: true },
+    { name: 'ژیان', deg: -96, r: 8150, showSign: true }, { name: 'شەهیدان', deg: -92, r: 11750, showSign: false },
+    { name: 'نەورۆز', deg: -124, r: 11750, showSign: false }, { name: 'ژیان نوێ', deg: -104, r: 8150, showSign: false },
+    { name: 'سەرکارێز', deg: -78, r: 8150, showSign: false }, { name: 'ڕاپەڕین', deg: -52, r: 8150, showSign: true },
+    { name: 'ئازادی', deg: -64, r: 8150, showSign: false }, { name: 'گەلاوێژ', deg: -58, r: 11750, showSign: false },
+    { name: 'کانی', deg: -24, r: 11750, showSign: true }, { name: 'شاوێس', deg: -28, r: 15350, showSign: true },
+    { name: 'بێرکۆت', deg: -36, r: 11750, showSign: false }, { name: 'زانکۆ', deg: -8, r: 8150, showSign: false },
+    { name: 'هەڤاڵان', deg: 14, r: 8150, showSign: false }, { name: 'ڕۆشنبیری', deg: 8, r: 11750, showSign: true },
+    { name: 'مامزاوە', deg: 34, r: 11750, showSign: true }, { name: 'کەسنەزان', deg: 26, r: 15350, showSign: true },
+    { name: 'شۆڕش', deg: 56, r: 8150, showSign: true }, { name: 'کوردستان', deg: 76, r: 8150, showSign: true },
+    { name: 'کارێزان', deg: 68, r: 11750, showSign: false }, { name: 'گۆگجەلی', deg: 54, r: 15350, showSign: false },
+    { name: 'قوشتەپە', deg: 84, r: 15350, showSign: true }, { name: 'کوردستان نوێ', deg: 86, r: 8150, showSign: false },
+    { name: 'ماردین', deg: 104, r: 8150, showSign: false }, { name: 'دارەتوو', deg: 114, r: 11750, showSign: true },
+    { name: 'شادی', deg: 128, r: 15350, showSign: false }, { name: 'فەرمانبەران', deg: 138, r: 11750, showSign: false },
+    { name: 'سەربەستی', deg: 148, r: 8150, showSign: false }, { name: 'بەهاری نوێ', deg: 162, r: 11750, showSign: false },
+    { name: 'هەولێری نوێ', deg: 158, r: 15350, showSign: true }, { name: 'بنەسڵاوە', deg: -172, r: 18350, showSign: false },
+    { name: 'تۆپزاوا', deg: 174, r: 11750, showSign: false }, { name: 'بەستۆرە', deg: -128, r: 18350, showSign: false }
   ];
 
   const LANDMARKS = [
-    // Towers & Major Housing Projects
-    { name: 'زانیاری تاوەر (٥٠ نهۆم)', cat: 'tower', icon: '🏙️', deg: -10, r: 8200, w: 540, d: 540, h: 2450, color: '#38bdf8' },
-    { name: 'ئیسکان تاوەر', cat: 'tower', icon: '🏢', deg: 156, r: 5300, w: 460, d: 460, h: 1620, color: '#f59e0b' },
-    { name: 'پرۆژەی نیو ئیسکان', cat: 'project', icon: '🏘️', deg: 146, r: 11800, w: 1700, d: 1280, h: 680, color: '#fbbf24' },
-    { name: 'ئیمپایەر وۆرلد (تەوەر و پرۆژە)', cat: 'project', icon: '🏙️', deg: -166, r: 8200, w: 1650, d: 1250, h: 1680, color: '#eab308' },
-    { name: 'پرۆژەی گوندی ئینگلیزی', cat: 'project', icon: '🏡', deg: -152, r: 11800, w: 1450, d: 1100, h: 440, color: '#60a5fa' },
-    { name: 'پرۆژەی دارستان سیتی', cat: 'project', icon: '🌲', deg: -38, r: 15400, w: 1750, d: 1300, h: 520, color: '#34d399' },
-    { name: 'پرۆژەی ڕۆیا سیتی', cat: 'project', icon: '🏢', deg: 42, r: 15400, w: 1600, d: 1180, h: 860, color: '#a78bfa' },
-    { name: 'پرۆژەی لاڤان سیتی', cat: 'project', icon: '🏗️', deg: -116, r: 11800, w: 1500, d: 1100, h: 720, color: '#38bdf8' },
-    { name: 'پرۆژەی ماسی سیتی', cat: 'project', icon: '🏙️', deg: -84, r: 11800, w: 1500, d: 1100, h: 650, color: '#f97316' },
-    { name: 'پرۆژەی ئاڤێستا', cat: 'project', icon: '🏘️', deg: 18, r: 11800, w: 1450, d: 1080, h: 590, color: '#22c55e' },
+    // Parks (پارکەکان)
+    { name: 'پارکی شانەدەر', cat: 'park', icon: '🌳', deg: -102, r: 4950, w: 680, d: 540, color: '#22c55e' },
+    { name: 'پارکی سامی عەبدولڕەحمان', cat: 'park', icon: '🌲', deg: 164, r: 8150, w: 980, d: 760, color: '#16a34a' },
+    { name: 'پارکی منارە', cat: 'park', icon: '🌳', deg: -82, r: 6400, w: 560, d: 460, color: '#4ade80' },
+    { name: 'پارکی هەولێر', cat: 'park', icon: '🌿', deg: 22, r: 11750, w: 720, d: 560, color: '#22c55e' },
+    { name: 'پارکی گەلاوێژ', cat: 'park', icon: '🌲', deg: -48, r: 11750, w: 620, d: 480, color: '#15803d' },
 
-    // Nightclubs, Bars, Lounges & Casinos
-    { name: 'یانەی شەوانەی عەنکاوە', cat: 'club', icon: '🪩', deg: -182, r: 8200, w: 460, d: 340, h: 310, color: '#ec4899' },
-    { name: 'باری نۆڕس لۆنج', cat: 'club', icon: '🍸', deg: -172, r: 11800, w: 420, d: 320, h: 270, color: '#f43f5e' },
-    { name: 'نادیی ١٠٠ مەتری', cat: 'club', icon: '🎶', deg: -158, r: 11800, w: 460, d: 340, h: 320, color: '#d946ef' },
-    { name: 'یانەی ڕۆیاڵ ڤی ئای پی', cat: 'club', icon: '🥂', deg: -146, r: 8200, w: 400, d: 300, h: 260, color: '#06b6d4' },
-    { name: 'قومارخانەی ڕۆیاڵ هەولێر', cat: 'casino', icon: '🎰', deg: -136, r: 11800, w: 620, d: 480, h: 460, color: '#eab308' },
-    { name: 'قومارخانەی گراند عەنکاوە', cat: 'casino', icon: '♠️', deg: -188, r: 11800, w: 580, d: 440, h: 420, color: '#f59e0b' },
+    // Fountains (نافوورەکان)
+    { name: 'نافوورەی چوارچرا', cat: 'fountain', icon: '⛲', deg: 90, r: 3560, w: 220, d: 220, color: '#38bdf8' },
+    { name: 'نافوورەی ناوەندی قەڵا', cat: 'fountain', icon: '💧', deg: 0, r: 0, w: 240, d: 240, color: '#0ea5e9' },
+    { name: 'نافوورەی ١٠٠ مەتری', cat: 'fountain', icon: '⛲', deg: 96, r: 9900, w: 260, d: 260, color: '#38bdf8' },
+    { name: 'نافوورەی عەنکاوە', cat: 'fountain', icon: '💧', deg: -172, r: 8150, w: 230, d: 230, color: '#7dd3fc' },
 
-    // Giant projects outside 150m ring road
-    { name: 'مەتاری نێودەوڵەتیی هەولێر', cat: 'airport', icon: '✈️', deg: AIRPORT_DEG, r: AIRPORT_R, w: AIRPORT_LEN, d: AIRPORT_W, h: 520, color: '#38bdf8' },
-    { name: 'پارکی زۆر گەورەی دەرەوەی ١٥٠', cat: 'park', icon: '🌲', deg: -88, r: 23600, w: 5600, d: 3600, color: '#16a34a' },
-    { name: 'ئەربیل زۆن (باخچەی ئاژەڵان)', cat: 'zoo', icon: '🦁', deg: 18, r: 24200, w: 6200, d: 4000, h: 160, color: '#22c55e' },
-    { name: 'پاڵاوگەی نەوتی هەولێر', cat: 'industry', icon: '🛢️', deg: 68, r: 23800, w: 3800, d: 2400, h: 680, color: '#f97316' },
-    { name: 'کانگەی زێڕ و زیو', cat: 'industry', icon: '⛏️', deg: -144, r: 23800, w: 3400, d: 2200, h: 420, color: '#facc15' }
+    // Malls (مۆڵەکان)
+    { name: 'فامیلی مۆڵ', cat: 'mall', icon: '🏬', deg: 148, r: 8150, w: 560, d: 420, h: 175, color: '#f59e0b' },
+    { name: 'ماجدی مۆڵ', cat: 'mall', icon: '🏬', deg: 124, r: 8150, w: 520, d: 390, h: 165, color: '#fbbf24' },
+    { name: 'ئیمپایەر مۆڵ', cat: 'mall', icon: '🏢', deg: -164, r: 8150, w: 480, d: 380, h: 240, color: '#eab308' },
+    { name: 'ئەربیل مۆڵ', cat: 'mall', icon: '🏬', deg: -18, r: 8150, w: 460, d: 350, h: 155, color: '#f59e0b' },
+    { name: 'مێگا مۆڵ', cat: 'mall', icon: '🏬', deg: 44, r: 11750, w: 540, d: 410, h: 185, color: '#d97706' },
+
+    // Exhibitions / Expos (مەعرەزەکان)
+    { name: 'پێشانگای نێودەوڵەتیی هەولێر', cat: 'expo', icon: '🏛️', deg: -120, r: 11750, w: 740, d: 460, h: 130, color: '#a855f7' },
+    { name: 'مەعرەزی ئۆتۆمبێلی ١٠٠ مەتری', cat: 'expo', icon: '🚗', deg: 64, r: 9900, w: 600, d: 360, h: 105, color: '#c084fc' },
+    { name: 'پێشانگای پیشەسازی', cat: 'expo', icon: '🏭', deg: 48, r: 15350, w: 640, d: 420, h: 115, color: '#9333ea' },
+
+    // Bazaars / Markets (بازاڕەکان)
+    { name: 'بازاڕی قەیسەری', cat: 'bazaar', icon: '🛍️', deg: 15, r: 3200, w: 380, d: 300, h: 85, color: '#f97316' },
+    { name: 'بازاڕی شێخەڵا', cat: 'bazaar', icon: '🧺', deg: 112, r: 4950, w: 420, d: 310, h: 82, color: '#fb923c' },
+    { name: 'بازاڕی لۆنگە', cat: 'bazaar', icon: '🛍️', deg: -130, r: 4950, w: 390, d: 290, h: 78, color: '#ea580c' },
+    { name: 'بازاڕی کوردستان', cat: 'bazaar', icon: '🛒', deg: 72, r: 8150, w: 460, d: 320, h: 92, color: '#f97316' },
+
+    // Hotels (هۆتێلەکان)
+    { name: 'هۆتێل دیڤان', cat: 'hotel', icon: '🏨', deg: -150, r: 8150, w: 300, d: 270, h: 360, color: '#38bdf8' },
+    { name: 'هۆتێل ڕۆتانا', cat: 'hotel', icon: '🏨', deg: -168, r: 8150, w: 320, d: 280, h: 420, color: '#0284c7' },
+    { name: 'هۆتێل شیراتۆن', cat: 'hotel', icon: '🏨', deg: -116, r: 8150, w: 310, d: 260, h: 340, color: '#7dd3fc' },
+    { name: 'هۆتێل کاپیتۆڵ', cat: 'hotel', icon: '🏨', deg: 138, r: 8150, w: 290, d: 250, h: 310, color: '#0ea5e9' }
   ];
 
   const CAT_LABELS = {
-    all: 'هەموو', tower: 'تاوەر', project: 'پرۆژە', club: 'یانە و بار و نادی',
-    casino: 'قومارخانە', airport: 'مەتار', park: 'پارک', zoo: 'ئەربیل زۆن', industry: 'پاڵاوگە و کانگە'
+    all: 'هەموو',
+    district: 'گەڕەک',
+    park: 'پارک',
+    fountain: 'نافوورە',
+    mall: 'مۆڵ',
+    expo: 'مەعرەز',
+    bazaar: 'بازاڕ',
+    hotel: 'هۆتێل'
   };
 
   function drawRoundedRect(ctx, x, y, w, h, r) {
@@ -285,20 +288,23 @@
       ctx.strokeStyle = 'rgba(35, 22, 10, 0.32)'; ctx.lineWidth = 2;
       for (let y = 0; y < 256; y += 32) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+        const off = (y / 32) % 2 === 0 ? 0 : 32;
+        for (let x = off; x < 256; x += 64) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 32); ctx.stroke(); }
       }
     }
     const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(repeat, repeat);
     return tex;
   }
 
-  function makeKurdistanFlagTexture() {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 340;
+  function makeSkyHDRITexture(isNight) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 256;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#d9261c'; ctx.fillRect(0, 0, 512, 114);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 114, 512, 112);
-    ctx.fillStyle = '#278e43'; ctx.fillRect(0, 226, 512, 114);
-    ctx.fillStyle = '#f4b41a'; ctx.beginPath(); ctx.arc(256, 170, 58, 0, Math.PI * 2); ctx.fill();
-    return new THREE.CanvasTexture(c);
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    if (isNight) { grad.addColorStop(0, '#050914'); grad.addColorStop(0.55, '#111c36'); grad.addColorStop(1, '#293241'); }
+    else { grad.addColorStop(0, '#1d4ed8'); grad.addColorStop(0.5, '#7dd3fc'); grad.addColorStop(0.85, '#fde68a'); grad.addColorStop(1, '#cbd5e1'); }
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 512, 256);
+    const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping;
+    return tex;
   }
 
   function getGroundHeight(x, z) {
@@ -311,29 +317,24 @@
     return 0;
   }
 
-  // Strictly keep roads, medians, sidewalks, and airport footprint free of random blocks/buildings
-  function isClearOfRoadsAndZones(x, z, margin = 240) {
+  function isClearOfRoads(x, z, margin = 150) {
     const d = Math.hypot(x, z);
-    if (d < CITADEL_BASE_R + 260) return false;
-    for (const rr of RING_ROADS) {
-      if (Math.abs(d - rr.r) < rr.w * 0.5 + 140 + margin) return false;
-    }
+    if (d < CITADEL_BASE_R + 140) return false;
+    for (const rr of RING_ROADS) if (Math.abs(d - rr.r) < rr.w * 0.54 + margin) return false;
     const ang = ((Math.atan2(z, x) * 180 / Math.PI) + 360) % 360;
     for (const st of RADIAL_ROADS) {
       const sAng = (st.deg + 360) % 360;
       const diff = Math.min(Math.abs(ang - sAng), 360 - Math.abs(ang - sAng));
-      if ((diff * Math.PI / 180) * d < st.w * 0.5 + 110 + margin * 0.7) return false;
+      if ((diff * Math.PI / 180) * d < st.w * 0.54 + margin) return false;
     }
-    const aptA = AIRPORT_DEG * Math.PI / 180;
-    const ax = Math.cos(aptA) * AIRPORT_R, az = Math.sin(aptA) * AIRPORT_R;
-    if (Math.hypot(x - ax, z - az) < AIRPORT_LEN * 0.62) return false;
     return true;
   }
 
   function currentAreaName(x, z) {
     for (const lm of LANDMARKS) {
       const a = lm.deg * Math.PI / 180;
-      if (Math.hypot(x - Math.cos(a) * lm.r, z - Math.sin(a) * lm.r) < Math.max(lm.w, lm.d) * 0.62) return `${lm.icon} ${lm.name}`;
+      const lx = Math.cos(a) * lm.r, lz = Math.sin(a) * lm.r;
+      if (Math.hypot(x - lx, z - lz) < Math.max(lm.w, lm.d) * 0.72) return `${lm.icon} ${lm.name}`;
     }
     const d = Math.hypot(x, z);
     if (d <= CITADEL_BASE_R) return '🏰 قەڵای هەولێر';
@@ -349,255 +350,202 @@
     let bestRing = RING_ROADS[0], bestDiff = Infinity;
     for (const rr of RING_ROADS) { const diff = Math.abs(d - rr.r); if (diff < bestDiff) { bestDiff = diff; bestRing = rr; } }
     if (bestDiff < bestRing.w * 0.5 + 180) return `🛣️ ${bestRing.name} (${bestRing.lanes} ساید)`;
-    return '🏙️ شاری هەولێر';
+    return '🏙️ شەقام و کۆڵانەکانی هەولێر';
   }
 
   const canvas = document.getElementById('gameCanvas');
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  } catch (e) {
-    showError('WebGLRenderer failed: ' + (e.message || e));
-    return;
-  }
-  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); showError('WebGL context lost.'); });
-
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 10, 320000);
-  renderer.setSize(innerWidth, innerHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 10, 240000);
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.35));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
 
-  let night = false, sprint = false, showSigns = true;
-  const hemi = new THREE.HemisphereLight(0xdbeafe, 0x3b2f24, 0.95); scene.add(hemi);
-  const dir = new THREE.DirectionalLight(0xfff5e0, 1.7); dir.position.set(16000, 24000, 14000); scene.add(dir);
+  let pmrem = null;
+  try { pmrem = new THREE.PMREMGenerator(renderer); } catch (_) {}
+  let envRT = null, night = false, sprint = false, showSigns = true;
 
-  const asphaltTex = makePBRTexture('#2d333b', 30, false, 20);
-  const soilTex = makePBRTexture('#5c5549', 24, false, 24);
-  const brickTex = makePBRTexture('#c8a26a', 20, true, 4);
+  const hemi = new THREE.HemisphereLight(0xdbeafe, 0x3b2f24, 0.92); scene.add(hemi);
+  const dir = new THREE.DirectionalLight(0xfff5e0, 1.65);
+  dir.position.set(16000, 24000, 14000); dir.castShadow = true; dir.shadow.mapSize.set(1024, 1024);
+  const dCam = 25000; dir.shadow.camera.near = 2000; dir.shadow.camera.far = 75000;
+  dir.shadow.camera.left = -dCam; dir.shadow.camera.right = dCam; dir.shadow.camera.top = dCam; dir.shadow.camera.bottom = -dCam;
+  scene.add(dir);
 
-  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(340000, 340000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x3a4a36, roughness: 0.95 }));
-  outerGround.position.y = -4; scene.add(outerGround);
+  const asphaltTex = makePBRTexture('#2d333b', 34, false, 20);
+  const soilTex = makePBRTexture('#5c5549', 28, false, 24);
+  const brickTex = makePBRTexture('#c8a26a', 22, true, 4);
 
-  const cityDisc = new THREE.Mesh(new THREE.CircleGeometry(MAP_RADIUS, 128).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.92 }));
-  scene.add(cityDisc);
+  const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(240000, 240000), new THREE.MeshStandardMaterial({ color: 0x3a4a36, roughness: 0.95 }));
+  outerGround.rotation.x = -Math.PI / 2; outerGround.position.y = -4; scene.add(outerGround);
 
-  // Clean ring roads + sidewalks on both sides (no blocks, no fountains, no Qaysari bazaar)
+  const cityDisc = new THREE.Mesh(new THREE.CircleGeometry(MAP_RADIUS, 128).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.92, metalness: 0.04 }));
+  cityDisc.position.y = 0; cityDisc.receiveShadow = true; scene.add(cityDisc);
+
   const medianMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.85 });
-  const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
   for (const rr of RING_ROADS) {
-    const roadMesh = new THREE.Mesh(new THREE.RingGeometry(rr.r - rr.w * 0.5, rr.r + rr.w * 0.5, 160).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: rr.col, map: asphaltTex, roughness: 0.72 }));
-    roadMesh.position.y = 2.0; scene.add(roadMesh);
-
-    for (const side of [-1, 1]) {
-      const swR = rr.r + side * (rr.w * 0.5 + 62);
-      const sw = new THREE.Mesh(new THREE.RingGeometry(swR - 60, swR + 60, 160).rotateX(-Math.PI / 2), sidewalkMat);
-      sw.position.y = 10.5; scene.add(sw);
-    }
-
+    const geo = new THREE.RingGeometry(rr.r - rr.w * 0.5, rr.r + rr.w * 0.5, 160).rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: rr.col, map: asphaltTex, roughness: 0.72, metalness: 0.14 }));
+    mesh.position.y = 2.0; mesh.receiveShadow = true; scene.add(mesh);
     const medW = rr.lanes >= 6 ? 34 : 18;
     const medMesh = new THREE.Mesh(new THREE.RingGeometry(rr.r - medW * 0.5, rr.r + medW * 0.5, 160).rotateX(-Math.PI / 2), medianMat);
     medMesh.position.y = 4.2; scene.add(medMesh);
-  }
-
-  // Clean radial roads + sidewalks
-  const roadMat = new THREE.MeshStandardMaterial({ color: 0x222831, map: asphaltTex, roughness: 0.74 });
-  for (const st of RADIAL_ROADS) {
-    const rad = st.deg * Math.PI / 180, len = MAP_RADIUS - CITADEL_BASE_R * 0.85, midR = CITADEL_BASE_R * 0.85 + len * 0.5;
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(st.w, len).rotateX(-Math.PI / 2), roadMat);
-    road.position.set(Math.cos(rad) * midR, 2.8, Math.sin(rad) * midR); road.rotation.y = -(rad - Math.PI / 2); scene.add(road);
-    for (const side of [-1, 1]) {
-      const sw = new THREE.Mesh(new THREE.BoxGeometry(64, 14, len), sidewalkMat);
-      const off = side * (st.w * 0.5 + 36);
-      sw.position.set(Math.cos(rad) * midR - Math.sin(rad) * off, 7.5, Math.sin(rad) * midR + Math.cos(rad) * off);
-      sw.rotation.y = -(rad - Math.PI / 2); scene.add(sw);
+    const halfSide = rr.lanes * 0.5;
+    for (let l = 1; l < halfSide; l++) {
+      const offset = (l / halfSide) * (rr.w * 0.44);
+      for (const sign of [-1, 1]) {
+        const lineR = rr.r + sign * offset, pts = [];
+        for (let i = 0; i <= 160; i++) { const a = (i / 160) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * lineR, 5.2, Math.sin(a) * lineR)); }
+        scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xe2e8f0 })));
+      }
     }
   }
 
-  // Giant Erbil International Airport with buildings & houses inside
-  const airportAngle = AIRPORT_DEG * Math.PI / 180;
-  const airportGroup = new THREE.Group();
-  airportGroup.position.set(Math.cos(airportAngle) * AIRPORT_R, 0, Math.sin(airportAngle) * AIRPORT_R);
-  airportGroup.rotation.y = -airportAngle;
-
-  const apron = new THREE.Mesh(new THREE.BoxGeometry(AIRPORT_LEN, 16, AIRPORT_W), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 }));
-  apron.position.y = 8; airportGroup.add(apron);
-
-  const runway = new THREE.Mesh(new THREE.BoxGeometry(AIRPORT_LEN * 0.95, 22, 760), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 }));
-  runway.position.set(0, 12, -AIRPORT_W * 0.30); airportGroup.add(runway);
-
-  const terminal = new THREE.Mesh(new THREE.BoxGeometry(3800, 440, 1120), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.5, roughness: 0.28 }));
-  terminal.position.set(-1600, 220, AIRPORT_W * 0.16); airportGroup.add(terminal);
-
-  const aptBldgMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.62 });
-  const aptHouseMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.78 });
-  for (let i = 0; i < 10; i++) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(580, 240 + (i % 4) * 90, 420), aptBldgMat);
-    b.position.set(1600 + (i % 5) * 860, 140, AIRPORT_W * 0.05 + Math.floor(i / 5) * 760);
-    airportGroup.add(b);
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x222831, map: asphaltTex, roughness: 0.74, metalness: 0.12 });
+  for (const st of RADIAL_ROADS) {
+    const rad = st.deg * Math.PI / 180, len = MAP_RADIUS - CITADEL_BASE_R * 0.85, midR = CITADEL_BASE_R * 0.85 + len * 0.5;
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(st.w, len).rotateX(-Math.PI / 2), roadMat);
+    road.position.set(Math.cos(rad) * midR, 2.8, Math.sin(rad) * midR); road.rotation.y = -(rad - Math.PI / 2); road.receiveShadow = true; scene.add(road);
   }
-  for (let i = 0; i < 16; i++) {
-    const h = new THREE.Mesh(new THREE.BoxGeometry(340, 145, 280), aptHouseMat);
-    h.position.set(-5400 + (i % 4) * 620, 75, AIRPORT_W * 0.18 + Math.floor(i / 4) * 520);
-    airportGroup.add(h);
-  }
-  const towerShaft = new THREE.Mesh(new THREE.CylinderGeometry(115, 175, 1250, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
-  towerShaft.position.set(1200, 625, AIRPORT_W * 0.32); airportGroup.add(towerShaft);
-  const towerCab = new THREE.Mesh(new THREE.CylinderGeometry(280, 210, 200, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: new THREE.Color(0x0ea5e9), emissiveIntensity: 0.35 }));
-  towerCab.position.set(1200, 1320, AIRPORT_W * 0.32); airportGroup.add(towerCab);
-  scene.add(airportGroup);
 
-  // High-density buildings & tall towers across city bands
-  const dummy = new THREE.Object3D();
-  const bldgMatrices = [], bldgColors = [], bldgPalette = [0xd6d3d1, 0xc2a378, 0x94a3b8, 0xb8c2cc, 0xa89276, 0x78909c, 0xe2e8f0];
-  for (let band = 0; band < RING_ROADS.length - 1; band++) {
-    const r0 = RING_ROADS[band].r + RING_ROADS[band].w * 0.72, r1 = RING_ROADS[band + 1].r - RING_ROADS[band + 1].w * 0.72;
-    if (r1 - r0 < 520) continue;
-    const mid = (r0 + r1) * 0.5, count = Math.min(340, Math.round(mid / 105));
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + band * 0.19, rad = mid + (((i * 97) % 180) - 90);
+  const alleyTransforms = [], dummy = new THREE.Object3D();
+  for (const r of [4450, 5450, 7450, 8850, 11100, 12450, 14650, 16050, 18150]) {
+    const segs = Math.max(48, Math.round(r / 240)), segLen = (2 * Math.PI * r) / segs;
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (!isClearOfRoads(x, z, -20)) continue;
+      dummy.position.set(x, 1.4, z); dummy.rotation.set(0, -(a - Math.PI / 2), 0); dummy.scale.set(22, 1, segLen * 0.88);
+      dummy.updateMatrix(); alleyTransforms.push(dummy.matrix.clone());
+    }
+  }
+  const alleyInst = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.9 }), alleyTransforms.length);
+  alleyTransforms.forEach((m, idx) => alleyInst.setMatrixAt(idx, m)); alleyInst.instanceMatrix.needsUpdate = true; scene.add(alleyInst);
+
+  const fortMatrices = [];
+  for (const fortR of [6400, 9900, 13600, 18950]) {
+    const segs = Math.round((2 * Math.PI * fortR) / 960);
+    for (let i = 0; i < segs; i++) {
+      if (i % 7 === 0) continue;
+      const a = (i / segs) * Math.PI * 2, h = fortR === 18950 ? 150 : 95, rad = fortR + (fortR === 18950 ? 220 : 380);
       const x = Math.cos(a) * rad, z = Math.sin(a) * rad;
-      if (!isClearOfRoadsAndZones(x, z, 130)) continue;
-      const isTower = (i % 7 === 0) && mid > 5000;
-      const w = isTower ? 220 : 120 + (i % 3) * 35;
-      const d = isTower ? 220 : 112 + (i % 4) * 28;
-      const h = isTower ? 780 + (i % 5) * 340 : 110 + (i % 5) * 65;
+      if (!isClearOfRoads(x, z, 60)) continue;
+      dummy.position.set(x, h * 0.5, z); dummy.rotation.set(0, -a + Math.PI / 2, 0); dummy.scale.set(220, h, 36);
+      dummy.updateMatrix(); fortMatrices.push(dummy.matrix.clone());
+    }
+  }
+  const fortInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ map: brickTex, color: 0x9c7642, roughness: 0.88 }), fortMatrices.length);
+  fortMatrices.forEach((m, idx) => fortInst.setMatrixAt(idx, m)); fortInst.instanceMatrix.needsUpdate = true; scene.add(fortInst);
+
+  const bldgMatrices = [], bldgColors = [], bldgPalette = [0xd6d3d1, 0xc2a378, 0x94a3b8, 0xb8c2cc, 0xa89276, 0x78909c];
+  for (let band = 0; band < RING_ROADS.length - 1; band++) {
+    const r0 = RING_ROADS[band].r + RING_ROADS[band].w * 0.62, r1 = RING_ROADS[band + 1].r - RING_ROADS[band + 1].w * 0.62;
+    if (r1 - r0 < 520) continue;
+    const mid = (r0 + r1) * 0.5, count = Math.min(260, Math.round(mid / 135));
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + band * 0.19, rad = mid + (((i * 97) % 220) - 110), x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+      if (!isClearOfRoads(x, z, 95)) continue;
+      const isTower = (i % 15 === 0) && mid > 6200;
+      const w = isTower ? 145 : 95 + (i % 3) * 28, d = isTower ? 145 : 92 + (i % 4) * 22, h = isTower ? 310 + (i % 4) * 120 : 58 + (i % 5) * 28;
       dummy.position.set(x, h * 0.5, z); dummy.rotation.set(0, -a, 0); dummy.scale.set(w, h, d);
       dummy.updateMatrix(); bldgMatrices.push(dummy.matrix.clone()); bldgColors.push(bldgPalette[(i + band) % bldgPalette.length]);
     }
   }
-  const bldgMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: brickTex, roughness: 0.68, metalness: 0.22, emissive: new THREE.Color(0xfbbf24), emissiveIntensity: 0 });
+  const bldgMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: brickTex, bumpMap: brickTex, bumpScale: 6, roughness: 0.72, metalness: 0.16, emissive: new THREE.Color(0xfbbf24), emissiveIntensity: 0 });
   const bldgInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), bldgMat, bldgMatrices.length);
   bldgMatrices.forEach((m, idx) => { bldgInst.setMatrixAt(idx, m); bldgInst.setColorAt(idx, new THREE.Color(bldgColors[idx])); });
   bldgInst.instanceMatrix.needsUpdate = true; if (bldgInst.instanceColor) bldgInst.instanceColor.needsUpdate = true;
-  scene.add(bldgInst);
+  bldgInst.castShadow = true; bldgInst.receiveShadow = true; scene.add(bldgInst);
 
-  // Landmarks: Zanyari 50-floor tower, Iskan, New Iskan, Empire, clubs, casinos, giant park, Erbil Zoo, refinery, gold/silver mine
-  const clubs = [];
+  // Landmarks: Parks, Fountains, Malls, Exhibitions, Bazaars, Hotels
+  const fountains = [];
   const landmarksGroup = new THREE.Group();
-  const neonColors = [0xec4899, 0x06b6d4, 0xa855f7, 0xf43f5e, 0xeab308];
   for (const lm of LANDMARKS) {
-    if (lm.cat === 'airport') continue;
-    const a = lm.deg * Math.PI / 180, x = Math.cos(a) * lm.r, z = Math.sin(a) * lm.r;
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -a;
+    const a = lm.deg * Math.PI / 180;
+    const x = Math.cos(a) * lm.r, z = Math.sin(a) * lm.r;
+    const baseY = getGroundHeight(x, z);
+    const g = new THREE.Group();
+    g.position.set(x, baseY, z);
+    g.rotation.y = -a;
 
     if (lm.cat === 'park') {
-      const lawn = new THREE.Mesh(new THREE.BoxGeometry(lm.w, 20, lm.d), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.92 }));
-      lawn.position.y = 10; g.add(lawn);
-      const treeMat = new THREE.MeshStandardMaterial({ color: 0x15803d });
-      for (let t = 0; t < 64; t++) {
-        const tr = new THREE.Mesh(new THREE.ConeGeometry(85, 240, 7), treeMat);
-        tr.position.set((((t * 73) % 100) / 100 - 0.5) * lm.w * 0.9, 140, (((t * 137) % 100) / 100 - 0.5) * lm.d * 0.9);
-        g.add(tr);
+      const lawn = new THREE.Mesh(new THREE.BoxGeometry(lm.w, 12, lm.d), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.92 }));
+      lawn.position.y = 6; lawn.receiveShadow = true; g.add(lawn);
+      const treeMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 });
+      for (let t = 0; t < 16; t++) {
+        const tx = (((t * 73) % 100) / 100 - 0.5) * (lm.w * 0.8);
+        const tz = (((t * 137) % 100) / 100 - 0.5) * (lm.d * 0.8);
+        const tr = new THREE.Mesh(new THREE.ConeGeometry(28, 76, 7), treeMat);
+        tr.position.set(tx, 50, tz); tr.castShadow = true; g.add(tr);
       }
-    } else if (lm.cat === 'zoo') {
-      const ground = new THREE.Mesh(new THREE.BoxGeometry(lm.w, 20, lm.d), new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.92 }));
-      ground.position.y = 10; g.add(ground);
-      const animalColors = [0xd97706, 0x94a3b8, 0xfef3c7, 0x78350f, 0xf97316, 0x1e293b];
-      for (let k = 0; k < 56; k++) {
-        const ani = new THREE.Mesh(new THREE.BoxGeometry(125, 75, 65), new THREE.MeshStandardMaterial({ color: animalColors[k % animalColors.length] }));
-        ani.position.set((((k * 83) % 100) / 100 - 0.5) * lm.w * 0.88, 58, (((k * 127) % 100) / 100 - 0.5) * lm.d * 0.88);
-        g.add(ani);
-      }
-    } else if (lm.cat === 'industry') {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(lm.w, 90, lm.d), new THREE.MeshStandardMaterial({ color: 0x475569 }));
-      base.position.y = 45; g.add(base);
-      const tankMat = new THREE.MeshStandardMaterial({ color: lm.name.includes('نەوت') ? 0xd97706 : 0xeab308, metalness: 0.65, roughness: 0.3 });
-      for (let t = 0; t < 7; t++) {
-        const tank = new THREE.Mesh(new THREE.CylinderGeometry(230, 230, lm.h, 16), tankMat);
-        tank.position.set(-lm.w * 0.38 + t * (lm.w * 0.125), lm.h * 0.5 + 45, 0);
-        g.add(tank);
-      }
-    } else if (lm.cat === 'tower') {
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(lm.w, lm.h, lm.d), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, metalness: 0.72, roughness: 0.18, emissive: new THREE.Color(0x0ea5e9), emissiveIntensity: 0.16 }));
-      tower.position.y = lm.h * 0.5; g.add(tower);
-      const spire = new THREE.Mesh(new THREE.CylinderGeometry(16, 56, 360, 10), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85 }));
-      spire.position.y = lm.h + 180; g.add(spire);
-    } else if (lm.cat === 'project') {
-      const pad = new THREE.Mesh(new THREE.BoxGeometry(lm.w, 18, lm.d), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-      pad.position.y = 9; g.add(pad);
-      for (let b = 0; b < 10; b++) {
-        const bh = lm.h * (0.5 + (b % 4) * 0.18);
-        const bldg = new THREE.Mesh(new THREE.BoxGeometry(220, bh, 190), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.45, roughness: 0.3 }));
-        bldg.position.set((((b * 67) % 100) / 100 - 0.5) * lm.w * 0.78, bh * 0.5 + 18, (((b * 113) % 100) / 100 - 0.5) * lm.d * 0.78);
-        g.add(bldg);
-      }
+    } else if (lm.cat === 'fountain') {
+      const basin = new THREE.Mesh(new THREE.CylinderGeometry(lm.w * 0.48, lm.w * 0.52, 24, 24), new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 }));
+      basin.position.y = 12; g.add(basin);
+      const water = new THREE.Mesh(new THREE.CylinderGeometry(lm.w * 0.42, lm.w * 0.42, 16, 24), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.15, metalness: 0.4 }));
+      water.position.y = 20; g.add(water);
+      const jet = new THREE.Mesh(new THREE.ConeGeometry(22, 110, 12), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.78 }));
+      jet.position.y = 75; g.add(jet);
+      fountains.push({ jet, baseY: 75, phase: lm.deg });
+    } else if (lm.cat === 'hotel') {
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(lm.w, lm.h, lm.d), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.25, metalness: 0.55, emissive: new THREE.Color(0x38bdf8), emissiveIntensity: 0.08 }));
+      tower.position.y = lm.h * 0.5; tower.castShadow = true; g.add(tower);
+    } else if (lm.cat === 'mall') {
+      const mall = new THREE.Mesh(new THREE.BoxGeometry(lm.w, lm.h, lm.d), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4, metalness: 0.3 }));
+      mall.position.y = lm.h * 0.5; mall.castShadow = true; g.add(mall);
+      const dome = new THREE.Mesh(new THREE.CylinderGeometry(lm.w * 0.22, lm.w * 0.26, 65, 16), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.25 }));
+      dome.position.y = lm.h + 28; g.add(dome);
+    } else if (lm.cat === 'expo') {
+      const hall = new THREE.Mesh(new THREE.BoxGeometry(lm.w, lm.h, lm.d), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.55, metalness: 0.35 }));
+      hall.position.y = lm.h * 0.5; hall.castShadow = true; g.add(hall);
+      const arch = new THREE.Mesh(new THREE.BoxGeometry(lm.w * 0.9, 26, lm.d * 0.6), new THREE.MeshStandardMaterial({ color: 0x9333ea, roughness: 0.4 }));
+      arch.position.y = lm.h + 12; g.add(arch);
     } else {
-      const hall = new THREE.Mesh(new THREE.BoxGeometry(lm.w, lm.h, lm.d), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, metalness: 0.65, roughness: 0.3, emissive: new THREE.Color(0xec4899), emissiveIntensity: 0.32 }));
-      hall.position.y = lm.h * 0.5; g.add(hall);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(lm.w * 0.32, 18, 10, 28), new THREE.MeshBasicMaterial({ color: 0xf472b6 }));
-      ring.rotation.x = Math.PI / 2; ring.position.y = lm.h + 32; g.add(ring);
-      clubs.push({ hall, ring, phase: lm.deg });
+      const bMesh = new THREE.Mesh(new THREE.BoxGeometry(lm.w, lm.h, lm.d), new THREE.MeshStandardMaterial({ map: brickTex, color: 0xd97706, roughness: 0.82 }));
+      bMesh.position.y = lm.h * 0.5; bMesh.castShadow = true; g.add(bMesh);
     }
     landmarksGroup.add(g);
   }
   scene.add(landmarksGroup);
 
-  // Pedestrians on sidewalks + heavy traffic
-  const walkers = [];
-  for (let i = 0; i < 140; i++) {
-    const rr = RING_ROADS[i % RING_ROADS.length], side = i % 2 === 0 ? 1 : -1;
-    walkers.push({ r: rr.r + side * (rr.w * 0.5 + 62), angle: (i / 140) * Math.PI * 2, speed: 0.018 * (i % 3 === 0 ? -1 : 1), color: [0x38bdf8, 0xfacc15, 0xf8fafc, 0x22c55e, 0xf43f5e][i % 5] });
+  const poleMatrices = [], bulbMatrices = [];
+  for (const rr of RING_ROADS) {
+    if (!rr.lit) continue;
+    const count = Math.max(28, Math.round((2 * Math.PI * rr.r) / 760)), poleR = rr.r + rr.w * 0.36;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2;
+      dummy.position.set(Math.cos(a) * poleR, 46, Math.sin(a) * poleR); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); poleMatrices.push(dummy.matrix.clone());
+      dummy.position.set(Math.cos(a) * (poleR - 18), 92, Math.sin(a) * (poleR - 18)); dummy.updateMatrix(); bulbMatrices.push(dummy.matrix.clone());
+    }
   }
-  const walkerInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(8, 8, 28, 6), new THREE.MeshStandardMaterial({ color: 0xffffff }), walkers.length);
-  walkers.forEach((w, idx) => walkerInst.setColorAt(idx, new THREE.Color(w.color)));
-  if (walkerInst.instanceColor) walkerInst.instanceColor.needsUpdate = true; scene.add(walkerInst);
+  const streetPolesInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(3.4, 5.2, 88, 6), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.28 }), poleMatrices.length);
+  poleMatrices.forEach((m, idx) => streetPolesInst.setMatrixAt(idx, m)); streetPolesInst.instanceMatrix.needsUpdate = true; scene.add(streetPolesInst);
+
+  const streetBulbsInst = new THREE.InstancedMesh(new THREE.SphereGeometry(12, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffdf70 }), bulbMatrices.length);
+  bulbMatrices.forEach((m, idx) => streetBulbsInst.setMatrixAt(idx, m)); streetBulbsInst.instanceMatrix.needsUpdate = true; streetBulbsInst.visible = false; scene.add(streetBulbsInst);
 
   const carPalette = [0xfacc15, 0x38bdf8, 0xf8fafc, 0xef4444, 0x22c55e, 0xf97316], trafficCars = [];
   for (const rr of RING_ROADS) {
     for (let i = 0; i < rr.traffic; i++) {
       const dirSign = i % 2 === 0 ? 1 : -1, laneIdx = (i % (rr.lanes / 2)) + 0.5;
-      trafficCars.push({ r: rr.r + dirSign * ((laneIdx / (rr.lanes / 2)) * (rr.w * 0.36)), angle: (i / rr.traffic) * Math.PI * 2, speed: 0.058 * dirSign, color: carPalette[i % carPalette.length] });
+      trafficCars.push({ r: rr.r + dirSign * ((laneIdx / (rr.lanes / 2)) * (rr.w * 0.36)), angle: (i / rr.traffic) * Math.PI * 2, speed: (0.042 + (rr.r / 20000) * 0.032) * (0.85 + (i % 5) * 0.08) * dirSign, color: carPalette[i % carPalette.length] });
     }
   }
-  const trafficInst = new THREE.InstancedMesh(new THREE.BoxGeometry(38, 20, 76), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.65 }), trafficCars.length);
+  const trafficInst = new THREE.InstancedMesh(new THREE.BoxGeometry(36, 19, 72), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.65 }), trafficCars.length);
   trafficCars.forEach((tc, idx) => trafficInst.setColorAt(idx, new THREE.Color(tc.color)));
-  if (trafficInst.instanceColor) trafficInst.instanceColor.needsUpdate = true; scene.add(trafficInst);
+  if (trafficInst.instanceColor) trafficInst.instanceColor.needsUpdate = true; trafficInst.castShadow = true; scene.add(trafficInst);
 
-  // Airplanes & Helicopters
-  function buildAirplane(scale = 1, color = 0xf8fafc) {
-    const p = new THREE.Group();
-    const fuse = new THREE.Mesh(new THREE.CylinderGeometry(40, 40, 420, 12).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.25 }));
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(125, 14, 540), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(75, 130, 18), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
-    tail.position.set(-180, 65, 0);
-    p.add(fuse, wing, tail); p.scale.setScalar(scale); return p;
-  }
-  function buildHelicopter(scale = 1, color = 0x16a34a) {
-    const h = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(190, 72, 78), new THREE.MeshStandardMaterial({ color }));
-    body.position.y = 38;
-    const rotor = new THREE.Mesh(new THREE.BoxGeometry(14, 6, 360), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
-    rotor.position.set(0, 82, 0);
-    h.add(body, rotor); h.userData.rotor = rotor; h.scale.setScalar(scale); return h;
-  }
-  const heroPlane = buildAirplane(1.9, 0xffffff); scene.add(heroPlane);
-  const skyPlanes = [
-    { mesh: buildAirplane(1.45, 0xf8fafc), r: 17500, h: 4200, speed: 0.055, phase: 0.4 },
-    { mesh: buildAirplane(1.35, 0xfef3c7), r: 23500, h: 5600, speed: -0.042, phase: 2.1 }
-  ];
-  skyPlanes.forEach(sp => scene.add(sp.mesh));
-  const skyHelis = [
-    { mesh: buildHelicopter(1.25, 0x22c55e), r: 8600, h: 2750, speed: 0.14, phase: 0.2 },
-    { mesh: buildHelicopter(1.2, 0x0ea5e9), r: 13800, h: 3200, speed: -0.11, phase: 1.7 },
-    { mesh: buildHelicopter(1.3, 0xf59e0b), r: 20500, h: 2950, speed: 0.09, phase: 3.4 }
-  ];
-  skyHelis.forEach(sh => scene.add(sh.mesh));
-
-  // Erbil Citadel + Flag
   const citadelGroup = new THREE.Group();
-  const mound = new THREE.Mesh(new THREE.CylinderGeometry(CITADEL_TOP_R, CITADEL_BASE_R, CITADEL_HEIGHT, 72), new THREE.MeshStandardMaterial({ map: brickTex, color: 0xc29b61, roughness: 0.88 }));
-  mound.position.y = CITADEL_HEIGHT * 0.5; citadelGroup.add(mound);
-  const poleHeight = 1650;
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(18, 34, poleHeight, 12), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.82 }));
-  pole.position.set(0, CITADEL_HEIGHT + poleHeight * 0.5, 0); citadelGroup.add(pole);
-  const flagGeo = new THREE.PlaneGeometry(780, 500, 16, 8);
-  const flagMesh = new THREE.Mesh(flagGeo, new THREE.MeshBasicMaterial({ map: makeKurdistanFlagTexture(), side: THREE.DoubleSide }));
-  flagMesh.position.set(390, CITADEL_HEIGHT + poleHeight - 250, 0); citadelGroup.add(flagMesh);
+  const mound = new THREE.Mesh(new THREE.CylinderGeometry(CITADEL_TOP_R, CITADEL_BASE_R, CITADEL_HEIGHT, 72, 1, false), new THREE.MeshStandardMaterial({ map: brickTex, bumpMap: brickTex, bumpScale: 10, color: 0xc29b61, roughness: 0.88 }));
+  mound.position.y = CITADEL_HEIGHT * 0.5; mound.castShadow = true; mound.receiveShadow = true; citadelGroup.add(mound);
+  const wallMat = new THREE.MeshStandardMaterial({ map: brickTex, bumpMap: brickTex, bumpScale: 8, color: 0xd6b47c, roughness: 0.82 });
+  for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2;
+    if (Math.abs(Math.sin(a - Math.PI / 2)) < 0.07 && Math.cos(a - Math.PI / 2) > 0) continue;
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(220, 115, 64), wallMat);
+    seg.position.set(Math.cos(a) * (CITADEL_TOP_R - 30), CITADEL_HEIGHT + 57.5, Math.sin(a) * (CITADEL_TOP_R - 30));
+    seg.rotation.y = -a + Math.PI / 2; seg.castShadow = true; citadelGroup.add(seg);
+  }
   scene.add(citadelGroup);
 
-  // 3D Signs
   const signsGroup = new THREE.Group(), signItems = [];
   function createSignTexture(text, accent = '#facc15', bg = 'rgba(15, 23, 42, 0.92)') {
     const c = document.createElement('canvas'); c.width = 512; c.height = 112; const ctx = c.getContext('2d');
@@ -610,24 +558,29 @@
     const grp = new THREE.Group(), sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: createSignTexture(text, accent, bg), transparent: true, depthTest: true }));
     sp.scale.set(bx, by, 1); grp.add(sp); grp.position.set(x, y, z); signsGroup.add(grp); signItems.push({ grp, sp, baseX: bx, baseY: by });
   }
-  add3DSign('🏰 قەڵای هەولێر', 0, CITADEL_HEIGHT + poleHeight + 240, 0, 2200, 480, '#f59e0b', 'rgba(120, 53, 15, 0.94)');
-  for (const lm of LANDMARKS) {
-    const a = lm.deg * Math.PI / 180;
-    add3DSign(`${lm.icon} ${lm.name}`, Math.cos(a) * lm.r, (lm.h || 240) + 260, Math.sin(a) * lm.r, 1550, 320, lm.color, 'rgba(15, 23, 42, 0.92)');
-  }
+  add3DSign('🏰 قەڵای هەولێر', 0, CITADEL_HEIGHT + 340, 0, 1900, 420, '#f59e0b', 'rgba(120, 53, 15, 0.94)');
+  for (const rr of RING_ROADS) { const a = rr.signDeg * Math.PI / 180; add3DSign(`🛣️ ${rr.name} (${rr.lanes} ساید)`, Math.cos(a) * rr.r, 280, Math.sin(a) * rr.r, 1420, 310, rr.miniCol, 'rgba(15, 23, 42, 0.92)'); }
+  for (const g of DISTRICTS) { if (!g.showSign) continue; const a = g.deg * Math.PI / 180; add3DSign(`🏘️ ${g.name}`, Math.cos(a) * g.r, 250, Math.sin(a) * g.r, 1120, 245, '#a3e635', 'rgba(15, 23, 42, 0.9)'); }
+  for (const lm of LANDMARKS) { const a = lm.deg * Math.PI / 180; add3DSign(`${lm.icon} ${lm.name}`, Math.cos(a) * lm.r, getGroundHeight(Math.cos(a) * lm.r, Math.sin(a) * lm.r) + (lm.h || 140) + 120, Math.sin(a) * lm.r, 1200, 250, lm.color, 'rgba(15, 23, 42, 0.92)'); }
   scene.add(signsGroup);
 
   const player = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(10, 13, 6), new THREE.MeshStandardMaterial({ color: 0x2563eb })); body.position.y = 15.5;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(4.4, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d })); head.position.y = 25.5;
+  const body = new THREE.Mesh(new THREE.BoxGeometry(10, 13, 6), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.45 })); body.position.y = 15.5; body.castShadow = true;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(4.4, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.6 })); head.position.y = 25.5;
   player.add(body, head); player.position.set(0, getGroundHeight(0, CITADEL_BASE_R + 420), CITADEL_BASE_R + 420); scene.add(player);
 
   function applyEnv() {
     const fogCol = night ? 0x0b1224 : 0x93c5fd;
-    scene.background = new THREE.Color(fogCol); scene.fog = new THREE.FogExp2(fogCol, night ? 0.000013 : 0.000008);
-    hemi.intensity = night ? 0.45 : 0.95; dir.intensity = night ? 0.35 : 1.7;
-    bldgMat.emissiveIntensity = night ? 0.32 : 0;
+    scene.background = new THREE.Color(fogCol); scene.fog = new THREE.FogExp2(fogCol, night ? 0.000017 : 0.000011);
+    hemi.intensity = night ? 0.45 : 0.95; dir.intensity = night ? 0.35 : 1.7; dir.color.setHex(night ? 0x93c5fd : 0xfff3d6);
+    bldgMat.emissiveIntensity = night ? 0.28 : 0; streetBulbsInst.visible = night;
     document.getElementById('timeBtn').textContent = night ? '🌙' : '☀️';
+    if (pmrem) {
+      try {
+        const skyTex = makeSkyHDRITexture(night), nextEnv = pmrem.fromEquirectangular(skyTex);
+        scene.environment = nextEnv.texture; if (envRT) envRT.dispose(); envRT = nextEnv; skyTex.dispose();
+      } catch (_) {}
+    }
   }
   applyEnv();
 
@@ -637,42 +590,57 @@
   };
 
   let activeCat = 'all';
-  const ALL_PLACES = [...LANDMARKS, ...DISTRICTS.map(d => ({ name: d.name, cat: 'district', icon: '🏘️', deg: d.deg, r: d.r }))];
-  const FILTER_LABELS = { ...CAT_LABELS, district: 'گەڕەک' };
+  const ALL_PLACES = [
+    ...DISTRICTS.map(d => ({ name: d.name, cat: 'district', icon: '🏘️', deg: d.deg, r: d.r })),
+    ...LANDMARKS
+  ];
+
   function renderTabs() {
     const tabs = document.getElementById('catTabs');
-    tabs.innerHTML = Object.entries(FILTER_LABELS).map(([k, l]) => `<button class="cat-tab ${activeCat === k ? 'active' : ''}" data-cat="${k}">${l}</button>`).join('');
-    tabs.querySelectorAll('.cat-tab').forEach(b => b.onclick = () => { activeCat = b.dataset.cat; renderTabs(); renderPlaces(document.getElementById('placeSearch').value); });
+    tabs.innerHTML = Object.entries(CAT_LABELS).map(([k, label]) =>
+      `<button class="cat-tab ${activeCat === k ? 'active' : ''}" data-cat="${k}">${label}</button>`
+    ).join('');
+    tabs.querySelectorAll('.cat-tab').forEach(btn => {
+      btn.onclick = () => { activeCat = btn.dataset.cat; renderTabs(); renderPlaces(document.getElementById('placeSearch').value); };
+    });
   }
+
   function renderPlaces(filter = '') {
     const q = filter.trim();
     const list = ALL_PLACES.filter(p => (activeCat === 'all' || p.cat === activeCat) && (!q || p.name.includes(q)));
-    document.getElementById('placeList').innerHTML = list.map(p => `<button class="place-item" data-deg="${p.deg}" data-r="${p.r}">${p.icon} ${p.name}</button>`).join('');
-    document.querySelectorAll('.place-item').forEach(btn => {
+    const el = document.getElementById('placeList');
+    el.innerHTML = list.map(p => `<button class="place-item" data-deg="${p.deg}" data-r="${p.r}">${p.icon} ${p.name}</button>`).join('');
+    el.querySelectorAll('.place-item').forEach(btn => {
       btn.onclick = () => {
         const a = Number(btn.dataset.deg) * Math.PI / 180, r = Number(btn.dataset.r);
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        player.position.set(x, getGroundHeight(x, z), z); camDist = r > 20000 ? 5600 : 2500; closeModals();
+        player.position.set(x, getGroundHeight(x, z), z); camDist = 1750; closeModals();
       };
     });
   }
+
   document.getElementById('placeSearch').oninput = e => renderPlaces(e.target.value);
-  document.getElementById('placesBtn').onclick = () => { activeCat = 'all'; document.getElementById('placeSearch').value = ''; renderTabs(); renderPlaces(''); document.getElementById('placesModal').classList.add('open'); };
-  document.getElementById('statusBtn').onclick = () => {
-    document.getElementById('statusGrid').innerHTML = `
-      <div class="stat-box">زانیاری تاوەر<span><b>٥٠ نهۆم</b></span></div>
-      <div class="stat-box">خەڵک لەسەر ڕەسیف<span><b>${walkers.length}</b></span></div>
-      <div class="stat-box">ئۆتۆمبێل<span><b>${trafficCars.length}</b></span></div>
-      <div class="stat-box">تەیارە و کۆپتەر<span><b>${skyPlanes.length + skyHelis.length + 1}</b></span></div>
-    `;
-    document.getElementById('statusModal').classList.add('open');
+  document.getElementById('placesBtn').onclick = () => {
+    activeCat = 'all'; document.getElementById('placeSearch').value = '';
+    renderTabs(); renderPlaces(''); document.getElementById('placesModal').classList.add('open');
   };
+
+  let currentSpeed = 0, currentFps = 60, frameCount = 0, fpsAccum = 0;
+  function renderStatus() {
+    document.getElementById('statusGrid').innerHTML = `
+      <div class="stat-box">FPS<span><b>${currentFps}</b></span></div>
+      <div class="stat-box">گەڕەکەکان<span><b>${DISTRICTS.length}</b></span></div>
+      <div class="stat-box">شوێنە دیارەکان<span><b>${LANDMARKS.length}</b></span></div>
+      <div class="stat-box">بینای قەڵابارخ<span><b>${bldgMatrices.length}</b></span></div>
+    `;
+  }
+  document.getElementById('statusBtn').onclick = () => { renderStatus(); document.getElementById('statusModal').classList.add('open'); };
   document.getElementById('timeBtn').onclick = () => { night = !night; applyEnv(); };
   document.getElementById('signsBtn').onclick = () => { showSigns = !showSigns; signsGroup.visible = showSigns; };
-  document.getElementById('citadelBtn').onclick = () => { player.position.set(0, CITADEL_HEIGHT, 900); camDist = 2600; };
+  document.getElementById('citadelBtn').onclick = () => { player.position.set(0, getGroundHeight(0, CITADEL_BASE_R + 420), CITADEL_BASE_R + 420); camDist = 2400; };
   document.getElementById('sprintBtn').onclick = () => { sprint = !sprint; };
 
-  let camYaw = 0, camDist = 2800, joy = { x: 0, y: 0 }, joyId = null;
+  let camYaw = 0, camDist = 2400, joy = { x: 0, y: 0 }, joyId = null;
   const joyZone = document.getElementById('joyZone'), joyStick = document.getElementById('joyStick');
   joyZone.addEventListener('touchstart', e => { joyId = e.changedTouches[0].identifier; }, { passive: true });
   joyZone.addEventListener('touchmove', e => {
@@ -690,100 +658,66 @@
   canvas.addEventListener('touchstart', e => { const t = e.changedTouches[0]; if (t.identifier !== joyId) { camId = t.identifier; lx = t.clientX; } }, { passive: true });
   canvas.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === camId) { camYaw -= (t.clientX - lx) * 0.008; lx = t.clientX; } }, { passive: true });
   canvas.addEventListener('touchend', () => { camId = null; });
-  document.getElementById('zoomInBtn').onclick = () => camDist = Math.max(220, camDist - Math.max(220, camDist * 0.25));
-  document.getElementById('zoomOutBtn').onclick = () => camDist = Math.min(52000, camDist + Math.max(500, camDist * 0.35));
 
-  let last = 0, flightCycle = 0;
+  document.getElementById('zoomInBtn').onclick = () => camDist = Math.max(220, camDist - Math.max(220, camDist * 0.25));
+  document.getElementById('zoomOutBtn').onclick = () => camDist = Math.min(32000, camDist + Math.max(500, camDist * 0.35));
+
+  let last = 0;
   function loop(t) {
     requestAnimationFrame(loop);
-    try {
-      const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
+    frameCount++; fpsAccum += dt;
+    if (fpsAccum >= 0.5) { currentFps = Math.round(frameCount / fpsAccum); frameCount = 0; fpsAccum = 0; }
 
-      const posAttr = flagGeo.attributes.position;
-      for (let i = 0; i < posAttr.count; i++) {
-        const x = posAttr.getX(i);
-        posAttr.setZ(i, Math.sin(t * 0.006 - x * 0.012) * (x * 0.085));
-      }
-      posAttr.needsUpdate = true;
-
-      for (const c of clubs) {
-        c.ring.rotation.z += dt * 1.4;
-        const colHex = neonColors[Math.floor((t * 0.003 + c.phase) % neonColors.length)];
-        c.ring.material.color.setHex(colHex);
-        c.hall.material.emissive.setHex(colHex);
-        c.hall.material.emissiveIntensity = night ? 0.55 : 0.16;
-      }
-
-      flightCycle = (flightCycle + dt * 0.022) % 1;
-      const ang = airportAngle + flightCycle * Math.PI * 2;
-      heroPlane.position.set(Math.cos(ang) * (AIRPORT_R * 0.72), 3600 + Math.sin(flightCycle * Math.PI * 2) * 900, Math.sin(ang) * (AIRPORT_R * 0.72));
-      heroPlane.rotation.y = -ang;
-
-      for (const sp of skyPlanes) {
-        sp.phase += sp.speed * dt;
-        sp.mesh.position.set(Math.cos(sp.phase) * sp.r, sp.h + Math.sin(sp.phase * 2) * 350, Math.sin(sp.phase) * sp.r);
-        sp.mesh.rotation.y = -sp.phase + (sp.speed > 0 ? 0 : Math.PI);
-      }
-      for (const sh of skyHelis) {
-        sh.phase += sh.speed * dt;
-        sh.mesh.position.set(Math.cos(sh.phase) * sh.r, sh.h + Math.sin(sh.phase * 3) * 220, Math.sin(sh.phase) * sh.r);
-        sh.mesh.rotation.y = -sh.phase + (sh.speed > 0 ? 0 : Math.PI);
-        if (sh.mesh.userData.rotor) sh.mesh.userData.rotor.rotation.y += dt * 28;
-      }
-
-      for (let i = 0; i < walkers.length; i++) {
-        const w = walkers[i]; w.angle += w.speed * dt;
-        dummy.position.set(Math.cos(w.angle) * w.r, 24, Math.sin(w.angle) * w.r);
-        dummy.rotation.set(0, -w.angle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); walkerInst.setMatrixAt(i, dummy.matrix);
-      }
-      walkerInst.instanceMatrix.needsUpdate = true;
-
-      for (let i = 0; i < trafficCars.length; i++) {
-        const tc = trafficCars[i]; tc.angle += tc.speed * dt;
-        const tx = Math.cos(tc.angle) * tc.r, tz = Math.sin(tc.angle) * tc.r;
-        dummy.position.set(tx, getGroundHeight(tx, tz) + 12, tz); dummy.rotation.set(0, -tc.angle + (tc.speed > 0 ? 0 : Math.PI), 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); trafficInst.setMatrixAt(i, dummy.matrix);
-      }
-      trafficInst.instanceMatrix.needsUpdate = true;
-
-      const mag = Math.hypot(joy.x, joy.y);
-      if (mag > 0.08) {
-        const ang = Math.atan2(joy.x, joy.y) + camYaw, spd = sprint ? 2900 : 1150;
-        const nx = Math.max(-MAP_RADIUS, Math.min(MAP_RADIUS, player.position.x + Math.sin(ang) * spd * dt));
-        const nz = Math.max(-MAP_RADIUS, Math.min(MAP_RADIUS, player.position.z + Math.cos(ang) * spd * dt));
-        player.position.set(nx, getGroundHeight(nx, nz), nz); player.rotation.y = ang;
-      }
-
-      document.getElementById('areaBadge').textContent = currentAreaName(player.position.x, player.position.z);
-      const desiredCamY = Math.max(getGroundHeight(player.position.x, player.position.z) + 120, player.position.y + camDist * 0.66);
-      camera.position.set(player.position.x + Math.sin(camYaw) * camDist, desiredCamY, player.position.z + Math.cos(camYaw) * camDist);
-      camera.lookAt(player.position.x, player.position.y + 45, player.position.z);
-
-      if (showSigns) {
-        for (const s of signItems) {
-          const dist = camera.position.distanceTo(s.grp.position);
-          const factor = Math.max(0.75, Math.min(2.8, dist / 9500));
-          s.sp.scale.set(s.baseX * factor, s.baseY * factor, 1);
-        }
-      }
-
-      const mm = document.getElementById('minimap'), ctx = mm.getContext('2d');
-      ctx.clearRect(0, 0, 124, 124); ctx.save(); ctx.translate(62, 62);
-      const sc = 56 / MAP_RADIUS;
-      RING_ROADS.forEach(rr => { ctx.strokeStyle = rr.miniCol; ctx.lineWidth = rr.lanes >= 6 ? 1.8 : 1; ctx.beginPath(); ctx.arc(0, 0, rr.r * sc, 0, Math.PI * 2); ctx.stroke(); });
-      LANDMARKS.forEach(lm => {
-        const a = lm.deg * Math.PI / 180;
-        ctx.fillStyle = lm.color;
-        ctx.beginPath(); ctx.arc(Math.cos(a) * lm.r * sc, Math.sin(a) * lm.r * sc, lm.cat === 'airport' || lm.cat === 'zoo' || lm.cat === 'park' ? 4.5 : 2.8, 0, Math.PI * 2); ctx.fill();
-      });
-      ctx.fillStyle = '#d97706'; ctx.beginPath(); ctx.arc(0, 0, CITADEL_BASE_R * sc, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(heroPlane.position.x * sc, heroPlane.position.z * sc, 3.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(player.position.x * sc, player.position.z * sc, 3.6, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-
-      renderer.render(scene, camera);
-    } catch (err) {
-      showError(err && err.message ? err.message : String(err));
+    for (const f of fountains) {
+      f.jet.scale.y = 0.8 + Math.sin(t * 0.005 + f.phase) * 0.25;
     }
+
+    for (let i = 0; i < trafficCars.length; i++) {
+      const tc = trafficCars[i]; tc.angle += tc.speed * dt;
+      const tx = Math.cos(tc.angle) * tc.r, tz = Math.sin(tc.angle) * tc.r;
+      dummy.position.set(tx, getGroundHeight(tx, tz) + 12, tz); dummy.rotation.set(0, -tc.angle + (tc.speed > 0 ? 0 : Math.PI), 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); trafficInst.setMatrixAt(i, dummy.matrix);
+    }
+    trafficInst.instanceMatrix.needsUpdate = true;
+
+    const mag = Math.hypot(joy.x, joy.y); currentSpeed = 0;
+    if (mag > 0.08) {
+      const ang = Math.atan2(joy.x, joy.y) + camYaw, spd = sprint ? 2400 : 950;
+      currentSpeed = spd * Math.min(1, mag);
+      const nx = Math.max(-MAP_RADIUS, Math.min(MAP_RADIUS, player.position.x + Math.sin(ang) * spd * dt));
+      const nz = Math.max(-MAP_RADIUS, Math.min(MAP_RADIUS, player.position.z + Math.cos(ang) * spd * dt));
+      player.position.set(nx, getGroundHeight(nx, nz), nz); player.rotation.y = ang;
+    }
+
+    document.getElementById('areaBadge').textContent = currentAreaName(player.position.x, player.position.z);
+    const desiredCamY = Math.max(getGroundHeight(player.position.x, player.position.z) + 120, player.position.y + camDist * 0.66);
+    camera.position.set(player.position.x + Math.sin(camYaw) * camDist, desiredCamY, player.position.z + Math.cos(camYaw) * camDist);
+    camera.lookAt(player.position.x, player.position.y + 45, player.position.z);
+
+    if (showSigns) {
+      for (const s of signItems) {
+        const dist = camera.position.distanceTo(s.grp.position);
+        const factor = Math.max(0.75, Math.min(2.4, dist / 7500));
+        s.sp.scale.set(s.baseX * factor, s.baseY * factor, 1);
+      }
+    }
+
+    const mm = document.getElementById('minimap'), ctx = mm.getContext('2d');
+    ctx.clearRect(0, 0, 124, 124); ctx.save(); ctx.translate(62, 62);
+    const sc = 56 / MAP_RADIUS;
+    RING_ROADS.forEach(rr => { ctx.strokeStyle = rr.miniCol; ctx.lineWidth = rr.lanes >= 6 ? 1.8 : 1; ctx.beginPath(); ctx.arc(0, 0, rr.r * sc, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.fillStyle = '#a3e635';
+    DISTRICTS.forEach(g => { const a = g.deg * Math.PI / 180; ctx.fillRect(Math.cos(a) * g.r * sc - 1, Math.sin(a) * g.r * sc - 1, 1.8, 1.8); });
+    LANDMARKS.forEach(lm => {
+      const a = lm.deg * Math.PI / 180;
+      ctx.fillStyle = lm.color;
+      ctx.beginPath(); ctx.arc(Math.cos(a) * lm.r * sc, Math.sin(a) * lm.r * sc, 2.5, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.fillStyle = '#d97706'; ctx.beginPath(); ctx.arc(0, 0, CITADEL_BASE_R * sc, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(player.position.x * sc, player.position.z * sc, 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    renderer.render(scene, camera);
   }
 
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
