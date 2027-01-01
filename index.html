@@ -42,6 +42,13 @@
     pointer-events: auto;
   }
 
+  #errBox {
+    position: fixed; left: 10px; right: 10px; bottom: 150px; z-index: 50;
+    display: none; background: rgba(127, 29, 29, 0.95); color: #fecaca;
+    border: 1px solid #f87171; border-radius: 12px; padding: 10px 12px; font-size: 12px;
+    direction: ltr; text-align: left;
+  }
+
   #joyZone {
     position: fixed; left: 16px; bottom: 20px; width: 116px; height: 116px; z-index: 25;
     border-radius: 50%; background: rgba(15, 23, 42, 0.55); border: 1.5px solid rgba(255,255,255,0.22);
@@ -101,6 +108,7 @@
 </head>
 <body>
 <canvas id="gameCanvas"></canvas>
+<div id="errBox"></div>
 
 <div id="hud">
   <div class="hud-col">
@@ -155,6 +163,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
+  const errBox = document.getElementById('errBox');
+  function showError(msg) {
+    errBox.style.display = 'block';
+    errBox.textContent = 'Error: ' + msg;
+  }
+  addEventListener('error', e => showError(e.message || String(e)));
+  if (!window.THREE) { showError('Three.js failed to load.'); return; }
+
   const MAP_RADIUS = 31500;
   const CITADEL_BASE_R = 3380;
   const CITADEL_TOP_R = 2560;
@@ -162,7 +178,6 @@
   const RAMP_DEG = 90;
   const RAMP_W = 240;
 
-  // Giant airport outside 150m ring road
   const AIRPORT_DEG = 120;
   const AIRPORT_R = 23600;
   const AIRPORT_LEN = 11200;
@@ -208,16 +223,12 @@
     { name: 'دارەتوو', deg: 114, r: 11750, showSign: true }, { name: 'هەولێری نوێ', deg: 158, r: 15350, showSign: true }
   ];
 
-  // No Bazaar Qaysari, no Fountains
   const LANDMARKS = [
-    // Outside 150m mega projects
     { name: 'مەتاری نێودەوڵەتیی هەولێر', cat: 'airport', icon: '✈️', deg: AIRPORT_DEG, r: AIRPORT_R, w: AIRPORT_LEN, d: AIRPORT_W, h: 420, color: '#38bdf8' },
     { name: 'پارکی زۆر گەورەی دەرەوەی ١٥٠', cat: 'park', icon: '🌲', deg: -88, r: 22200, w: 4200, d: 2800, color: '#16a34a' },
     { name: 'ئەربیل زۆن (باخچەی ئاژەڵان)', cat: 'zoo', icon: '🦁', deg: 18, r: 22600, w: 4600, d: 3100, h: 120, color: '#22c55e' },
     { name: 'پاڵاوگەی نەوتی هەولێر', cat: 'industry', icon: '🛢️', deg: 68, r: 22400, w: 2800, d: 1900, h: 520, color: '#f97316' },
     { name: 'کانگەی زێڕ و زیو', cat: 'industry', icon: '⛏️', deg: -144, r: 22400, w: 2500, d: 1800, h: 320, color: '#facc15' },
-
-    // Towers & Residential Projects (50-floor Zanyari Tower + Iskan + Empire)
     { name: 'زانیاری تاوەر (٥٠ نهۆم)', cat: 'tower', icon: '🏙️', deg: -10, r: 8150, w: 420, d: 420, h: 1850, color: '#38bdf8' },
     { name: 'ئیسکان تاوەر', cat: 'tower', icon: '🏢', deg: 154, r: 5300, w: 380, d: 380, h: 1320, color: '#f59e0b' },
     { name: 'پرۆژەی نیو ئیسکان', cat: 'project', icon: '🏘️', deg: 146, r: 11750, w: 1500, d: 1100, h: 540, color: '#fbbf24' },
@@ -225,13 +236,9 @@
     { name: 'پرۆژەی گوندی ئینگلیزی', cat: 'project', icon: '🏡', deg: -152, r: 11750, w: 1300, d: 980, h: 360, color: '#60a5fa' },
     { name: 'پرۆژەی دارستان سیتی', cat: 'project', icon: '🌲', deg: -38, r: 15350, w: 1650, d: 1200, h: 420, color: '#34d399' },
     { name: 'پرۆژەی ڕۆیا سیتی', cat: 'project', icon: '🏢', deg: 42, r: 15350, w: 1450, d: 1080, h: 680, color: '#a78bfa' },
-
-    // Giant Malls
     { name: 'فامیلی مۆڵ', cat: 'mall', icon: '🏬', deg: 136, r: 8150, w: 1320, d: 1020, h: 440, color: '#f59e0b' },
     { name: 'ماجدی مۆڵ', cat: 'mall', icon: '🏬', deg: 110, r: 8150, w: 1220, d: 940, h: 400, color: '#fbbf24' },
     { name: 'مێگا مۆڵ', cat: 'mall', icon: '🏬', deg: 26, r: 11750, w: 1350, d: 1000, h: 460, color: '#d97706' },
-
-    // Nightlife: clubs, bars, lounges & casinos
     { name: 'یانەی شەوانەی عەنکاوە', cat: 'club', icon: '🪩', deg: -182, r: 8150, w: 380, d: 300, h: 240, color: '#ec4899' },
     { name: 'باری نۆڕس لۆنج', cat: 'club', icon: '🍸', deg: -172, r: 11750, w: 340, d: 280, h: 210, color: '#f43f5e' },
     { name: 'نادیی ١٠٠ مەتری', cat: 'club', icon: '🎶', deg: -158, r: 11750, w: 400, d: 310, h: 260, color: '#d946ef' },
@@ -380,7 +387,6 @@
   const cityDisc = new THREE.Mesh(new THREE.CircleGeometry(MAP_RADIUS, 128).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.92, metalness: 0.04 }));
   cityDisc.position.y = 0; cityDisc.receiveShadow = true; scene.add(cityDisc);
 
-  // Ring roads + sidewalks (ڕەسیف) on both sides
   const medianMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.85 });
   const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
   for (const rr of RING_ROADS) {
@@ -421,7 +427,6 @@
     }
   }
 
-  // Citadel ramp road
   const rampGroup = new THREE.Group();
   const rampMat = new THREE.MeshStandardMaterial({ color: 0x334155, map: asphaltTex, roughness: 0.72 });
   for (let i = 0; i < 32; i++) {
@@ -436,7 +441,6 @@
   }
   scene.add(rampGroup);
 
-  // Giant Airport outside 150m + buildings & houses inside airport
   const airportAngle = AIRPORT_DEG * Math.PI / 180;
   const airportGroup = new THREE.Group();
   airportGroup.position.set(Math.cos(airportAngle) * AIRPORT_R, 0, Math.sin(airportAngle) * AIRPORT_R);
@@ -457,7 +461,6 @@
   const terminal = new THREE.Mesh(new THREE.BoxGeometry(2800, 340, 860), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.45, roughness: 0.3 }));
   terminal.position.set(-1400, 170, AIRPORT_W * 0.16); terminal.castShadow = true; airportGroup.add(terminal);
 
-  // Airport staff buildings & housing inside airport grounds
   const aptBldgMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.65 });
   const aptHouseMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.78 });
   for (let i = 0; i < 6; i++) {
@@ -479,7 +482,6 @@
 
   const dummy = new THREE.Object3D();
 
-  // Qalabarx district blocks (cleanly outside roads)
   const districtBlocksGroup = new THREE.Group();
   const blockBaseMat = new THREE.MeshStandardMaterial({ map: brickTex, color: 0x9a7b56, roughness: 0.88 });
   const blockRoofMat = new THREE.MeshStandardMaterial({ color: 0xc2a378, roughness: 0.85 });
@@ -502,7 +504,6 @@
   }
   scene.add(districtBlocksGroup);
 
-  // Dense Erbil buildings & towers (strictly off roads)
   const bldgMatrices = [], bldgColors = [], bldgPalette = [0xd6d3d1, 0xc2a378, 0x94a3b8, 0xb8c2cc, 0xa89276, 0x78909c];
   for (let band = 0; band < RING_ROADS.length - 1; band++) {
     const r0 = RING_ROADS[band].r + RING_ROADS[band].w * 0.68, r1 = RING_ROADS[band + 1].r - RING_ROADS[band + 1].w * 0.68;
@@ -523,7 +524,6 @@
   bldgInst.instanceMatrix.needsUpdate = true; if (bldgInst.instanceColor) bldgInst.instanceColor.needsUpdate = true;
   bldgInst.castShadow = true; bldgInst.receiveShadow = true; scene.add(bldgInst);
 
-  // Landmarks: towers, projects, malls, clubs/bars/casinos, park, Erbil Zone zoo, oil refinery & gold/silver mine
   const clubs = [];
   const landmarksGroup = new THREE.Group();
   const neonColors = [0xec4899, 0x06b6d4, 0xa855f7, 0xf43f5e, 0xeab308];
@@ -545,7 +545,6 @@
         tr.position.set(tx, 108, tz); g.add(tr);
       }
     } else if (lm.cat === 'zoo') {
-      // Erbil Zone giant zoo + animals
       const ground = new THREE.Mesh(new THREE.BoxGeometry(lm.w, 18, lm.d), new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.92 }));
       ground.position.y = 9; ground.receiveShadow = true; g.add(ground);
       const animalColors = [0xd97706, 0x94a3b8, 0xfef3c7, 0x78350f, 0xf97316];
@@ -595,7 +594,6 @@
   }
   scene.add(landmarksGroup);
 
-  // Pedestrians walking on sidewalks (خەڵک لەسەر ڕەسیف)
   const walkers = [];
   for (let i = 0; i < 85; i++) {
     const rr = RING_ROADS[i % RING_ROADS.length];
@@ -607,11 +605,10 @@
       color: [0x38bdf8, 0xfacc15, 0xf8fafc, 0x22c55e, 0xf43f5e][i % 5]
     });
   }
-  const walkerInst = new THREE.InstancedMesh(new THREE.CapsuleGeometry ? new THREE.CylinderGeometry(7, 7, 26, 6) : new THREE.BoxGeometry(10, 26, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), walkers.length);
+  const walkerInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(7, 7, 26, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), walkers.length);
   walkers.forEach((w, idx) => walkerInst.setColorAt(idx, new THREE.Color(w.color)));
   if (walkerInst.instanceColor) walkerInst.instanceColor.needsUpdate = true; scene.add(walkerInst);
 
-  // Traffic cars
   const carPalette = [0xfacc15, 0x38bdf8, 0xf8fafc, 0xef4444, 0x22c55e, 0xf97316], trafficCars = [];
   for (const rr of RING_ROADS) {
     for (let i = 0; i < rr.traffic; i++) {
@@ -623,7 +620,6 @@
   trafficCars.forEach((tc, idx) => trafficInst.setColorAt(idx, new THREE.Color(tc.color)));
   if (trafficInst.instanceColor) trafficInst.instanceColor.needsUpdate = true; trafficInst.castShadow = true; scene.add(trafficInst);
 
-  // Aircraft & helicopters
   function buildAirplane(scale = 1, color = 0xf8fafc) {
     const p = new THREE.Group();
     const fuse = new THREE.Mesh(new THREE.CylinderGeometry(36, 36, 360, 12).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.25 }));
@@ -661,7 +657,6 @@
   ];
   skyHelis.forEach(sh => scene.add(sh.mesh));
 
-  // Citadel + old brick houses + tall flagpole with Kurdistan flag
   const citadelGroup = new THREE.Group();
   const mound = new THREE.Mesh(new THREE.CylinderGeometry(CITADEL_TOP_R, CITADEL_BASE_R, CITADEL_HEIGHT, 84, 1, false), new THREE.MeshStandardMaterial({ map: brickTex, bumpMap: brickTex, bumpScale: 12, color: 0xc29b61, roughness: 0.88 }));
   mound.position.y = CITADEL_HEIGHT * 0.5; mound.castShadow = true; mound.receiveShadow = true; citadelGroup.add(mound);
@@ -698,11 +693,24 @@
   flagMesh.position.set(390, CITADEL_HEIGHT + poleHeight - 250, 0); citadelGroup.add(flagMesh);
   scene.add(citadelGroup);
 
-  // Signs
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath();
+  }
+
   const signsGroup = new THREE.Group(), signItems = [];
   function createSignTexture(text, accent = '#facc15', bg = 'rgba(15, 23, 42, 0.92)') {
     const c = document.createElement('canvas'); c.width = 512; c.height = 112; const ctx = c.getContext('2d');
-    ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(10, 10, 492, 92, 18); ctx.fill();
+    ctx.fillStyle = bg; drawRoundedRect(ctx, 10, 10, 492, 92, 18); ctx.fill();
     ctx.lineWidth = 5; ctx.strokeStyle = accent; ctx.stroke();
     ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 34px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 256, 58);
     return new THREE.CanvasTexture(c);
@@ -724,13 +732,21 @@
   player.add(body, head); player.position.set(0, getGroundHeight(0, CITADEL_BASE_R + 360), CITADEL_BASE_R + 360); scene.add(player);
 
   function applyEnv() {
-    const skyTex = makeSkyHDRITexture(night), nextEnv = pmrem.fromEquirectangular(skyTex);
-    scene.environment = nextEnv.texture; if (envRT) envRT.dispose(); envRT = nextEnv; skyTex.dispose();
     const fogCol = night ? 0x0b1224 : 0x93c5fd;
-    scene.background = new THREE.Color(fogCol); scene.fog = new THREE.FogExp2(fogCol, night ? 0.000013 : 0.000008);
-    hemi.intensity = night ? 0.45 : 0.95; dir.intensity = night ? 0.35 : 1.7; dir.color.setHex(night ? 0x93c5fd : 0xfff3d6);
+    scene.background = new THREE.Color(fogCol);
+    scene.fog = new THREE.FogExp2(fogCol, night ? 0.000013 : 0.000008);
+    hemi.intensity = night ? 0.45 : 0.95;
+    dir.intensity = night ? 0.35 : 1.7;
+    dir.color.setHex(night ? 0x93c5fd : 0xfff3d6);
     bldgMat.emissiveIntensity = night ? 0.3 : 0;
     document.getElementById('timeBtn').textContent = night ? '🌙' : '☀️';
+    try {
+      const skyTex = makeSkyHDRITexture(night), nextEnv = pmrem.fromEquirectangular(skyTex);
+      scene.environment = nextEnv.texture;
+      if (envRT) envRT.dispose();
+      envRT = nextEnv;
+      skyTex.dispose();
+    } catch (_) {}
   }
   applyEnv();
 
@@ -816,111 +832,115 @@
   let last = 0, flightCycle = 0;
   function loop(t) {
     requestAnimationFrame(loop);
-    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
-    frameCount++; fpsAccum += dt;
-    if (fpsAccum >= 0.5) { currentFps = Math.round(frameCount / fpsAccum); frameCount = 0; fpsAccum = 0; }
+    try {
+      const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
+      frameCount++; fpsAccum += dt;
+      if (fpsAccum >= 0.5) { currentFps = Math.round(frameCount / fpsAccum); frameCount = 0; fpsAccum = 0; }
 
-    const posAttr = flagGeo.attributes.position;
-    for (let i = 0; i < posAttr.count; i++) {
-      const x = posAttr.getX(i);
-      posAttr.setZ(i, Math.sin(t * 0.006 - x * 0.012) * (x * 0.085));
-    }
-    posAttr.needsUpdate = true;
-
-    for (const c of clubs) {
-      c.ring.rotation.z += dt * 1.4;
-      const colHex = neonColors[Math.floor((t * 0.003 + c.phase) % neonColors.length)];
-      c.ring.material.color.setHex(colHex);
-      c.hall.material.emissive.setHex(colHex);
-      c.hall.material.emissiveIntensity = night ? (0.45 + Math.sin(t * 0.01 + c.phase) * 0.3) : 0.14;
-    }
-
-    flightCycle = (flightCycle + dt * 0.022) % 1;
-    const ax = Math.cos(airportAngle) * AIRPORT_R, az = Math.sin(airportAngle) * AIRPORT_R;
-    const txDir = -Math.sin(airportAngle), tzDir = Math.cos(airportAngle);
-    if (flightCycle < 0.25) {
-      const u = flightCycle / 0.25;
-      const distAlong = -AIRPORT_LEN * 0.42 + u * AIRPORT_LEN * 1.15;
-      const alt = Math.pow(Math.max(0, u - 0.35) / 0.65, 1.5) * 3600 + 56;
-      heroPlane.position.set(ax + txDir * distAlong, alt, az + tzDir * distAlong);
-      heroPlane.rotation.set(0, -airportAngle + Math.PI * 0.5, -Math.max(0, u - 0.35) * 0.38);
-    } else if (flightCycle < 0.75) {
-      const u = (flightCycle - 0.25) / 0.5;
-      const ang = airportAngle + u * Math.PI * 2;
-      const r = 17500 + Math.sin(u * Math.PI * 2) * 3500;
-      const alt = 3600 + Math.sin(u * Math.PI) * 1400;
-      heroPlane.position.set(Math.cos(ang) * r, alt, Math.sin(ang) * r);
-      heroPlane.rotation.set(0, -ang, 0.22);
-    } else {
-      const u = (flightCycle - 0.75) / 0.25;
-      const distAlong = AIRPORT_LEN * 0.72 - u * AIRPORT_LEN * 1.14;
-      const alt = Math.pow(1 - Math.min(1, u / 0.72), 1.6) * 3600 + 56;
-      heroPlane.position.set(ax + txDir * distAlong, alt, az + tzDir * distAlong);
-      heroPlane.rotation.set(0, -airportAngle - Math.PI * 0.5, Math.max(0, 1 - u / 0.72) * 0.32);
-    }
-
-    for (const sp of skyPlanes) {
-      sp.phase += sp.speed * dt;
-      sp.mesh.position.set(Math.cos(sp.phase) * sp.r, sp.h + Math.sin(sp.phase * 2) * 350, Math.sin(sp.phase) * sp.r);
-      sp.mesh.rotation.set(0, -sp.phase + (sp.speed > 0 ? 0 : Math.PI), 0.18);
-    }
-    for (const sh of skyHelis) {
-      sh.phase += sh.speed * dt;
-      sh.mesh.position.set(Math.cos(sh.phase) * sh.r, sh.h + Math.sin(sh.phase * 3) * 220, Math.sin(sh.phase) * sh.r);
-      sh.mesh.rotation.set(0, -sh.phase + (sh.speed > 0 ? 0 : Math.PI), 0.08);
-      if (sh.mesh.userData.rotor) sh.mesh.userData.rotor.rotation.y += dt * 28;
-    }
-
-    for (let i = 0; i < walkers.length; i++) {
-      const w = walkers[i]; w.angle += w.speed * dt;
-      dummy.position.set(Math.cos(w.angle) * w.r, 23, Math.sin(w.angle) * w.r);
-      dummy.rotation.set(0, -w.angle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); walkerInst.setMatrixAt(i, dummy.matrix);
-    }
-    walkerInst.instanceMatrix.needsUpdate = true;
-
-    for (let i = 0; i < trafficCars.length; i++) {
-      const tc = trafficCars[i]; tc.angle += tc.speed * dt;
-      const tx = Math.cos(tc.angle) * tc.r, tz = Math.sin(tc.angle) * tc.r;
-      dummy.position.set(tx, getGroundHeight(tx, tz) + 12, tz); dummy.rotation.set(0, -tc.angle + (tc.speed > 0 ? 0 : Math.PI), 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); trafficInst.setMatrixAt(i, dummy.matrix);
-    }
-    trafficInst.instanceMatrix.needsUpdate = true;
-
-    const mag = Math.hypot(joy.x, joy.y);
-    if (mag > 0.08) {
-      const ang = Math.atan2(joy.x, joy.y) + camYaw, spd = sprint ? 2800 : 1100;
-      const nx = Math.max(-MAP_RADIUS, Math.min(MAP_RADIUS, player.position.x + Math.sin(ang) * spd * dt));
-      const nz = Math.max(-MAP_RADIUS, Math.min(MAP_RADIUS, player.position.z + Math.cos(ang) * spd * dt));
-      player.position.set(nx, getGroundHeight(nx, nz), nz); player.rotation.y = ang;
-    }
-
-    document.getElementById('areaBadge').textContent = currentAreaName(player.position.x, player.position.z);
-    const desiredCamY = Math.max(getGroundHeight(player.position.x, player.position.z) + 120, player.position.y + camDist * 0.66);
-    camera.position.set(player.position.x + Math.sin(camYaw) * camDist, desiredCamY, player.position.z + Math.cos(camYaw) * camDist);
-    camera.lookAt(player.position.x, player.position.y + 45, player.position.z);
-
-    if (showSigns) {
-      for (const s of signItems) {
-        const dist = camera.position.distanceTo(s.grp.position);
-        const factor = Math.max(0.75, Math.min(2.8, dist / 9500));
-        s.sp.scale.set(s.baseX * factor, s.baseY * factor, 1);
+      const posAttr = flagGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const x = posAttr.getX(i);
+        posAttr.setZ(i, Math.sin(t * 0.006 - x * 0.012) * (x * 0.085));
       }
+      posAttr.needsUpdate = true;
+
+      for (const c of clubs) {
+        c.ring.rotation.z += dt * 1.4;
+        const colHex = neonColors[Math.floor((t * 0.003 + c.phase) % neonColors.length)];
+        c.ring.material.color.setHex(colHex);
+        c.hall.material.emissive.setHex(colHex);
+        c.hall.material.emissiveIntensity = night ? (0.45 + Math.sin(t * 0.01 + c.phase) * 0.3) : 0.14;
+      }
+
+      flightCycle = (flightCycle + dt * 0.022) % 1;
+      const ax = Math.cos(airportAngle) * AIRPORT_R, az = Math.sin(airportAngle) * AIRPORT_R;
+      const txDir = -Math.sin(airportAngle), tzDir = Math.cos(airportAngle);
+      if (flightCycle < 0.25) {
+        const u = flightCycle / 0.25;
+        const distAlong = -AIRPORT_LEN * 0.42 + u * AIRPORT_LEN * 1.15;
+        const alt = Math.pow(Math.max(0, u - 0.35) / 0.65, 1.5) * 3600 + 56;
+        heroPlane.position.set(ax + txDir * distAlong, alt, az + tzDir * distAlong);
+        heroPlane.rotation.set(0, -airportAngle + Math.PI * 0.5, -Math.max(0, u - 0.35) * 0.38);
+      } else if (flightCycle < 0.75) {
+        const u = (flightCycle - 0.25) / 0.5;
+        const ang = airportAngle + u * Math.PI * 2;
+        const r = 17500 + Math.sin(u * Math.PI * 2) * 3500;
+        const alt = 3600 + Math.sin(u * Math.PI) * 1400;
+        heroPlane.position.set(Math.cos(ang) * r, alt, Math.sin(ang) * r);
+        heroPlane.rotation.set(0, -ang, 0.22);
+      } else {
+        const u = (flightCycle - 0.75) / 0.25;
+        const distAlong = AIRPORT_LEN * 0.72 - u * AIRPORT_LEN * 1.14;
+        const alt = Math.pow(1 - Math.min(1, u / 0.72), 1.6) * 3600 + 56;
+        heroPlane.position.set(ax + txDir * distAlong, alt, az + tzDir * distAlong);
+        heroPlane.rotation.set(0, -airportAngle - Math.PI * 0.5, Math.max(0, 1 - u / 0.72) * 0.32);
+      }
+
+      for (const sp of skyPlanes) {
+        sp.phase += sp.speed * dt;
+        sp.mesh.position.set(Math.cos(sp.phase) * sp.r, sp.h + Math.sin(sp.phase * 2) * 350, Math.sin(sp.phase) * sp.r);
+        sp.mesh.rotation.set(0, -sp.phase + (sp.speed > 0 ? 0 : Math.PI), 0.18);
+      }
+      for (const sh of skyHelis) {
+        sh.phase += sh.speed * dt;
+        sh.mesh.position.set(Math.cos(sh.phase) * sh.r, sh.h + Math.sin(sh.phase * 3) * 220, Math.sin(sh.phase) * sh.r);
+        sh.mesh.rotation.set(0, -sh.phase + (sh.speed > 0 ? 0 : Math.PI), 0.08);
+        if (sh.mesh.userData.rotor) sh.mesh.userData.rotor.rotation.y += dt * 28;
+      }
+
+      for (let i = 0; i < walkers.length; i++) {
+        const w = walkers[i]; w.angle += w.speed * dt;
+        dummy.position.set(Math.cos(w.angle) * w.r, 23, Math.sin(w.angle) * w.r);
+        dummy.rotation.set(0, -w.angle, 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); walkerInst.setMatrixAt(i, dummy.matrix);
+      }
+      walkerInst.instanceMatrix.needsUpdate = true;
+
+      for (let i = 0; i < trafficCars.length; i++) {
+        const tc = trafficCars[i]; tc.angle += tc.speed * dt;
+        const tx = Math.cos(tc.angle) * tc.r, tz = Math.sin(tc.angle) * tc.r;
+        dummy.position.set(tx, getGroundHeight(tx, tz) + 12, tz); dummy.rotation.set(0, -tc.angle + (tc.speed > 0 ? 0 : Math.PI), 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); trafficInst.setMatrixAt(i, dummy.matrix);
+      }
+      trafficInst.instanceMatrix.needsUpdate = true;
+
+      const mag = Math.hypot(joy.x, joy.y);
+      if (mag > 0.08) {
+        const ang = Math.atan2(joy.x, joy.y) + camYaw, spd = sprint ? 2800 : 1100;
+        const nx = Math.max(-MAP_RADIUS, Math.min(MAP_RADIUS, player.position.x + Math.sin(ang) * spd * dt));
+        const nz = Math.max(-MAP_RADIUS, Math.min(MAP_RADIUS, player.position.z + Math.cos(ang) * spd * dt));
+        player.position.set(nx, getGroundHeight(nx, nz), nz); player.rotation.y = ang;
+      }
+
+      document.getElementById('areaBadge').textContent = currentAreaName(player.position.x, player.position.z);
+      const desiredCamY = Math.max(getGroundHeight(player.position.x, player.position.z) + 120, player.position.y + camDist * 0.66);
+      camera.position.set(player.position.x + Math.sin(camYaw) * camDist, desiredCamY, player.position.z + Math.cos(camYaw) * camDist);
+      camera.lookAt(player.position.x, player.position.y + 45, player.position.z);
+
+      if (showSigns) {
+        for (const s of signItems) {
+          const dist = camera.position.distanceTo(s.grp.position);
+          const factor = Math.max(0.75, Math.min(2.8, dist / 9500));
+          s.sp.scale.set(s.baseX * factor, s.baseY * factor, 1);
+        }
+      }
+
+      const mm = document.getElementById('minimap'), ctx = mm.getContext('2d');
+      ctx.clearRect(0, 0, 124, 124); ctx.save(); ctx.translate(62, 62);
+      const sc = 56 / MAP_RADIUS;
+      RING_ROADS.forEach(rr => { ctx.strokeStyle = rr.miniCol; ctx.lineWidth = rr.lanes >= 6 ? 1.8 : 1; ctx.beginPath(); ctx.arc(0, 0, rr.r * sc, 0, Math.PI * 2); ctx.stroke(); });
+      LANDMARKS.forEach(lm => {
+        const a = lm.deg * Math.PI / 180;
+        ctx.fillStyle = lm.color;
+        ctx.beginPath(); ctx.arc(Math.cos(a) * lm.r * sc, Math.sin(a) * lm.r * sc, lm.cat === 'airport' || lm.cat === 'zoo' || lm.cat === 'park' ? 4.5 : 2.6, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = '#d97706'; ctx.beginPath(); ctx.arc(0, 0, CITADEL_BASE_R * sc, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(heroPlane.position.x * sc, heroPlane.position.z * sc, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(player.position.x * sc, player.position.z * sc, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      renderer.render(scene, camera);
+    } catch (err) {
+      showError(err && err.message ? err.message : String(err));
     }
-
-    const mm = document.getElementById('minimap'), ctx = mm.getContext('2d');
-    ctx.clearRect(0, 0, 124, 124); ctx.save(); ctx.translate(62, 62);
-    const sc = 56 / MAP_RADIUS;
-    RING_ROADS.forEach(rr => { ctx.strokeStyle = rr.miniCol; ctx.lineWidth = rr.lanes >= 6 ? 1.8 : 1; ctx.beginPath(); ctx.arc(0, 0, rr.r * sc, 0, Math.PI * 2); ctx.stroke(); });
-    LANDMARKS.forEach(lm => {
-      const a = lm.deg * Math.PI / 180;
-      ctx.fillStyle = lm.color;
-      ctx.beginPath(); ctx.arc(Math.cos(a) * lm.r * sc, Math.sin(a) * lm.r * sc, lm.cat === 'airport' || lm.cat === 'zoo' || lm.cat === 'park' ? 4.5 : 2.6, 0, Math.PI * 2); ctx.fill();
-    });
-    ctx.fillStyle = '#d97706'; ctx.beginPath(); ctx.arc(0, 0, CITADEL_BASE_R * sc, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(heroPlane.position.x * sc, heroPlane.position.z * sc, 3.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(player.position.x * sc, player.position.z * sc, 3.6, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-
-    renderer.render(scene, camera);
   }
 
   addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
