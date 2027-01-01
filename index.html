@@ -168,11 +168,11 @@
   const AIRPORT_W = 5400;
 
   const RING_ROADS = [
-    { name: 'شەقامی ٣٠ مەتری', r: 3560, w: 280, lanes: 2, col: 0x2d3643, miniCol: '#f59e0b', signDeg: 18, lit: true, traffic: 34 },
-    { name: 'شەقامی ٦٠ مەتری', r: 6400, w: 320, lanes: 2, col: 0x262f3b, miniCol: '#e2e8f0', signDeg: 52, lit: true, traffic: 42 },
-    { name: 'شەقامی ١٠٠ مەتری', r: 9900, w: 480, lanes: 4, col: 0x1c2430, miniCol: '#38bdf8', signDeg: 92, lit: true, traffic: 54 },
-    { name: 'شەقامی ١٢٠ مەتری', r: 13600, w: 660, lanes: 6, col: 0x1d3557, miniCol: '#60a5fa', signDeg: 138, lit: true, traffic: 52 },
-    { name: 'شەقامی ١٥٠ مەتری', r: 17100, w: 860, lanes: 8, col: 0x3b3522, miniCol: '#facc15', signDeg: -50, lit: true, traffic: 48 }
+    { name: 'شەقامی ٣٠ مەتری', r: 3560, w: 280, lanes: 2, col: 0x2d3643, miniCol: '#f59e0b', signDeg: 18, lit: true, traffic: 42 },
+    { name: 'شەقامی ٦٠ مەتری', r: 6400, w: 320, lanes: 2, col: 0x262f3b, miniCol: '#e2e8f0', signDeg: 52, lit: true, traffic: 52 },
+    { name: 'شەقامی ١٠٠ مەتری', r: 9900, w: 480, lanes: 4, col: 0x1c2430, miniCol: '#38bdf8', signDeg: 92, lit: true, traffic: 68 },
+    { name: 'شەقامی ١٢٠ مەتری', r: 13600, w: 660, lanes: 6, col: 0x1d3557, miniCol: '#60a5fa', signDeg: 138, lit: true, traffic: 66 },
+    { name: 'شەقامی ١٥٠ مەتری', r: 17100, w: 860, lanes: 8, col: 0x3b3522, miniCol: '#facc15', signDeg: -50, lit: true, traffic: 60 }
   ];
 
   const RADIAL_ROADS = [
@@ -214,13 +214,13 @@
     { name: 'پاڵاوگەی نەوتی هەولێر', cat: 'industry', icon: '🛢️', deg: 68, r: 22400, w: 2800, d: 1900, h: 520, color: '#f97316' },
     { name: 'کانگەی زێڕ و زیو', cat: 'industry', icon: '⛏️', deg: -144, r: 22400, w: 2500, d: 1800, h: 320, color: '#facc15' },
 
-    { name: 'زانیاری تاوەر (٥٠ نهۆم)', cat: 'tower', icon: '🏙️', deg: -10, r: 8150, w: 420, d: 420, h: 1850, color: '#38bdf8' },
-    { name: 'ئیسکان تاوەر', cat: 'tower', icon: '🏢', deg: 154, r: 5300, w: 380, d: 380, h: 1320, color: '#f59e0b' },
-    { name: 'پرۆژەی نیو ئیسکان', cat: 'project', icon: '🏘️', deg: 146, r: 11750, w: 1500, d: 1100, h: 540, color: '#fbbf24' },
-    { name: 'ئیمپایەر وۆرلد (تەوەر و پرۆژە)', cat: 'project', icon: '🏙️', deg: -166, r: 8150, w: 1450, d: 1150, h: 1280, color: '#eab308' },
-    { name: 'پرۆژەی گوندی ئینگلیزی', cat: 'project', icon: '🏡', deg: -152, r: 11750, w: 1300, d: 980, h: 360, color: '#60a5fa' },
-    { name: 'پرۆژەی دارستان سیتی', cat: 'project', icon: '🌲', deg: -38, r: 15350, w: 1650, d: 1200, h: 420, color: '#34d399' },
-    { name: 'پرۆژەی ڕۆیا سیتی', cat: 'project', icon: '🏢', deg: 42, r: 15350, w: 1450, d: 1080, h: 680, color: '#a78bfa' },
+    { name: 'زانیاری تاوەر (٥٠ نهۆم)', cat: 'tower', icon: '🏙️', deg: -10, r: 8150, w: 420, d: 420, h: 2150, color: '#38bdf8' },
+    { name: 'ئیسکان تاوەر', cat: 'tower', icon: '🏢', deg: 154, r: 5300, w: 380, d: 380, h: 1520, color: '#f59e0b' },
+    { name: 'پرۆژەی نیو ئیسکان', cat: 'project', icon: '🏘️', deg: 146, r: 11750, w: 1500, d: 1100, h: 640, color: '#fbbf24' },
+    { name: 'ئیمپایەر وۆرلد (تەوەر و پرۆژە)', cat: 'project', icon: '🏙️', deg: -166, r: 8150, w: 1450, d: 1150, h: 1480, color: '#eab308' },
+    { name: 'پرۆژەی گوندی ئینگلیزی', cat: 'project', icon: '🏡', deg: -152, r: 11750, w: 1300, d: 980, h: 420, color: '#60a5fa' },
+    { name: 'پرۆژەی دارستان سیتی', cat: 'project', icon: '🌲', deg: -38, r: 15350, w: 1650, d: 1200, h: 520, color: '#34d399' },
+    { name: 'پرۆژەی ڕۆیا سیتی', cat: 'project', icon: '🏢', deg: 42, r: 15350, w: 1450, d: 1080, h: 780, color: '#a78bfa' },
 
     { name: 'فامیلی مۆڵ', cat: 'mall', icon: '🏬', deg: 136, r: 8150, w: 1320, d: 1020, h: 440, color: '#f59e0b' },
     { name: 'ماجدی مۆڵ', cat: 'mall', icon: '🏬', deg: 110, r: 8150, w: 1220, d: 940, h: 400, color: '#fbbf24' },
@@ -315,15 +315,15 @@
     return 0;
   }
 
-  function isClearOfRoads(x, z, margin = 220) {
+  function isClearOfRoads(x, z, margin = 120) {
     const d = Math.hypot(x, z);
-    if (d < CITADEL_BASE_R + 220) return false;
+    if (d < CITADEL_BASE_R + 180) return false;
     for (const rr of RING_ROADS) if (Math.abs(d - rr.r) < rr.w * 0.5 + margin) return false;
     const ang = ((Math.atan2(z, x) * 180 / Math.PI) + 360) % 360;
     for (const st of RADIAL_ROADS) {
       const sAng = (st.deg + 360) % 360;
       const diff = Math.min(Math.abs(ang - sAng), 360 - Math.abs(ang - sAng));
-      if ((diff * Math.PI / 180) * d < st.w * 0.5 + margin * 0.7) return false;
+      if ((diff * Math.PI / 180) * d < st.w * 0.5 + margin * 0.65) return false;
     }
     return true;
   }
@@ -381,58 +381,67 @@
   const cityDisc = new THREE.Mesh(new THREE.CircleGeometry(MAP_RADIUS, 128).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: soilTex, roughness: 0.92, metalness: 0.04 }));
   cityDisc.position.y = 0; cityDisc.receiveShadow = true; scene.add(cityDisc);
 
-  // Winding river outside the city
+  // ڕووباری پێچاوپێچ لەگەڵ کەناری بەردین
   const riverPoints = [];
-  for (let i = 0; i <= 24; i++) {
-    const a = -0.35 + (i / 24) * 2.15;
-    const r = 35500 + Math.sin(i * 0.9) * 3200;
-    riverPoints.push(new THREE.Vector3(Math.cos(a) * r, 24, Math.sin(a) * r));
+  for (let i = 0; i <= 28; i++) {
+    const a = -0.45 + (i / 28) * 2.45;
+    const r = 35800 + Math.sin(i * 0.85) * 3400;
+    riverPoints.push(new THREE.Vector3(Math.cos(a) * r, 26, Math.sin(a) * r));
   }
   const riverCurve = new THREE.CatmullRomCurve3(riverPoints);
-  const riverGeo = new THREE.TubeGeometry(riverCurve, 120, 1250, 8, false);
-  riverGeo.scale(1, 0.04, 1);
-  const riverMesh = new THREE.Mesh(riverGeo, new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.16, metalness: 0.45, emissive: new THREE.Color(0x0369a1), emissiveIntensity: 0.12 }));
+  const bankGeo = new THREE.TubeGeometry(riverCurve, 130, 1650, 8, false);
+  bankGeo.scale(1, 0.025, 1);
+  const riverBank = new THREE.Mesh(bankGeo, new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.95 }));
+  riverBank.position.y = 8; scene.add(riverBank);
+
+  const riverGeo = new THREE.TubeGeometry(riverCurve, 130, 1220, 8, false);
+  riverGeo.scale(1, 0.035, 1);
+  const riverMesh = new THREE.Mesh(riverGeo, new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.14, metalness: 0.55, emissive: new THREE.Color(0x0369a1), emissiveIntensity: 0.14 }));
   scene.add(riverMesh);
 
-  // High mountains, rocky peaks & rolling hills outside the city
+  // زنجیرەشاخ، کێو و گردی دەوروبەر
   const natureGroup = new THREE.Group();
-  const mountainMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.92 });
-  const peakSnowMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.78 });
-  const hillMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.95 });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.92 });
+  const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.94 });
+  const peakSnowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.72 });
+  const hillMat = new THREE.MeshStandardMaterial({ color: 0x3f6212, roughness: 0.95 });
 
-  // Outer tall mountains ring
-  for (let i = 0; i < 42; i++) {
-    const a = (i / 42) * Math.PI * 2;
-    const r = 45500 + ((i * 193) % 13000);
-    const h = 4800 + ((i * 137) % 6200);
-    const rad = 4200 + ((i * 97) % 3400);
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const r = 45500 + ((i * 193) % 13500);
+    const h = 5200 + ((i * 137) % 6800);
+    const rad = 4300 + ((i * 97) % 3400);
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const mtn = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 8), mountainMat);
-    mtn.position.set(x, h * 0.5 - 60, z);
-    mtn.rotation.y = a;
+    const mtn = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 9), i % 2 === 0 ? rockMat : ridgeMat);
+    mtn.position.set(x, h * 0.5 - 80, z);
+    mtn.rotation.y = a * 1.7;
     natureGroup.add(mtn);
-    if (h > 7200) {
-      const snow = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.34, h * 0.32, 8), peakSnowMat);
-      snow.position.set(x, h * 0.84 - 60, z);
-      snow.rotation.y = a;
+
+    const spur = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.65, h * 0.56, 7), ridgeMat);
+    spur.position.set(x + Math.cos(a + 0.12) * rad * 0.45, h * 0.28 - 80, z + Math.sin(a + 0.12) * rad * 0.45);
+    natureGroup.add(spur);
+
+    if (h > 7400) {
+      const snow = new THREE.Mesh(new THREE.ConeGeometry(rad * 0.35, h * 0.34, 9), peakSnowMat);
+      snow.position.set(x, h * 0.83 - 80, z);
+      snow.rotation.y = a * 1.7;
       natureGroup.add(snow);
     }
   }
 
-  // Mid-ring hills & ridges
-  for (let i = 0; i < 54; i++) {
-    const a = (i / 54) * Math.PI * 2 + 0.08;
+  for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2 + 0.08;
     const r = 34500 + ((i * 149) % 9000);
-    const h = 1100 + ((i * 71) % 1900);
+    const h = 1150 + ((i * 71) % 2100);
     const rad = 2600 + ((i * 83) % 2400);
     const hill = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 8), hillMat);
-    hill.scale.set(1.25, h / rad, 1.0);
-    hill.position.set(Math.cos(a) * r, h * 0.25, Math.sin(a) * r);
+    hill.scale.set(1.3, h / rad, 1.0);
+    hill.position.set(Math.cos(a) * r, h * 0.24, Math.sin(a) * r);
     natureGroup.add(hill);
   }
   scene.add(natureGroup);
 
-  const medianMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.85 });
+  // شەقامە بازنەییەکان بەبێ ڕەسیفی ناوەندی
   const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.9 });
   for (const rr of RING_ROADS) {
     const geo = new THREE.RingGeometry(rr.r - rr.w * 0.5, rr.r + rr.w * 0.5, 160).rotateX(-Math.PI / 2);
@@ -445,9 +454,6 @@
       sw.position.y = 9.5; sw.receiveShadow = true; scene.add(sw);
     }
 
-    const medW = rr.lanes >= 6 ? 34 : 18;
-    const medMesh = new THREE.Mesh(new THREE.RingGeometry(rr.r - medW * 0.5, rr.r + medW * 0.5, 160).rotateX(-Math.PI / 2), medianMat);
-    medMesh.position.y = 4.2; scene.add(medMesh);
     const halfSide = rr.lanes * 0.5;
     for (let l = 1; l < halfSide; l++) {
       const offset = (l / halfSide) * (rr.w * 0.44);
@@ -513,38 +519,46 @@
 
   const dummy = new THREE.Object3D();
 
+  // خانوو، ڤیلا، شوقە و باڵەخانەی چڕ لە گەڕەکەکاندا
   const districtBlocksGroup = new THREE.Group();
   const blockBaseMat = new THREE.MeshStandardMaterial({ map: brickTex, color: 0x9a7b56, roughness: 0.88 });
-  const blockRoofMat = new THREE.MeshStandardMaterial({ color: 0xc2a378, roughness: 0.85 });
+  const villaMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.72 });
+  const aptMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.35, roughness: 0.4 });
   for (const g of DISTRICTS) {
     const a = g.deg * Math.PI / 180;
     const gx = Math.cos(a) * g.r, gz = Math.sin(a) * g.r;
-    if (!isClearOfRoads(gx, gz, 120)) continue;
+    if (!isClearOfRoads(gx, gz, 90)) continue;
     const dg = new THREE.Group();
     dg.position.set(gx, 0, gz); dg.rotation.y = -a;
-    const base = new THREE.Mesh(new THREE.BoxGeometry(780, 18, 620), blockBaseMat);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(920, 18, 760), blockBaseMat);
     base.position.y = 9; base.receiveShadow = true; dg.add(base);
-    for (let b = 0; b < 10; b++) {
-      const bx = (((b * 61) % 100) / 100 - 0.5) * 620;
-      const bz = (((b * 97) % 100) / 100 - 0.5) * 460;
-      const bw = 95 + (b % 3) * 32, bd = 88 + (b % 2) * 30, bh = 68 + (b % 4) * 36;
-      const house = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), blockRoofMat);
+    for (let b = 0; b < 18; b++) {
+      const bx = (((b * 61) % 100) / 100 - 0.5) * 760;
+      const bz = (((b * 97) % 100) / 100 - 0.5) * 600;
+      const isVilla = b % 3 === 0;
+      const isApt = b % 5 === 0;
+      const bw = isVilla ? 125 : 95 + (b % 3) * 30;
+      const bd = isVilla ? 115 : 88 + (b % 2) * 28;
+      const bh = isApt ? 320 + (b % 3) * 160 : isVilla ? 95 : 75 + (b % 4) * 38;
+      const house = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), isApt ? aptMat : isVilla ? villaMat : blockBaseMat);
       house.position.set(bx, 18 + bh * 0.5, bz); house.castShadow = true; dg.add(house);
     }
     districtBlocksGroup.add(dg);
   }
   scene.add(districtBlocksGroup);
 
-  const bldgMatrices = [], bldgColors = [], bldgPalette = [0xd6d3d1, 0xc2a378, 0x94a3b8, 0xb8c2cc, 0xa89276, 0x78909c];
+  const bldgMatrices = [], bldgColors = [], bldgPalette = [0xd6d3d1, 0xc2a378, 0x94a3b8, 0xb8c2cc, 0xa89276, 0x78909c, 0xe2e8f0];
   for (let band = 0; band < RING_ROADS.length - 1; band++) {
-    const r0 = RING_ROADS[band].r + RING_ROADS[band].w * 0.68, r1 = RING_ROADS[band + 1].r - RING_ROADS[band + 1].w * 0.68;
-    if (r1 - r0 < 520) continue;
-    const mid = (r0 + r1) * 0.5, count = Math.min(280, Math.round(mid / 125));
+    const r0 = RING_ROADS[band].r + RING_ROADS[band].w * 0.62, r1 = RING_ROADS[band + 1].r - RING_ROADS[band + 1].w * 0.62;
+    if (r1 - r0 < 480) continue;
+    const mid = (r0 + r1) * 0.5, count = Math.min(440, Math.round(mid / 85));
     for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + band * 0.19, rad = mid + (((i * 97) % 200) - 100), x = Math.cos(a) * rad, z = Math.sin(a) * rad;
-      if (!isClearOfRoads(x, z, 150)) continue;
-      const isTower = (i % 11 === 0) && mid > 5200;
-      const w = isTower ? 185 : 105 + (i % 3) * 32, d = isTower ? 185 : 98 + (i % 4) * 24, h = isTower ? 540 + (i % 4) * 260 : 75 + (i % 5) * 42;
+      const a = (i / count) * Math.PI * 2 + band * 0.19, rad = mid + (((i * 97) % 260) - 130), x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+      if (!isClearOfRoads(x, z, 110)) continue;
+      const isSkyscraper = (i % 7 === 0) && mid > 4800;
+      const w = isSkyscraper ? 210 : 115 + (i % 3) * 34;
+      const d = isSkyscraper ? 210 : 108 + (i % 4) * 26;
+      const h = isSkyscraper ? 780 + (i % 5) * 390 : 110 + (i % 5) * 65;
       dummy.position.set(x, h * 0.5, z); dummy.rotation.set(0, -a, 0); dummy.scale.set(w, h, d);
       dummy.updateMatrix(); bldgMatrices.push(dummy.matrix.clone()); bldgColors.push(bldgPalette[(i + band) % bldgPalette.length]);
     }
@@ -625,29 +639,47 @@
   }
   scene.add(landmarksGroup);
 
+  // خەڵکی پیادە لەسەر ڕەسیفەکان
   const walkers = [];
-  for (let i = 0; i < 85; i++) {
+  for (let i = 0; i < 160; i++) {
     const rr = RING_ROADS[i % RING_ROADS.length];
     const side = i % 2 === 0 ? 1 : -1;
     walkers.push({
       r: rr.r + side * (rr.w * 0.5 + 48),
-      angle: (i / 85) * Math.PI * 2,
+      angle: (i / 160) * Math.PI * 2,
       speed: (0.014 + (i % 5) * 0.003) * (i % 3 === 0 ? -1 : 1),
-      color: [0x38bdf8, 0xfacc15, 0xf8fafc, 0x22c55e, 0xf43f5e][i % 5]
+      color: [0x38bdf8, 0xfacc15, 0xf8fafc, 0x22c55e, 0xf43f5e, 0xfb923c][i % 6]
     });
   }
   const walkerInst = new THREE.InstancedMesh(new THREE.CylinderGeometry(7, 7, 26, 6), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), walkers.length);
   walkers.forEach((w, idx) => walkerInst.setColorAt(idx, new THREE.Color(w.color)));
   if (walkerInst.instanceColor) walkerInst.instanceColor.needsUpdate = true; scene.add(walkerInst);
 
-  const carPalette = [0xfacc15, 0x38bdf8, 0xf8fafc, 0xef4444, 0x22c55e, 0xf97316], trafficCars = [];
+  // پۆلە جیاوازەکانی ئۆتۆمبێل: شڕەسەیارە، سیدان، جیپ، سوپەرکار، پاس و تریلە
+  const VEHICLE_TYPES = [
+    { type: 'junk', sx: 34, sy: 17, sz: 68, spd: 0.72, colors: [0x6b7280, 0x78350f, 0x4b5563] },
+    { type: 'sedan', sx: 36, sy: 18, sz: 74, spd: 1.02, colors: [0xf8fafc, 0x0f172a, 0x64748b, 0x1d4ed8] },
+    { type: 'jeep', sx: 42, sy: 25, sz: 84, spd: 0.96, colors: [0x1e293b, 0x3f6212, 0xd97706, 0xe2e8f0] },
+    { type: 'supercar', sx: 38, sy: 14, sz: 78, spd: 1.48, colors: [0xef4444, 0xfacc15, 0x06b6d4, 0xf97316] },
+    { type: 'bus', sx: 48, sy: 38, sz: 146, spd: 0.78, colors: [0x0284c7, 0xf59e0b, 0x16a34a] },
+    { type: 'truck', sx: 50, sy: 44, sz: 210, spd: 0.66, colors: [0xe2e8f0, 0x334155, 0xb91c1c] }
+  ];
+  const trafficCars = [];
   for (const rr of RING_ROADS) {
     for (let i = 0; i < rr.traffic; i++) {
-      const dirSign = i % 2 === 0 ? 1 : -1, laneIdx = (i % (rr.lanes / 2)) + 0.5;
-      trafficCars.push({ r: rr.r + dirSign * ((laneIdx / (rr.lanes / 2)) * (rr.w * 0.36)), angle: (i / rr.traffic) * Math.PI * 2, speed: (0.048 + (rr.r / 20000) * 0.035) * (0.85 + (i % 5) * 0.08) * dirSign, color: carPalette[i % carPalette.length] });
+      const vt = VEHICLE_TYPES[(i + Math.round(rr.r)) % VEHICLE_TYPES.length];
+      const dirSign = i % 2 === 0 ? 1 : -1;
+      const laneIdx = (i % (rr.lanes / 2)) + 0.5;
+      trafficCars.push({
+        r: rr.r + dirSign * ((laneIdx / (rr.lanes / 2)) * (rr.w * 0.36)),
+        angle: (i / rr.traffic) * Math.PI * 2,
+        speed: (0.048 + (rr.r / 20000) * 0.032) * vt.spd * dirSign,
+        sx: vt.sx, sy: vt.sy, sz: vt.sz,
+        color: vt.colors[i % vt.colors.length]
+      });
     }
   }
-  const trafficInst = new THREE.InstancedMesh(new THREE.BoxGeometry(36, 19, 72), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.65 }), trafficCars.length);
+  const trafficInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.65 }), trafficCars.length);
   trafficCars.forEach((tc, idx) => trafficInst.setColorAt(idx, new THREE.Color(tc.color)));
   if (trafficInst.instanceColor) trafficInst.instanceColor.needsUpdate = true; trafficInst.castShadow = true; scene.add(trafficInst);
 
@@ -806,9 +838,9 @@
   function renderStatus() {
     document.getElementById('statusGrid').innerHTML = `
       <div class="stat-box">FPS<span><b>${currentFps}</b></span></div>
-      <div class="stat-box">زانیاری تاوەر<span><b>٥٠ نهۆم</b></span></div>
+      <div class="stat-box">ئۆتۆمبێل و تریلە<span><b>${trafficCars.length}</b></span></div>
       <div class="stat-box">خەڵک لەسەر ڕەسیف<span><b>${walkers.length}</b></span></div>
-      <div class="stat-box">تەیارە و کۆپتەر<span><b>${skyPlanes.length + skyHelis.length + 1}</b></span></div>
+      <div class="stat-box">باڵەخانە و شوقە<span><b>${bldgMatrices.length}</b></span></div>
     `;
   }
   document.getElementById('statusBtn').onclick = () => { renderStatus(); document.getElementById('statusModal').classList.add('open'); };
@@ -864,6 +896,8 @@
     }
     posAttr.needsUpdate = true;
 
+    riverMesh.position.y = Math.sin(t * 0.002) * 2.5;
+
     for (const c of clubs) {
       c.ring.rotation.z += dt * 1.4;
       const colHex = neonColors[Math.floor((t * 0.003 + c.phase) % neonColors.length)];
@@ -918,7 +952,10 @@
     for (let i = 0; i < trafficCars.length; i++) {
       const tc = trafficCars[i]; tc.angle += tc.speed * dt;
       const tx = Math.cos(tc.angle) * tc.r, tz = Math.sin(tc.angle) * tc.r;
-      dummy.position.set(tx, getGroundHeight(tx, tz) + 12, tz); dummy.rotation.set(0, -tc.angle + (tc.speed > 0 ? 0 : Math.PI), 0); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); trafficInst.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(tx, getGroundHeight(tx, tz) + tc.sy * 0.5 + 3, tz);
+      dummy.rotation.set(0, -tc.angle + (tc.speed > 0 ? 0 : Math.PI), 0);
+      dummy.scale.set(tc.sx, tc.sy, tc.sz);
+      dummy.updateMatrix(); trafficInst.setMatrixAt(i, dummy.matrix);
     }
     trafficInst.instanceMatrix.needsUpdate = true;
 
