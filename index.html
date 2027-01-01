@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>شاری هەولێر 3D — ماپی زۆر گەورەی کراوە</title>
+<title>شاری هەولێر 3D — دۆخ و ماپی نوێ</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -91,7 +91,7 @@
   }
   .modal.open { display: flex; }
   .modal-card {
-    width: 100%; max-width: 460px; max-height: 84vh; overflow-y: auto;
+    width: 100%; max-width: 470px; max-height: 84vh; overflow-y: auto;
     background: #0f172a; border: 1.5px solid rgba(250, 204, 21, 0.5);
     border-radius: 18px; padding: 14px;
   }
@@ -103,6 +103,10 @@
   }
   .sub { color: #94a3b8; font-size: 11px; }
   .swatch { width: 14px; height: 14px; border-radius: 4px; display: inline-block; vertical-align: middle; margin-left: 5px; border: 1px solid rgba(255,255,255,0.35); }
+  .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 8px; }
+  .stat-box { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 8px 10px; font-size: 12px; }
+  .stat-box b { display: block; color: #fde047; font-size: 14px; margin-top: 2px; }
+  .ok { color: #4ade80; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -126,6 +130,7 @@
     <div class="hud-pill">
       <span id="cityBadge">📍 چەقی هەولێر</span>
       <span id="questBadge">📦 بێ ئەرک</span>
+      <button class="btn" id="statusBtn">📊 دۆخ</button>
       <button class="btn btn-sec" id="garageBtn">🅿️ گەراج</button>
       <button class="btn btn-sec" id="marketBtn">🏪 بازاڕ</button>
       <button class="btn btn-sec" id="questBtn">📦 ئەرک</button>
@@ -156,6 +161,15 @@
   <div class="zoom-row">
     <button class="circle-btn" id="zoomOutBtn">−</button>
     <button class="circle-btn" id="zoomInBtn">+</button>
+  </div>
+</div>
+
+<div class="modal" id="statusModal">
+  <div class="modal-card">
+    <div class="modal-head"><h3>📊 دۆخی ڕاستەقینەی یاری</h3><button class="btn btn-sec" onclick="closeModals()">✕</button></div>
+    <div class="status-grid" id="statusGrid"></div>
+    <div class="row" id="statusSaveRow"></div>
+    <div class="row" id="statusCheckRow"></div>
   </div>
 </div>
 
@@ -234,10 +248,9 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (() => {
-  const SAVE_KEY = 'erbil_ultra_open_save_v3';
+  const SAVE_KEY = 'erbil_ultra_open_save_v4';
   const MAP_RADIUS = 12000;
 
-  // Ultra-wide Erbil ring roads
   const RING_ROADS = [
     { name: 'شەقامی ٣٠ مەتری', r: 1800, col: 0x475569, w: 68 },
     { name: 'شەقامی ٦٠ مەتری', r: 3700, col: 0x334155, w: 92 },
@@ -247,7 +260,6 @@
     { name: 'پشتێنەی دەرەکیی هەولێر', r: 11720, col: 0x64748b, w: 80 }
   ];
 
-  // Radial avenues
   const RADIAL_STREETS = [
     { name: 'شەقامی ڕۆژهەڵات', deg: -18 },
     { name: 'شەقامی باشووری ڕۆژهەڵات', deg: 26 },
@@ -260,7 +272,6 @@
     { name: 'شەقامی زانکۆ', deg: 342 }
   ];
 
-  // Minimal open-map checkpoints (removed districts & airport)
   const CHECKPOINTS = [
     { name: 'چەقی هەولێر', r: 0, deg: 0, col: 0xfacc15, fare: 0, goldMult: 1.0, meatMult: 1.0 },
     { name: 'ئەڵقەی ٦٠ مەتری', r: 3700, deg: 45, col: 0x38bdf8, fare: 180, goldMult: 1.03, meatMult: 1.08 },
@@ -294,12 +305,13 @@
   });
 
   const state = defaultState();
+  let saveOk = true;
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) Object.assign(state, JSON.parse(raw));
-  } catch (_) {}
+  } catch (_) { saveOk = false; }
 
-  let nitroActive = false;
+  let nitroActive = false, currentSpeed = 0, currentFps = 60, frameCount = 0, fpsAccum = 0;
   function getActiveCarSpec() { return CARS.find(c => c.id === state.activeCarId) || CARS[0]; }
 
   function saveGame(showMsg = false) {
@@ -307,8 +319,9 @@
       state.x = player.position.x; state.z = player.position.z;
       state.carX = car.position.x; state.carZ = car.position.z;
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      saveOk = true;
       if (showMsg) toast('💾 پاشەکەوت کرا');
-    } catch (_) {}
+    } catch (_) { saveOk = false; }
   }
 
   function nearestCheckpoint(x, z) {
@@ -357,24 +370,17 @@
   function makeErbilTexture() {
     const size = 2048, c = document.createElement('canvas'); c.width = size; c.height = size;
     const ctx = c.getContext('2d'), cx = size / 2, cy = size / 2, sc = (size * 0.485) / MAP_RADIUS;
-
     ctx.fillStyle = '#365836'; ctx.fillRect(0, 0, size, size);
-
     for (const st of RADIAL_STREETS) {
       const rad = st.deg * Math.PI / 180;
       ctx.strokeStyle = '#334155'; ctx.lineWidth = 14;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(cx + Math.cos(rad) * MAP_RADIUS * sc, cy + Math.sin(rad) * MAP_RADIUS * sc);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(rad) * MAP_RADIUS * sc, cy + Math.sin(rad) * MAP_RADIUS * sc); ctx.stroke();
     }
-
     for (const rr of RING_ROADS) {
       ctx.strokeStyle = rr.r === 8300 ? '#3b82f6' : (rr.r === 10450 ? '#facc15' : '#475569');
       ctx.lineWidth = rr.r === 6000 ? 18 : 12;
       ctx.beginPath(); ctx.arc(cx, cy, rr.r * sc, 0, Math.PI * 2); ctx.stroke();
     }
-
     return new THREE.CanvasTexture(c);
   }
 
@@ -389,23 +395,17 @@
   const outerGround = new THREE.Mesh(new THREE.PlaneGeometry(58000, 58000), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95 }));
   outerGround.rotation.x = -Math.PI / 2; outerGround.position.y = -0.5; scene.add(outerGround);
 
-  const discGeo = new THREE.CircleGeometry(MAP_RADIUS, 180);
-  discGeo.rotateX(-Math.PI / 2);
+  const discGeo = new THREE.CircleGeometry(MAP_RADIUS, 180); discGeo.rotateX(-Math.PI / 2);
   const erbilDisc = new THREE.Mesh(discGeo, new THREE.MeshStandardMaterial({ map: makeErbilTexture(), roughness: 0.85 }));
   erbilDisc.position.y = 1.6; erbilDisc.receiveShadow = true; scene.add(erbilDisc);
 
   for (const rr of RING_ROADS) {
-    const ringGeo = new THREE.RingGeometry(rr.r - rr.w * 0.42, rr.r + rr.w * 0.42, 140);
-    ringGeo.rotateX(-Math.PI / 2);
-    const rm = new THREE.Mesh(ringGeo, new THREE.MeshStandardMaterial({ color: rr.col, roughness: 0.72 }));
-    rm.position.y = 2.1; scene.add(rm);
+    const ringGeo = new THREE.RingGeometry(rr.r - rr.w * 0.42, rr.r + rr.w * 0.42, 140); ringGeo.rotateX(-Math.PI / 2);
+    const rm = new THREE.Mesh(ringGeo, new THREE.MeshStandardMaterial({ color: rr.col, roughness: 0.72 })); rm.position.y = 2.1; scene.add(rm);
   }
 
   const borderPts = [];
-  for (let i = 0; i <= 140; i++) {
-    const a = (i / 140) * Math.PI * 2;
-    borderPts.push(new THREE.Vector3(Math.cos(a) * MAP_RADIUS, 3.5, Math.sin(a) * MAP_RADIUS));
-  }
+  for (let i = 0; i <= 140; i++) { const a = (i / 140) * Math.PI * 2; borderPts.push(new THREE.Vector3(Math.cos(a) * MAP_RADIUS, 3.5, Math.sin(a) * MAP_RADIUS)); }
   scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(borderPts), new THREE.LineBasicMaterial({ color: 0xfacc15 })));
 
   function makeLabel(text) {
@@ -423,16 +423,13 @@
     grp.add(pad, lbl); grp.position.set(c.x, getTerrainHeight(c.x, c.z), c.z); scene.add(grp);
   });
 
-  // Plane
   const plane = new THREE.Group();
   const pBody = new THREE.Mesh(new THREE.BoxGeometry(24, 18, 96), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }));
   const pWing = new THREE.Mesh(new THREE.BoxGeometry(132, 4.4, 32), new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.35 }));
   const pTail = new THREE.Mesh(new THREE.BoxGeometry(6, 32, 20), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })); pTail.position.set(0, 16, -40);
   const prop = new THREE.Mesh(new THREE.BoxGeometry(40, 2.4, 3.2), new THREE.MeshStandardMaterial({ color: 0x0f172a })); prop.position.set(0, 0, 50);
-  plane.add(pBody, pWing, pTail, prop);
-  plane.position.set(-280, getTerrainHeight(-280, -240) + 12, -240); scene.add(plane);
+  plane.add(pBody, pWing, pTail, prop); plane.position.set(-280, getTerrainHeight(-280, -240) + 12, -240); scene.add(plane);
 
-  // Player
   const player = new THREE.Group();
   const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
   const legL = new THREE.Mesh(new THREE.BoxGeometry(3.0, 7.5, 3.0), legMat); legL.position.set(-2.0, 3.75, 0);
@@ -441,7 +438,6 @@
   const head = new THREE.Mesh(new THREE.SphereGeometry(3.6, 12, 12), new THREE.MeshStandardMaterial({ color: 0xf1c27d })); head.position.y = 20.5;
   player.add(legL, legR, body, head); player.position.set(state.x, getTerrainHeight(state.x, state.z), state.z); scene.add(player);
 
-  // Car
   const car = new THREE.Group();
   const carPaintMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.35, metalness: 0.35 });
   const cBody = new THREE.Mesh(new THREE.BoxGeometry(19, 6.8, 33), carPaintMat); cBody.position.y = 6.2; cBody.castShadow = true;
@@ -454,16 +450,11 @@
     const w = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 3.0, 12), wheelMat); w.rotation.z = Math.PI / 2; w.position.set(wx, wy, wz);
     car.add(w); wheels.push(w);
   });
-  car.add(cBody, cCabin, nitroFlame);
-  car.position.set(state.carX, getTerrainHeight(state.carX, state.carZ), state.carZ); scene.add(car);
+  car.add(cBody, cCabin, nitroFlame); car.position.set(state.carX, getTerrainHeight(state.carX, state.carZ), state.carZ); scene.add(car);
 
-  function applyActiveCarVisual() {
-    const spec = getActiveCarSpec();
-    carPaintMat.color.setHex(spec.color); car.scale.setScalar(spec.scale);
-  }
+  function applyActiveCarVisual() { const spec = getActiveCarSpec(); carPaintMat.color.setHex(spec.color); car.scale.setScalar(spec.scale); }
   applyActiveCarVisual();
 
-  // Wildlife on outer belt
   const lions = [];
   for (let i = 0; i < 4; i++) {
     const ang = (i * 90 + 18) * Math.PI / 180, cx = Math.cos(ang) * 11100, cz = Math.sin(ang) * 11100, grp = new THREE.Group();
@@ -474,7 +465,6 @@
     lions.push({ mesh: grp, cx, cz, phase: i * 1.7, alive: true, respawnAt: 0 });
   }
 
-  // Rain
   const rainGeo = new THREE.BufferGeometry(), rainPos = new Float32Array(550 * 3);
   for (let i = 0; i < 550; i++) { rainPos[i*3] = (Math.random()-0.5)*1600; rainPos[i*3+1] = Math.random()*420; rainPos[i*3+2] = (Math.random()-0.5)*1600; }
   rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
@@ -488,7 +478,31 @@
   }
   applyEnv();
 
-  // Garage
+  function renderStatusModal() {
+    const focus = state.inPlane ? plane : (state.inCar ? car : player);
+    let meshes = 0, sprites = 0;
+    scene.traverse(o => { if (o.isMesh) meshes++; if (o.isSprite) sprites++; });
+    const mode = state.inPlane ? '✈️ فڕۆکە' : (state.inCar ? `🚗 ${getActiveCarSpec().name}` : '🚶 پیادە');
+    const distCenter = Math.round(Math.hypot(focus.position.x, focus.position.z));
+    document.getElementById('statusGrid').innerHTML = `
+      <div class="stat-box">FPS<span><b>${currentFps}</b></span></div>
+      <div class="stat-box">دۆخی گواستنەوە<span><b>${mode}</b></span></div>
+      <div class="stat-box">شوێن (X, Z)<span><b>${Math.round(focus.position.x)}, ${Math.round(focus.position.z)}</b></span></div>
+      <div class="stat-box">دووری لە چەق<span><b>${distCenter} / ${MAP_RADIUS}</b></span></div>
+      <div class="stat-box">خێرایی ئێستا<span><b>${Math.round(currentSpeed)}</b></span></div>
+      <div class="stat-box">ئۆبجێکتی 3D<span><b>${meshes} Mesh • ${sprites} Sprite</b></span></div>
+    `;
+    document.getElementById('statusSaveRow').innerHTML = `
+      <span>پاشەکەوتی ناوخۆیی: <b class="${saveOk ? 'ok' : ''}">${saveOk ? 'چالاکە' : 'کێشە هەیە'}</b></span>
+      <button class="btn btn-green" onclick="document.getElementById('saveBtn').click()">💾 پاشەکەوت</button>
+    `;
+    document.getElementById('statusCheckRow').innerHTML = `
+      <span>کەشوهەوا: <b>${state.night ? 'شەو' : 'ڕۆژ'} • ${state.rain ? 'باران' : 'وشک'}</b></span>
+      <span class="ok">✅ تەندروست</span>
+    `;
+  }
+  document.getElementById('statusBtn').onclick = () => { renderStatusModal(); document.getElementById('statusModal').classList.add('open'); };
+
   function renderGarage() {
     const rep = document.getElementById('garageRepairRow');
     rep.innerHTML = `<div><b>تەندروستی ئۆتۆمبێل: ${Math.round(state.carHp)}%</b><div class="sub">چاککردنەوەی تەواو بە 400 پارە</div></div><button class="btn btn-green" id="repairCarBtn" ${state.carHp >= 99 ? 'disabled' : ''}>چاککردنەوە</button>`;
@@ -508,16 +522,13 @@
           if (state.money < c.price) return toast('❌ پارەت بەس نییە');
           state.money -= c.price; state.ownedCars.push(c.id); state.activeCarId = c.id;
           applyActiveCarVisual(); updateHUD(); renderGarage(); saveGame(false); toast(`🚗 ${c.name} کڕدرا و چالاک کرا`);
-        } else {
-          state.activeCarId = c.id; applyActiveCarVisual(); renderGarage(); saveGame(false); toast(`🅿️ ${c.name} هەڵبژێردرا`);
-        }
+        } else { state.activeCarId = c.id; applyActiveCarVisual(); renderGarage(); saveGame(false); toast(`🅿️ ${c.name} هەڵبژێردرا`); }
       };
       box.appendChild(r);
     });
   }
   document.getElementById('garageBtn').onclick = () => { renderGarage(); document.getElementById('garageModal').classList.add('open'); };
 
-  // Market
   function renderMarket() {
     const pos = state.inCar ? car.position : player.position, { city } = nearestCheckpoint(pos.x, pos.z);
     const { goldPrice, meatPrice } = getMarketPrices(city);
@@ -578,7 +589,6 @@
   document.getElementById('healBtn').onclick = () => { if (state.money < 300) return toast('❌ 300 پارەت دەوێت'); state.money -= 300; state.hp = Math.min(100, state.hp + 40); updateHUD(); saveGame(false); toast('❤️ HP چاککرایەوە'); };
   document.getElementById('spinBtn').onclick = () => { if (state.money < 500) return toast('❌ 500 پارەت دەوێت'); if (Math.random() < 0.5) { state.money += 500; toast('🎉 بردتەوە! +500'); } else { state.money -= 500; toast('😔 دۆڕایت -500'); } updateHUD(); saveGame(false); };
 
-  // Controls
   let camYaw = 0, camDist = 920, joy = { x: 0, y: 0 }, joyId = null;
   const joyZone = document.getElementById('joyZone'), joyStick = document.getElementById('joyStick');
   joyZone.addEventListener('touchstart', e => { joyId = e.changedTouches[0].identifier; }, { passive: true });
@@ -609,10 +619,7 @@
     applyEnv(); updateHUD(); toast('🔄 نوێ کرایەوە');
   };
 
-  document.getElementById('nitroBtn').onclick = () => {
-    if (!state.inCar || state.nitro < 15) return toast('❌ نیتڕۆ بەس نییە');
-    nitroActive = true; toast('🚀 نیتڕۆ چالاک کرا!');
-  };
+  document.getElementById('nitroBtn').onclick = () => { if (!state.inCar || state.nitro < 15) return toast('❌ نیتڕۆ بەس نییە'); nitroActive = true; toast('🚀 نیتڕۆ چالاک کرا!'); };
   document.getElementById('carBtn').onclick = () => {
     if (!state.inCar) { state.inCar = true; state.inPlane = false; player.visible = false; toast(`🚗 سوار ${getActiveCarSpec().name} بوویت`); }
     else { state.inCar = false; nitroActive = false; nitroFlame.visible = false; player.visible = true; const ex = car.position.x + 42, ez = car.position.z; player.position.set(ex, getTerrainHeight(ex, ez), ez); toast('🚶 دابەزیت'); }
@@ -633,6 +640,8 @@
   function loop(t) {
     requestAnimationFrame(loop);
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0.016; last = t;
+    frameCount++; fpsAccum += dt;
+    if (fpsAccum >= 0.5) { currentFps = Math.round(frameCount / fpsAccum); frameCount = 0; fpsAccum = 0; }
 
     prop.rotation.z += 28 * dt;
 
@@ -663,11 +672,13 @@
 
     const focus = state.inPlane ? plane : (state.inCar ? car : player);
     const mag = Math.hypot(joy.x, joy.y);
+    currentSpeed = 0;
     if (mag > 0.08) {
       const ang = Math.atan2(joy.x, joy.y) + camYaw;
       const hpPenalty = state.carHp < 35 ? 0.72 : 1.0;
       const carSpd = getActiveCarSpec().speed * hpPenalty * (nitroActive ? 1.55 : 1.0);
       const spd = state.inPlane ? 2800 : (state.inCar ? carSpd : 390);
+      currentSpeed = spd * Math.min(1, mag);
       const nx = focus.position.x + Math.sin(ang) * spd * dt, nz = focus.position.z + Math.cos(ang) * spd * dt;
       if (state.inPlane || insideErbil(nx, nz)) { focus.position.x = nx; focus.position.z = nz; }
       else if (t - borderWarnAt > 2500) {
@@ -678,10 +689,7 @@
       focus.rotation.y = ang;
       if (state.inPlane) plane.position.y = Math.min(2100, plane.position.y + 280 * dt);
       else focus.position.y = getTerrainHeight(focus.position.x, focus.position.z);
-      if (state.inCar) {
-        wheels.forEach(w => { w.rotation.x += spd * dt * 0.12; });
-        player.position.copy(car.position);
-      }
+      if (state.inCar) { wheels.forEach(w => { w.rotation.x += spd * dt * 0.12; }); player.position.copy(car.position); }
       updateHUD();
     }
 
@@ -700,18 +708,13 @@
     ctx.clearRect(0, 0, 116, 116); ctx.save(); ctx.translate(58, 58); const sc = 50 / MAP_RADIUS;
     ctx.strokeStyle = 'rgba(250,204,21,0.65)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.arc(0, 0, MAP_RADIUS * sc, 0, Math.PI * 2); ctx.stroke();
-    RING_ROADS.forEach(rr => {
-      ctx.strokeStyle = rr.r === 8300 ? 'rgba(59,130,246,0.75)' : 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(0, 0, rr.r * sc, 0, Math.PI * 2); ctx.stroke();
-    });
-    RADIAL_STREETS.forEach(st => {
-      const a = st.deg * Math.PI / 180;
-      ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a)*MAP_RADIUS*sc, Math.sin(a)*MAP_RADIUS*sc); ctx.stroke();
-    });
+    RING_ROADS.forEach(rr => { ctx.strokeStyle = rr.r === 8300 ? 'rgba(59,130,246,0.75)' : 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, 0, rr.r * sc, 0, Math.PI * 2); ctx.stroke(); });
+    RADIAL_STREETS.forEach(st => { const a = st.deg * Math.PI / 180; ctx.strokeStyle = 'rgba(148,163,184,0.28)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a)*MAP_RADIUS*sc, Math.sin(a)*MAP_RADIUS*sc); ctx.stroke(); });
     CHECKPOINTS.forEach(c => { ctx.fillStyle = '#fde047'; ctx.fillRect(c.x*sc - 1.6, c.z*sc - 1.6, 3.2, 3.2); });
     if (state.quest) { const dest = CHECKPOINTS.find(c => c.name === state.quest.to); if (dest) { ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.strokeRect(dest.x*sc - 4.5, dest.z*sc - 4.5, 9, 9); } }
     ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(focus.position.x*sc, focus.position.z*sc, 3.4, 0, Math.PI*2); ctx.fill(); ctx.restore();
 
+    if (document.getElementById('statusModal').classList.contains('open') && frameCount === 0) renderStatusModal();
     renderer.render(scene, camera);
   }
   addEventListener('resize', () => { camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
